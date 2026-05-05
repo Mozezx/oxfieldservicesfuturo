@@ -1,14 +1,5 @@
-import { Sidebar } from '@/components/layout/Sidebar'
-import { SessionBootstrap } from '@/components/providers/SessionBootstrap'
+import { DashboardLayoutClient } from '@/components/layout/DashboardLayoutClient'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex h-screen overflow-hidden">
-      <SessionBootstrap />
-      <Sidebar />
-      <main className="flex-1 overflow-y-auto bg-primary">
-        {children}
-      </main>
-    </div>
-  )
+  return <DashboardLayoutClient>{children}</DashboardLayoutClient>
 }

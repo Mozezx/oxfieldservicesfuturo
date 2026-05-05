@@ -75,6 +75,8 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|firebase-messaging-sw|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    // Exclude all Next internals (chunks, HMR, RSC), static assets, and favicon so auth middleware
+    // never runs on /_next/* or /favicon.ico (avoids stray 4xx/5xx on scripts and icon).
+    '/((?!api|_next|favicon.ico|firebase-messaging-sw|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

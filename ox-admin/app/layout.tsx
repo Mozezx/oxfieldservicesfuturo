@@ -6,6 +6,11 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'OX Admin Panel',
   description: 'OX Field Services admin dashboard',
+  icons: {
+    icon: [{ url: '/ox-logo.svg', type: 'image/svg+xml' }],
+    shortcut: '/ox-logo.svg',
+    apple: '/ox-logo.svg',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

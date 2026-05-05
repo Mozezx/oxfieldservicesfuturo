@@ -31,6 +31,7 @@ export interface Phase {
   status: string
   order: number
   amount: number
+  reworkReason?: string | null
   evidences?: Evidence[]
 }
 
