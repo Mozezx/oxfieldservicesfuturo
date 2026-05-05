@@ -1,0 +1,36 @@
+# Blueprint opcional para Render: deploy como Docker em vez de Native Node.
+# No dashboard: New → Blueprint → colar este repo com root no diretório ox-admin,
+# ou cria um Web Service → Runtime: Docker → Dockerfile path: Dockerfile.
+#
+# Preenche no Render os mesmos NEXT_PUBLIC_* que usas localmente (build + runtime).
+# PORT é definido pelo Render; a imagem respeita process.env.PORT em runtime.
+
+services:
+  - type: web
+    name: ox-admin
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_APP_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_VAPID_KEY
+        sync: false
