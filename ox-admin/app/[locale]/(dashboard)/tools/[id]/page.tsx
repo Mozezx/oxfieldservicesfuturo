@@ -1,7 +1,6 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import Image from 'next/image'
 import { Link, useRouter } from '@/i18n/navigation'
 import { Header } from '@/components/layout/Header'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -18,7 +17,7 @@ import {
 import { Trash2, Loader2 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useState } from 'react'
-import { shouldOptimizeRemoteImage } from '@/lib/utils/remoteImage'
+import { ToolCatalogImage } from '@/components/features/tools/ToolCatalogImage'
 
 export default function ToolDetailPage() {
   const t = useTranslations('toolsPage')
@@ -51,13 +50,12 @@ export default function ToolDetailPage() {
             <div className="flex flex-col md:flex-row gap-6">
               <div className="w-full md:w-72 aspect-square relative rounded-xl overflow-hidden bg-primary border border-divider">
                 {tool.imageUrl ? (
-                  <Image
+                  <ToolCatalogImage
                     src={tool.imageUrl}
                     alt=""
                     fill
                     className="object-cover"
                     sizes="288px"
-                    unoptimized={!shouldOptimizeRemoteImage(tool.imageUrl)}
                   />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center text-text-secondary">—</div>

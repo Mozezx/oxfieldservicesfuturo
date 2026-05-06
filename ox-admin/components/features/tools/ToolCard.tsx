@@ -1,11 +1,10 @@
 'use client'
 
-import Image from 'next/image'
 import { Link } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
 import type { Tool } from '@/lib/queries/useTools'
 import { cn } from '@/lib/utils/cn'
-import { shouldOptimizeRemoteImage } from '@/lib/utils/remoteImage'
+import { ToolCatalogImage } from '@/components/features/tools/ToolCatalogImage'
 
 export function ToolCard({ tool }: { tool: Tool }) {
   const t = useTranslations('toolsPage')
@@ -22,13 +21,12 @@ export function ToolCard({ tool }: { tool: Tool }) {
     >
       <div className="aspect-[4/3] relative bg-primary">
         {tool.imageUrl ? (
-          <Image
+          <ToolCatalogImage
             src={tool.imageUrl}
             alt=""
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 280px"
-            unoptimized={!shouldOptimizeRemoteImage(tool.imageUrl)}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-text-secondary text-sm">
