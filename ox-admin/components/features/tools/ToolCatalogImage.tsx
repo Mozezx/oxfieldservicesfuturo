@@ -1,27 +1,21 @@
 'use client'
 
-import Image from 'next/image'
-import { shouldOptimizeRemoteImage } from '@/lib/utils/remoteImage'
 import { cn } from '@/lib/utils/cn'
 
 /**
- * Wikimedia / CDNs externos falham frequentemente no proxy `/_next/image` em hosting (Render).
- * Só usamos `next/image` para Supabase Storage; resto é `<img>` direto (sem `/_next/image`).
+ * Imagens do catálogo (Wikimedia, Unsplash, Supabase público, etc.) nunca passam por
+ * `next/image` / `/_next/image` — no Render o proxy remoto costuma devolver 400 a Wikimedia.
+ * Usamos sempre `<img>` com URL absoluta.
  */
 export function ToolCatalogImage(props: {
   src: string
   alt: string
   fill?: boolean
   className?: string
+  /** Ignorado — mantido por compatibilidade com chamadas antigas */
   sizes?: string
 }) {
-  const { src, alt, fill, className, sizes } = props
-
-  if (shouldOptimizeRemoteImage(src)) {
-    return (
-      <Image src={src} alt={alt} fill={fill} className={className} sizes={sizes} />
-    )
-  }
+  const { src, alt, fill, className } = props
 
   if (fill) {
     return (
