@@ -5,6 +5,7 @@ import { Link } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
 import type { Tool } from '@/lib/queries/useTools'
 import { cn } from '@/lib/utils/cn'
+import { shouldOptimizeRemoteImage } from '@/lib/utils/remoteImage'
 
 export function ToolCard({ tool }: { tool: Tool }) {
   const t = useTranslations('toolsPage')
@@ -27,6 +28,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 280px"
+            unoptimized={!shouldOptimizeRemoteImage(tool.imageUrl)}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-text-secondary text-sm">

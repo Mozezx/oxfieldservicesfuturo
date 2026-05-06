@@ -18,6 +18,7 @@ import {
 import { Trash2, Loader2 } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useState } from 'react'
+import { shouldOptimizeRemoteImage } from '@/lib/utils/remoteImage'
 
 export default function ToolDetailPage() {
   const t = useTranslations('toolsPage')
@@ -50,7 +51,14 @@ export default function ToolDetailPage() {
             <div className="flex flex-col md:flex-row gap-6">
               <div className="w-full md:w-72 aspect-square relative rounded-xl overflow-hidden bg-primary border border-divider">
                 {tool.imageUrl ? (
-                  <Image src={tool.imageUrl} alt="" fill className="object-cover" sizes="288px" />
+                  <Image
+                    src={tool.imageUrl}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="288px"
+                    unoptimized={!shouldOptimizeRemoteImage(tool.imageUrl)}
+                  />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center text-text-secondary">—</div>
                 )}
