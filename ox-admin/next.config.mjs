@@ -8,6 +8,9 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'pmsccdvhhhokormlvxww.supabase.co' },
+      // Seed / stock illustrative URLs (seed-tools.mjs)
+      { protocol: 'https', hostname: 'upload.wikimedia.org', pathname: '/**' },
+      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },
     ],
   },
 }
