@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, isSupabaseBrowserConfigured } from '@/lib/supabase/client'
 import api from '@/lib/api'
 import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
@@ -207,6 +207,7 @@ export function FeedClient({
 
   useEffect(() => {
     if (!userId) return
+    if (!isSupabaseBrowserConfigured()) return
 
     const supabase = createClient()
     /** Fila pessoal do utilizador (alinha com GET /notifications). organizationId reservado para políticas RLS. */

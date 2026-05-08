@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { createClient } from './supabase/client'
+import { getBrowserAuthSession } from './supabase/client'
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000',
@@ -11,8 +11,7 @@ api.interceptors.request.use(async (config) => {
   if (/ngrok/i.test(base)) {
     config.headers.set('ngrok-skip-browser-warning', 'true')
   }
-  const supabase = createClient()
-  const { data: { session } } = await supabase.auth.getSession()
+  const session = await getBrowserAuthSession()
   if (session?.access_token) {
     config.headers.Authorization = `Bearer ${session.access_token}`
   }

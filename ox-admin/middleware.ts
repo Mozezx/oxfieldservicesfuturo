@@ -1,6 +1,7 @@
 import createMiddleware from 'next-intl/middleware'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getSupabasePublishableOrAnonKey, getSupabaseUrl } from '@/lib/supabase/public-env'
 import { routing } from './i18n/routing'
 
 const intlMiddleware = createMiddleware(routing)
@@ -46,16 +47,15 @@ export async function middleware(request: NextRequest) {
   }
 
   const { pathWithoutLocale } = stripLocale(pathname)
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const key = getSupabasePublishableOrAnonKey()
+  const supabaseUrl = getSupabaseUrl()
 
-  if (!key) {
+  if (!key || !supabaseUrl) {
     return response
   }
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    supabaseUrl,
     key,
     {
       cookies: {

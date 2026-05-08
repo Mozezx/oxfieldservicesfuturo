@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
-import { createClient } from '@/lib/supabase/client'
+import { getBrowserAuthSession } from '@/lib/supabase/client'
 
 const storageKeyFor = (authUserId: string) => `ox-admin-auth-sync:${authUserId}`
 
@@ -20,10 +20,7 @@ export function SessionBootstrap() {
     let cancelled = false
 
     ;(async () => {
-      const supabase = createClient()
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
+      const session = await getBrowserAuthSession()
       if (!session || cancelled) return
 
       const uid = session.user.id
