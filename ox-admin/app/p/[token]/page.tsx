@@ -13,12 +13,16 @@ type Props = { params: Promise<{ token: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params
   const data = await fetchPublicProjectView(token)
-  const title = data?.title ? `${data.title} · Client portal` : 'Project · Client portal'
+  const brand = data?.organizationName?.trim() || portalCopy.brand
+  const title = data?.title ? `${data.title} - ${brand}` : `Project timeline - ${brand}`
+  const description = data?.organizationName
+    ? `${data.organizationName} ${portalCopy.sharedSubtitle}`
+    : 'Private client progress link'
   const appId = process.env.NEXT_PUBLIC_IOS_APP_STORE_ID?.trim()
   const deepArg = `oxfield://project/${token}`
   return {
     title,
-    description: 'Private client progress link',
+    description,
     robots: { index: false, follow: false },
     ...(appId
       ? {

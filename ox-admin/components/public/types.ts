@@ -19,6 +19,10 @@ export type PublicProjectPendingInvoice = {
 export type PublicProjectView = {
   title: string
   status: string
+  /** Project address shown on the timeline header */
+  location?: string | null
+  /** ISO date when the project was created (used for "Created on" subtitle) */
+  createdAt?: string | null
   clientDisplayName: string
   /** Display name of the organization running the project */
   organizationName?: string | null

@@ -1,6 +1,20 @@
 /** Labels for the unauthenticated client portal (no i18n provider on `/p/[token]`). */
 export const portalCopy = {
   brand: 'OX Field Services',
+  /** Subtitle below the org name on the timeline header */
+  sharedSubtitle: 'shared a project timeline with you.',
+  /** Default sharer name when the organization is unknown */
+  sharedSubtitleFallback: 'The team',
+  /** "Created" label that precedes the project createdAt date */
+  createdLabel: 'Created',
+  /** "powered by" label in the footer (logo follows) */
+  poweredBy: 'Project timeline powered by',
+  /** Empty state for a project with no photos yet */
+  emptyTimelineTitle: 'No photos yet',
+  emptyTimelineSubtitle: 'Photos will appear here as the team makes progress.',
+  /** "Send a message" call-to-action collapsed below timeline */
+  sendMessageCta: 'Send a message to the team',
+  closeMessage: 'Close',
   progressTitle: 'Phase progress',
   statusProject: {
     draft: 'Draft',
