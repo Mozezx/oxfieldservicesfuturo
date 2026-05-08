@@ -1,0 +1,33 @@
+---
+description: Fechar sessões Prisma com migrate/generate no ox-backend (.env.local).
+alwaysApply: true
+---
+
+# Prisma — fim de sessão (agente)
+
+Se nesta conversa alteraste **`ox-backend/prisma/schema.prisma`** ou **`ox-backend/prisma/migrations/`**, **antes de concluir** executa no terminal em **`ox-backend`**:
+
+1. **`npm run db:migrate -- --name <nome>`** — só se a mudança **exige nova migração** (nome conforme a tabela abaixo ou descritivo).
+2. **`npm run db:post-schema`** — **sempre** (`validate` + `generate` via `.env.local`). Se `migrate dev` já correu com generate OK, `post-schema` confirma/repete sem problema.
+
+Sem migração nova: só **`npm run db:post-schema`**.
+
+**EPERM** no `generate` (Windows): reportar e sugerir repetir `npm run db:generate`. Não usar `npx prisma` contra `.env` de produção — usar **`npm run db:*`**.
+
+---
+
+## Migrações planejadas — ordem obrigatória
+
+As migrações abaixo derivam de `PAYMENTS_PIVOT_PLAN.md` e `WORKER_ASSIGNMENT_PLAN.md`. A **ordem importa** — não inverter.
+
+| Ordem | Nome sugerido (`--name`) | O que inclui | Plano de origem | Estado |
+|---|---|---|---|---|
+| 1 | `add_project_assignments` | Modelo `ProjectAssignment`, enum `AssignmentRole`, relações em `Project` e `Worker` | WORKER_ASSIGNMENT Fase 1 | ✅ Aplicada |
+| 2 | `add_invoice_models` | Modelos `Invoice`, `InvoiceItem`; campo `invoiceId` em `EscrowTxn`; simplifica `PhaseStatus` (remove `evidence_uploaded`, `under_review`, `rejected`; renomeia `validated → completed`) | PAYMENTS_PIVOT Etapa 1 | ✅ Aplicada |
+| 3 | `add_phase_worker_assignment` | Campo `Phase.assignedWorkerId` | WORKER_ASSIGNMENT Fase 3 | ✅ Aplicada |
+| 4 | `add_crews` | Modelos `Crew`, `CrewMember` | WORKER_ASSIGNMENT Fase 2 | Pendente |
+| 5 | `add_worker_access_tier` | Enum `WorkerAccessTier`, campo `Worker.accessTier` | WORKER_ASSIGNMENT Fase 4 | ✅ Aplicada |
+| 6 | `add_phase_comments` | Modelo `PhaseComment` (comentários públicos do cliente por fase); relação em `ProjectPhase`; campo `publicLinkNonce` em `Project` | WORKER_ASSIGNMENT Fase 6 | ✅ Aplicada |
+
+> Migrações 1 e 2 já aplicadas em produção. As próximas (3–6) podem rodar em qualquer ordem **exceto 3, que deve vir após 2** — já satisfeita.
+sempre marque como concluido ✅ as etapas ou fases que fizer 

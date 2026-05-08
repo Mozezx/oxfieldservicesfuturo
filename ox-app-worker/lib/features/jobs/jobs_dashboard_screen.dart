@@ -30,7 +30,7 @@ class JobsDashboardScreen extends ConsumerWidget {
     final workerAsync = ref.watch(workerProfileProvider);
     final unreadAsync = ref.watch(unreadNotificationsCountProvider);
     final unread =
-        unreadAsync.maybeWhen(data: (c) => c, orElse: () => 0);
+        unreadAsync.maybeWhen(data: (count) => count, orElse: () => 0);
     final user = Supabase.instance.client.auth.currentUser;
     final w = workerAsync.valueOrNull;
     final name = (w?.name?.isNotEmpty == true
@@ -44,6 +44,14 @@ class JobsDashboardScreen extends ConsumerWidget {
       appBar: OxAppBar(
         showLogo: true,
         actions: [
+          IconButton(
+            onPressed: () => context.push('/notifications'),
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              child: const Icon(LucideIcons.bellRing, size: 20),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ProfileAvatar(
@@ -53,24 +61,12 @@ class JobsDashboardScreen extends ConsumerWidget {
               onTap: () => context.go('/profile'),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Badge(
-              isLabelVisible: unread > 0,
-              label: Text(unread > 99 ? '99+' : '$unread'),
-              offset: const Offset(-10, -2),
-              child: IconButton(
-                icon: const Icon(LucideIcons.bell, size: 24),
-                color: AppColors.textSecondary,
-                onPressed: () => context.push('/notifications'),
-              ),
-            ),
-          ),
         ],
       ),
       body: RefreshIndicator(
         color: AppColors.accent,
         onRefresh: () async {
+          await evictWorkerJobsListCaches(ref);
           if (kShowAvailableJobsForWorker) {
             ref.invalidate(availableJobsProvider);
           }
@@ -98,15 +94,17 @@ class JobsDashboardScreen extends ConsumerWidget {
                 loading: () => const OxJobCardSkeleton(),
                 error: (_, __) => const SizedBox.shrink(),
                 data: (jobs) => jobs.isEmpty
-                    ? OxEmptyState(
-                        icon: LucideIcons.zap,
-                        title: t.jobsNoActive,
-                        subtitle: t.jobsNoActiveSubtitle,
+                    ? SizedBox(
+                        height: MediaQuery.sizeOf(context).height * 0.42,
+                        child: OxEmptyState(
+                          icon: LucideIcons.lock,
+                          title: t.jobsEmptyAssignedTitle,
+                          subtitle: t.jobsEmptyAssignedSubtitle,
+                        ),
                       )
                     : Column(
-                        children: jobs
-                            .map((j) => _ActiveJobCard(job: j))
-                            .toList(),
+                        children:
+                            jobs.map((j) => _ActiveJobCard(job: j)).toList(),
                       ),
               ),
               if (kShowAvailableJobsForWorker) const _AvailableJobsSection(),
@@ -161,8 +159,7 @@ class _AvailableJobsSection extends ConsumerWidget {
                   subtitle: t.jobsNoAvailableSubtitle,
                 )
               : Column(
-                  children:
-                      jobs.map((j) => _AvailableJobCard(job: j)).toList(),
+                  children: jobs.map((j) => _AvailableJobCard(job: j)).toList(),
                 ),
         ),
       ],
@@ -214,16 +211,24 @@ class _ActiveJobCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(LucideIcons.mapPin,
-                    size: 14, color: AppColors.textSecondary),
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(LucideIcons.mapPin,
+                      size: 14, color: AppColors.textSecondary),
+                ),
                 const SizedBox(width: 4),
-                Text(
-                  job.location,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontFamily: 'Inter',
+                Expanded(
+                  child: Text(
+                    job.location,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                      fontFamily: 'Inter',
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -255,10 +260,14 @@ class _ActiveJobCard extends StatelessWidget {
 
   String _jobStatusLabel(AppLocalizations t, String status) {
     switch (status) {
-      case 'in_execution': return t.statusInExecution;
-      case 'active_escrow': return t.statusActiveEscrow;
-      case 'contract_signed': return t.statusContractSigned;
-      default: return status;
+      case 'in_execution':
+        return t.statusInExecution;
+      case 'active_escrow':
+        return t.statusActiveEscrow;
+      case 'contract_signed':
+        return t.statusContractSigned;
+      default:
+        return status;
     }
   }
 }
@@ -296,44 +305,67 @@ class _AvailableJobCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(LucideIcons.mapPin,
-                  size: 14, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                job.location,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                  fontFamily: 'Inter',
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Icon(LucideIcons.euro,
-                  size: 14, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text(
-                job.budget.toStringAsFixed(0),
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                  fontFamily: 'Inter',
-                ),
-              ),
-              if (job.deadline != null) ...[
-                const SizedBox(width: 16),
-                const Icon(LucideIcons.calendar,
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(LucideIcons.mapPin,
                     size: 14, color: AppColors.textSecondary),
-                const SizedBox(width: 4),
-                Text(
-                  fmt.format(job.deadline!),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  job.location,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                     fontFamily: 'Inter',
                   ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(LucideIcons.euro,
+                      size: 14, color: AppColors.textSecondary),
+                  const SizedBox(width: 4),
+                  Text(
+                    job.budget.toStringAsFixed(0),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                ],
+              ),
+              if (job.deadline != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(LucideIcons.calendar,
+                        size: 14, color: AppColors.textSecondary),
+                    const SizedBox(width: 4),
+                    Text(
+                      fmt.format(job.deadline!),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 12),

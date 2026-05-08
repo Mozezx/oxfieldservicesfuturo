@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import 'locale_provider.dart';
 
@@ -8,6 +9,7 @@ class LanguageSelectorWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context)!;
     final currentLocale = ref.watch(localeProvider);
 
     return InkWell(
@@ -36,9 +38,9 @@ class LanguageSelectorWidget extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Idioma / Language',
-                    style: TextStyle(
+                  Text(
+                    t.languageSelectorTitle,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Inter',
@@ -84,6 +86,7 @@ class _LanguageSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
       child: Column(
@@ -101,9 +104,9 @@ class _LanguageSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Idioma / Language',
-            style: TextStyle(
+          Text(
+            t.languageSelectorTitle,
+            style: const TextStyle(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w700,
               fontFamily: 'Inter',

@@ -126,6 +126,54 @@ abstract class AppLocalizations {
   /// **'Campo obrigatório'**
   String get errorFieldRequired;
 
+  /// No description provided for @errorOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem internet. Verifique sua conexão e tente novamente.'**
+  String get errorOffline;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão demorou mais que o esperado. Tente novamente.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorServerUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Serviço temporariamente indisponível. Tente novamente.'**
+  String get errorServerUnavailable;
+
+  /// No description provided for @errorApiFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível concluir a ação agora. Tente novamente.'**
+  String get errorApiFailed;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua sessão expirou. Entre novamente para continuar.'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorForbidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você não tem permissão para realizar esta ação.'**
+  String get errorForbidden;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não encontramos o recurso solicitado.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorTryAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar novamente'**
+  String get errorTryAgain;
+
   /// No description provided for @errorInvalidEmail.
   ///
   /// In pt, this message translates to:
@@ -384,11 +432,155 @@ abstract class AppLocalizations {
   /// **'Pagamentos'**
   String get navPayments;
 
+  /// No description provided for @navTools.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ferramentas'**
+  String get navTools;
+
   /// No description provided for @navProfile.
   ///
   /// In pt, this message translates to:
   /// **'Perfil'**
   String get navProfile;
+
+  /// No description provided for @toolsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ferramentas'**
+  String get toolsTitle;
+
+  /// No description provided for @toolsTabAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos'**
+  String get toolsTabAll;
+
+  /// No description provided for @toolsAvailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Disponível'**
+  String get toolsAvailable;
+
+  /// No description provided for @toolsInUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em uso'**
+  String get toolsInUse;
+
+  /// No description provided for @toolsInUseBy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em uso por {name}'**
+  String toolsInUseBy(String name);
+
+  /// No description provided for @toolsYouHave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Consigo'**
+  String get toolsYouHave;
+
+  /// No description provided for @toolsLoadError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro ao carregar ferramentas'**
+  String get toolsLoadError;
+
+  /// No description provided for @toolsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma ferramenta nesta categoria'**
+  String get toolsEmpty;
+
+  /// No description provided for @toolsEmptySubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'As ferramentas aparecem aqui quando disponíveis para retirada'**
+  String get toolsEmptySubtitle;
+
+  /// No description provided for @toolsRequest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solicitar'**
+  String get toolsRequest;
+
+  /// No description provided for @toolsReturn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Devolver'**
+  String get toolsReturn;
+
+  /// No description provided for @toolsUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indisponível'**
+  String get toolsUnavailable;
+
+  /// No description provided for @toolsCategory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Categoria'**
+  String get toolsCategory;
+
+  /// No description provided for @toolsDetailTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ferramenta'**
+  String get toolsDetailTitle;
+
+  /// No description provided for @toolsSearchHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisar ferramentas'**
+  String get toolsSearchHint;
+
+  /// No description provided for @toolsBadgeAwaitingAdmin.
+  ///
+  /// In pt, this message translates to:
+  /// **'À espera do admin'**
+  String get toolsBadgeAwaitingAdmin;
+
+  /// No description provided for @toolsPendingHandoff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Devolução pendente · {name}'**
+  String toolsPendingHandoff(String name);
+
+  /// No description provided for @toolsRequestReturn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedir devolução'**
+  String get toolsRequestReturn;
+
+  /// No description provided for @toolsAdminConfirmsReturnBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um administrador confirma quando a ferramenta estiver de volta no armazém.'**
+  String get toolsAdminConfirmsReturnBody;
+
+  /// No description provided for @toolsReturnAlreadyPendingTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedido já enviado'**
+  String get toolsReturnAlreadyPendingTitle;
+
+  /// No description provided for @toolsReturnAlreadyPendingBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguarde a confirmação de um administrador.'**
+  String get toolsReturnAlreadyPendingBody;
+
+  /// No description provided for @toolsReturnRequestRecorded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedido de devolução registado'**
+  String get toolsReturnRequestRecorded;
+
+  /// No description provided for @toolsEmptySearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma ferramenta corresponde à pesquisa'**
+  String get toolsEmptySearch;
 
   /// No description provided for @pushChannelName.
   ///
@@ -441,13 +633,13 @@ abstract class AppLocalizations {
   /// No description provided for @jobsNoActive.
   ///
   /// In pt, this message translates to:
-  /// **'Nenhum job ativo'**
+  /// **'Seus trabalhos aparecerão aqui'**
   String get jobsNoActive;
 
   /// No description provided for @jobsNoActiveSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Aceite um job disponível para começar.'**
+  /// **'Quando tiver obras atribuídas, elas aparecerão nesta lista.'**
   String get jobsNoActiveSubtitle;
 
   /// No description provided for @jobsNoAvailable.
@@ -540,6 +732,90 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get jobTotal;
 
+  /// No description provided for @jobTimelineSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'ATIVIDADE'**
+  String get jobTimelineSection;
+
+  /// No description provided for @jobTimelineLoadMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carregar mais'**
+  String get jobTimelineLoadMore;
+
+  /// No description provided for @jobTimelineEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda sem atividade.'**
+  String get jobTimelineEmpty;
+
+  /// No description provided for @jobTimelineFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar'**
+  String get jobTimelineFilter;
+
+  /// No description provided for @jobTimelineFilterTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipos de evento'**
+  String get jobTimelineFilterTitle;
+
+  /// No description provided for @jobTimelineFilterHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixe todos desmarcados para ver todos os tipos.'**
+  String get jobTimelineFilterHint;
+
+  /// No description provided for @jobTimelineApply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aplicar'**
+  String get jobTimelineApply;
+
+  /// No description provided for @jobTimelinePaymentAmount.
+  ///
+  /// In pt, this message translates to:
+  /// **'€ {amount}'**
+  String jobTimelinePaymentAmount(String amount);
+
+  /// No description provided for @jobTimelineTypeEvidenceUploaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evidência enviada'**
+  String get jobTimelineTypeEvidenceUploaded;
+
+  /// No description provided for @jobTimelineTypeWorkerComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentário'**
+  String get jobTimelineTypeWorkerComment;
+
+  /// No description provided for @jobTimelineTypePhaseStarted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase iniciada'**
+  String get jobTimelineTypePhaseStarted;
+
+  /// No description provided for @jobTimelineTypePhaseValidated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase validada'**
+  String get jobTimelineTypePhaseValidated;
+
+  /// No description provided for @jobTimelineTypePhaseRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase rejeitada'**
+  String get jobTimelineTypePhaseRejected;
+
+  /// No description provided for @jobTimelineTypePaymentReleased.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pagamento libertado'**
+  String get jobTimelineTypePaymentReleased;
+
   /// No description provided for @jobAcceptedSuccess.
   ///
   /// In pt, this message translates to:
@@ -618,16 +894,76 @@ abstract class AppLocalizations {
   /// **'Em Execução'**
   String get executionTitle;
 
+  /// No description provided for @executionYourPhases.
+  ///
+  /// In pt, this message translates to:
+  /// **'SUAS FASES ({count})'**
+  String executionYourPhases(int count);
+
+  /// No description provided for @executionFullProjectPhases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projeto completo: {count} fases'**
+  String executionFullProjectPhases(int count);
+
+  /// No description provided for @executionViewAllPhases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver todas as fases'**
+  String get executionViewAllPhases;
+
+  /// No description provided for @jobRoleLeadWorker.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lead worker'**
+  String get jobRoleLeadWorker;
+
+  /// No description provided for @jobRoleFieldWorker.
+  ///
+  /// In pt, this message translates to:
+  /// **'Field worker'**
+  String get jobRoleFieldWorker;
+
+  /// No description provided for @jobRoleSupervisor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Supervisor'**
+  String get jobRoleSupervisor;
+
+  /// No description provided for @jobMyRoleSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'SUA FUNÇÃO'**
+  String get jobMyRoleSection;
+
+  /// No description provided for @jobTeamSizeLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Equipe: {count} workers neste projeto'**
+  String jobTeamSizeLabel(int count);
+
+  /// No description provided for @jobsEmptyAssignedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto atribuído a você no momento.'**
+  String get jobsEmptyAssignedTitle;
+
+  /// No description provided for @jobsEmptyAssignedSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre em contato com o admin para ser atribuído a um projeto.'**
+  String get jobsEmptyAssignedSubtitle;
+
   /// No description provided for @executionNoPhases.
   ///
   /// In pt, this message translates to:
-  /// **'Nenhuma fase em execução'**
+  /// **'Nenhum trabalho ainda'**
   String get executionNoPhases;
 
   /// No description provided for @executionNoPhasesSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Quando você aceitar um job e o cliente pagar, suas fases aparecerão aqui para você executar.'**
+  /// **'Quando houver fases em execução, elas aparecerão aqui.'**
   String get executionNoPhasesSubtitle;
 
   /// No description provided for @executionLoadError.
@@ -729,7 +1065,7 @@ abstract class AppLocalizations {
   /// No description provided for @phaseSubmitButton.
   ///
   /// In pt, this message translates to:
-  /// **'Enviar para Revisão'**
+  /// **'Marcar fase como concluída'**
   String get phaseSubmitButton;
 
   /// No description provided for @phaseAddMinPhotos.
@@ -744,6 +1080,132 @@ abstract class AppLocalizations {
   /// **'É obrigatório enviar 1 foto e 1 vídeo (30s a 1m30s).'**
   String get phaseAddRequiredMedia;
 
+  /// No description provided for @phaseUploadQueueing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando envio offline'**
+  String get phaseUploadQueueing;
+
+  /// No description provided for @phaseUploadPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviando foto'**
+  String get phaseUploadPhoto;
+
+  /// No description provided for @phaseUploadVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviando vídeo'**
+  String get phaseUploadVideo;
+
+  /// No description provided for @phaseUploadFinishing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Finalizando envio'**
+  String get phaseUploadFinishing;
+
+  /// No description provided for @phaseOutboxSyncing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizando evidências...'**
+  String get phaseOutboxSyncing;
+
+  /// No description provided for @phaseOutboxFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao sincronizar evidências. Tente novamente.'**
+  String get phaseOutboxFailed;
+
+  /// No description provided for @phaseOutboxPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evidências salvas offline e pendentes de envio.'**
+  String get phaseOutboxPending;
+
+  /// No description provided for @phaseOutboxSendNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar agora'**
+  String get phaseOutboxSendNow;
+
+  /// No description provided for @phaseReworkRequested.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retrabalho solicitado'**
+  String get phaseReworkRequested;
+
+  /// No description provided for @phaseReworkHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicione novas evidências e reenvie para revisão.'**
+  String get phaseReworkHint;
+
+  /// No description provided for @phaseAiChecklistTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'CHECKLIST IA DA FASE'**
+  String get phaseAiChecklistTitle;
+
+  /// No description provided for @phaseAiChecklistRequiresPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'recomenda foto'**
+  String get phaseAiChecklistRequiresPhoto;
+
+  /// No description provided for @phaseAiWalkthroughButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Walkthrough IA da fase'**
+  String get phaseAiWalkthroughButton;
+
+  /// No description provided for @phaseAiWalkthroughProcessing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Processando com IA... isso pode levar alguns segundos'**
+  String get phaseAiWalkthroughProcessing;
+
+  /// No description provided for @phaseAiWalkthroughError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível processar o walkthrough com IA. Continue a fase normalmente.'**
+  String get phaseAiWalkthroughError;
+
+  /// No description provided for @phaseAiWalkthroughEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'A IA não retornou itens desta vez.'**
+  String get phaseAiWalkthroughEmpty;
+
+  /// No description provided for @phaseAiWalkthroughSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Checklist Gerado pela IA'**
+  String get phaseAiWalkthroughSheetTitle;
+
+  /// No description provided for @phaseAiWalkthroughRequiresPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recomenda registrar com foto'**
+  String get phaseAiWalkthroughRequiresPhoto;
+
+  /// No description provided for @phaseAiWalkthroughDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar'**
+  String get phaseAiWalkthroughDiscard;
+
+  /// No description provided for @phaseAiWalkthroughSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Checklist IA preparado para a fase.'**
+  String get phaseAiWalkthroughSaved;
+
+  /// No description provided for @phaseAiWalkthroughSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar checklist'**
+  String get phaseAiWalkthroughSave;
+
   /// No description provided for @phaseAwaitingReview.
   ///
   /// In pt, this message translates to:
@@ -753,7 +1215,7 @@ abstract class AppLocalizations {
   /// No description provided for @phaseSubmittedSuccess.
   ///
   /// In pt, this message translates to:
-  /// **'Fase enviada para revisão do cliente!'**
+  /// **'Fase marcada como concluída!'**
   String get phaseSubmittedSuccess;
 
   /// No description provided for @phaseStartedSuccess.
@@ -765,13 +1227,13 @@ abstract class AppLocalizations {
   /// No description provided for @phaseSubmitDialogTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Enviar para Revisão'**
+  /// **'Concluir fase'**
   String get phaseSubmitDialogTitle;
 
   /// No description provided for @phaseSubmitDialogContent.
   ///
   /// In pt, this message translates to:
-  /// **'O cliente será notificado para revisar as evidências enviadas. Ao aprovar, o pagamento desta fase será liberado para você.'**
+  /// **'As evidências ficam disponíveis para o cliente visualizar. O pagamento será solicitado pelo gestor do projeto.'**
   String get phaseSubmitDialogContent;
 
   /// No description provided for @dialogSend.
@@ -813,7 +1275,7 @@ abstract class AppLocalizations {
   /// No description provided for @phaseStatusValidated.
   ///
   /// In pt, this message translates to:
-  /// **'Validada'**
+  /// **'Concluída'**
   String get phaseStatusValidated;
 
   /// No description provided for @phaseStatusRejected.
@@ -942,6 +1404,84 @@ abstract class AppLocalizations {
   /// **'Erro no upload: {error}'**
   String uploadError(String error);
 
+  /// No description provided for @evidenceAiCaptionTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda IA'**
+  String get evidenceAiCaptionTitle;
+
+  /// No description provided for @evidenceAiCaptionLoading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerando legenda...'**
+  String get evidenceAiCaptionLoading;
+
+  /// No description provided for @evidenceAiCaptionUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda indisponível'**
+  String get evidenceAiCaptionUnavailable;
+
+  /// No description provided for @evidenceAiCaptionGenerate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerar com IA'**
+  String get evidenceAiCaptionGenerate;
+
+  /// No description provided for @evidenceAiCaptionGenerateError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível gerar a legenda IA.'**
+  String get evidenceAiCaptionGenerateError;
+
+  /// No description provided for @evidenceAiCaptionEditTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar legenda'**
+  String get evidenceAiCaptionEditTitle;
+
+  /// No description provided for @evidenceAiCaptionEditHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descreva rapidamente a evidência'**
+  String get evidenceAiCaptionEditHint;
+
+  /// No description provided for @voiceRecorderMicPermissionRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permissão do microfone necessária para gravar.'**
+  String get voiceRecorderMicPermissionRequired;
+
+  /// No description provided for @voiceRecorderMicUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Microfone não disponível.'**
+  String get voiceRecorderMicUnavailable;
+
+  /// No description provided for @voiceRecorderTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentário em áudio'**
+  String get voiceRecorderTitle;
+
+  /// No description provided for @voiceRecorderHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grave uma mensagem curta. Ela será enviada junto ao comentário.'**
+  String get voiceRecorderHint;
+
+  /// No description provided for @voiceRecorderStopAndSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar e enviar'**
+  String get voiceRecorderStopAndSend;
+
+  /// No description provided for @voiceRecorderStartRecording.
+  ///
+  /// In pt, this message translates to:
+  /// **'Iniciar gravação'**
+  String get voiceRecorderStartRecording;
+
   /// No description provided for @notificationsTitle.
   ///
   /// In pt, this message translates to:
@@ -987,7 +1527,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentsReleasedLabel.
   ///
   /// In pt, this message translates to:
-  /// **'Pagamentos liberados'**
+  /// **'Acordo direto com o contratante (fora da OX)'**
   String get paymentsReleasedLabel;
 
   /// No description provided for @paymentsLoadError.
@@ -1005,7 +1545,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentsEmptySubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Os pagamentos aparecerão aqui conforme suas fases forem validadas.'**
+  /// **'O pagamento das obras é combinado diretamente com o contratante.'**
   String get paymentsEmptySubtitle;
 
   /// No description provided for @paymentsConnectSetupMessage.
@@ -1197,7 +1737,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankNotStartedDesc.
   ///
   /// In pt, this message translates to:
-  /// **'Configure sua conta Stripe para receber pagamentos pelos jobs concluídos.'**
+  /// **'Toque em Configurar para criar a conta Connect e preencher dados bancários no formulário seguro da Stripe.'**
   String get bankNotStartedDesc;
 
   /// No description provided for @bankConfigureButton.
@@ -1813,6 +2353,816 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Projeto \"{projectTitle}\" — pagamento falhou.'**
   String notifPaymentFailedAdminBody(String projectTitle);
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo offline'**
+  String get offlineBanner;
+
+  /// No description provided for @pendingActions.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 ação pendente} other{{count} ações pendentes}}'**
+  String pendingActions(int count);
+
+  /// No description provided for @failedActions.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 falha} other{{count} falhas}}'**
+  String failedActions(int count);
+
+  /// No description provided for @staleDataAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cache offline de {time}'**
+  String staleDataAt(String time);
+
+  /// No description provided for @outboxTrayTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização'**
+  String get outboxTrayTitle;
+
+  /// No description provided for @outboxRetry.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar agora'**
+  String get outboxRetry;
+
+  /// No description provided for @outboxDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar'**
+  String get outboxDiscard;
+
+  /// No description provided for @outboxFailedPermanent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha permanente'**
+  String get outboxFailedPermanent;
+
+  /// No description provided for @actionEnqueuedOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ação colocada na fila offline'**
+  String get actionEnqueuedOffline;
+
+  /// No description provided for @navProjects.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projetos'**
+  String get navProjects;
+
+  /// No description provided for @commonClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get commonClear;
+
+  /// No description provided for @commonSeeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver tudo'**
+  String get commonSeeAll;
+
+  /// No description provided for @loginWelcomeBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bem-vindo de volta'**
+  String get loginWelcomeBack;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie sua conta de trabalhador'**
+  String get registerSubtitle;
+
+  /// No description provided for @languageSelectorTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idioma'**
+  String get languageSelectorTitle;
+
+  /// No description provided for @homeGreetingMorning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bom dia'**
+  String get homeGreetingMorning;
+
+  /// No description provided for @homeGreetingAfternoon.
+  ///
+  /// In pt, this message translates to:
+  /// **'Boa tarde'**
+  String get homeGreetingAfternoon;
+
+  /// No description provided for @homeGreetingEvening.
+  ///
+  /// In pt, this message translates to:
+  /// **'Boa noite'**
+  String get homeGreetingEvening;
+
+  /// No description provided for @homeHeaderSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veja seus projetos de hoje'**
+  String get homeHeaderSubtitle;
+
+  /// No description provided for @homeQuickActionMyProjects.
+  ///
+  /// In pt, this message translates to:
+  /// **'Meus Projetos'**
+  String get homeQuickActionMyProjects;
+
+  /// No description provided for @homeQuickActionMap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mapa'**
+  String get homeQuickActionMap;
+
+  /// No description provided for @homeRecentActivity.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atividade Recente'**
+  String get homeRecentActivity;
+
+  /// No description provided for @homeNoRecentActivity.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma atividade recente'**
+  String get homeNoRecentActivity;
+
+  /// No description provided for @homeNoRecentPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda sem imagens recentes nos teus projetos.'**
+  String get homeNoRecentPhotos;
+
+  /// No description provided for @homeActivityDaysShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days}d'**
+  String homeActivityDaysShort(int days);
+
+  /// No description provided for @homeMyWork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Meu Trabalho'**
+  String get homeMyWork;
+
+  /// No description provided for @homeFilterRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recentes'**
+  String get homeFilterRecent;
+
+  /// No description provided for @homeFilterActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativos'**
+  String get homeFilterActive;
+
+  /// No description provided for @homeFilterFavorites.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritos'**
+  String get homeFilterFavorites;
+
+  /// No description provided for @homeNoAssignedProjectTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto atribuido ainda'**
+  String get homeNoAssignedProjectTitle;
+
+  /// No description provided for @homeNoAssignedProjectSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando um projeto for atribuido, ele aparecera aqui.'**
+  String get homeNoAssignedProjectSubtitle;
+
+  /// No description provided for @homeNoProjectFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto encontrado'**
+  String get homeNoProjectFound;
+
+  /// No description provided for @homeNoProjectFoundSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projetos atribuídos a você aparecerão aqui'**
+  String get homeNoProjectFoundSubtitle;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver tudo'**
+  String get homeSeeAll;
+
+  /// No description provided for @projectsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projetos'**
+  String get projectsTitle;
+
+  /// No description provided for @projectsSearchHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar projetos...'**
+  String get projectsSearchHint;
+
+  /// No description provided for @projectsFilterAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos'**
+  String get projectsFilterAll;
+
+  /// No description provided for @projectsFilterActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativos'**
+  String get projectsFilterActive;
+
+  /// No description provided for @projectsFilterCompleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluídos'**
+  String get projectsFilterCompleted;
+
+  /// No description provided for @projectsUnavailableTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto disponivel agora'**
+  String get projectsUnavailableTitle;
+
+  /// No description provided for @projectsUnavailableSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando houver projetos para voce, eles aparecerao aqui.'**
+  String get projectsUnavailableSubtitle;
+
+  /// No description provided for @projectsLoadFailedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nao foi possivel carregar projetos'**
+  String get projectsLoadFailedTitle;
+
+  /// No description provided for @projectsEmptyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto'**
+  String get projectsEmptyTitle;
+
+  /// No description provided for @projectsEmptySubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seus projetos atribuídos aparecem aqui'**
+  String get projectsEmptySubtitle;
+
+  /// No description provided for @projectsNoResults.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum resultado para \"{query}\"'**
+  String projectsNoResults(String query);
+
+  /// No description provided for @projectsStatusSign.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinar'**
+  String get projectsStatusSign;
+
+  /// No description provided for @projectsStatusActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativo'**
+  String get projectsStatusActive;
+
+  /// No description provided for @projectsRoleLead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder'**
+  String get projectsRoleLead;
+
+  /// No description provided for @projectsRoleField.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campo'**
+  String get projectsRoleField;
+
+  /// No description provided for @projectsTeamLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Equipe'**
+  String get projectsTeamLabel;
+
+  /// No description provided for @projectsPhasesProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done}/{total} fases'**
+  String projectsPhasesProgress(int done, int total);
+
+  /// No description provided for @projectStatusAwaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando'**
+  String get projectStatusAwaiting;
+
+  /// No description provided for @projectStatusClosing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrando'**
+  String get projectStatusClosing;
+
+  /// No description provided for @projectStatusClosed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrado'**
+  String get projectStatusClosed;
+
+  /// No description provided for @cameraTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Câmera'**
+  String get cameraTitle;
+
+  /// No description provided for @cameraChooseModeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha o modo abaixo para abrir a câmera'**
+  String get cameraChooseModeHint;
+
+  /// No description provided for @cameraVideoMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get cameraVideoMode;
+
+  /// No description provided for @cameraCaptureError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro ao capturar: {error}'**
+  String cameraCaptureError(String error);
+
+  /// No description provided for @cameraNoActivePhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma fase ativa encontrada. Abra um projeto primeiro.'**
+  String get cameraNoActivePhase;
+
+  /// No description provided for @cameraNoActivePhaseShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma fase ativa'**
+  String get cameraNoActivePhaseShort;
+
+  /// No description provided for @cameraAddedToPhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionado à fase \"{phaseName}\"'**
+  String cameraAddedToPhase(String phaseName);
+
+  /// No description provided for @cameraPreviewTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pré-visualização'**
+  String get cameraPreviewTitle;
+
+  /// No description provided for @cameraCapturedVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo capturado'**
+  String get cameraCapturedVideo;
+
+  /// No description provided for @cameraAiCaptionHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda IA gerada automaticamente após o envio para revisão.'**
+  String get cameraAiCaptionHint;
+
+  /// No description provided for @cameraPhaseLoading.
+  ///
+  /// In pt, this message translates to:
+  /// **'A carregar fase…'**
+  String get cameraPhaseLoading;
+
+  /// No description provided for @cameraTargetPhaseLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar para a fase'**
+  String get cameraTargetPhaseLabel;
+
+  /// No description provided for @phaseStartingAutomatically.
+  ///
+  /// In pt, this message translates to:
+  /// **'A iniciar a fase automaticamente…'**
+  String get phaseStartingAutomatically;
+
+  /// No description provided for @cameraActivePhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase ativa: {phaseName}'**
+  String cameraActivePhase(String phaseName);
+
+  /// No description provided for @cameraDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar'**
+  String get cameraDiscard;
+
+  /// No description provided for @cameraAddToPhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar à Fase'**
+  String get cameraAddToPhase;
+
+  /// No description provided for @evidenceCommentsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evidencia'**
+  String get evidenceCommentsTitle;
+
+  /// No description provided for @evidenceCommentsSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nao foi possivel salvar o comentario.'**
+  String get evidenceCommentsSaveError;
+
+  /// No description provided for @evidenceCommentsSendAudioError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nao foi possivel enviar o audio.'**
+  String get evidenceCommentsSendAudioError;
+
+  /// No description provided for @evidenceCommentsDeleteError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nao foi possivel excluir o comentario.'**
+  String get evidenceCommentsDeleteError;
+
+  /// No description provided for @evidenceCommentsNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'agora'**
+  String get evidenceCommentsNow;
+
+  /// No description provided for @evidenceCommentsMinutesAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'ha {minutes} min'**
+  String evidenceCommentsMinutesAgo(int minutes);
+
+  /// No description provided for @evidenceCommentsHoursAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'ha {hours} h'**
+  String evidenceCommentsHoursAgo(int hours);
+
+  /// No description provided for @evidenceCommentsLoadError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro ao carregar comentarios: {error}'**
+  String evidenceCommentsLoadError(String error);
+
+  /// No description provided for @evidenceCommentsCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentarios ({count})'**
+  String evidenceCommentsCount(int count);
+
+  /// No description provided for @evidenceCommentsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum comentario ainda.'**
+  String get evidenceCommentsEmpty;
+
+  /// No description provided for @evidenceCommentsDeleteAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir comentario'**
+  String get evidenceCommentsDeleteAction;
+
+  /// No description provided for @evidenceCommentsListenAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ouvir audio'**
+  String get evidenceCommentsListenAudio;
+
+  /// No description provided for @evidenceCommentsInputHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar comentario...'**
+  String get evidenceCommentsInputHint;
+
+  /// No description provided for @uploadOpenSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações'**
+  String get uploadOpenSettings;
+
+  /// No description provided for @uploadEnableLocationHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ative a localização nas configurações para registrar onde a foto foi tirada.'**
+  String get uploadEnableLocationHint;
+
+  /// No description provided for @uploadGpsFetching.
+  ///
+  /// In pt, this message translates to:
+  /// **'Obtendo localização'**
+  String get uploadGpsFetching;
+
+  /// No description provided for @uploadGpsCaptured.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localização capturada'**
+  String get uploadGpsCaptured;
+
+  /// No description provided for @uploadGpsUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem localização'**
+  String get uploadGpsUnavailable;
+
+  /// No description provided for @uploadOfflineSavedHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao confirmar, as evidências ficam salvas no aparelho e serão enviadas quando houver internet.'**
+  String get uploadOfflineSavedHint;
+
+  /// No description provided for @phaseDraftReady.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho pronto: {photos} foto(s) e {videos} vídeo(s).'**
+  String phaseDraftReady(int photos, int videos);
+
+  /// No description provided for @phaseSelectAtLeastPhotoAndVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione ao menos 1 foto e 1 vídeo.'**
+  String get phaseSelectAtLeastPhotoAndVideo;
+
+  /// No description provided for @phaseAddPhotoOrVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar Foto / Vídeo'**
+  String get phaseAddPhotoOrVideo;
+
+  /// No description provided for @phaseLocalQueueSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fila local: {total} arquivo(s) • {photos} foto(s) • {videos} vídeo(s)'**
+  String phaseLocalQueueSummary(int total, int photos, int videos);
+
+  /// No description provided for @phaseSignatureDoneTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conclusao assinada'**
+  String get phaseSignatureDoneTitle;
+
+  /// No description provided for @phaseSignatureTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinatura de conclusao'**
+  String get phaseSignatureTitle;
+
+  /// No description provided for @phaseSignatureDoneSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinatura registrada com sucesso.'**
+  String get phaseSignatureDoneSubtitle;
+
+  /// No description provided for @phaseSignaturePendingSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marque todo o checklist para liberar a assinatura.'**
+  String get phaseSignaturePendingSubtitle;
+
+  /// No description provided for @phaseSignConclusionAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinar conclusao'**
+  String get phaseSignConclusionAction;
+
+  /// No description provided for @phaseSignSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinar conclusao da fase'**
+  String get phaseSignSheetTitle;
+
+  /// No description provided for @phaseSignAboveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assine acima'**
+  String get phaseSignAboveHint;
+
+  /// No description provided for @phaseResponsibleRole.
+  ///
+  /// In pt, this message translates to:
+  /// **'Funcao: Responsavel Tecnico'**
+  String get phaseResponsibleRole;
+
+  /// No description provided for @phaseEmptySignatureError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinatura vazia. Assine para continuar.'**
+  String get phaseEmptySignatureError;
+
+  /// No description provided for @phaseSignatureSavedSuccess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinatura registrada com sucesso'**
+  String get phaseSignatureSavedSuccess;
+
+  /// No description provided for @phaseConfirmSignatureAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar assinatura'**
+  String get phaseConfirmSignatureAction;
+
+  /// No description provided for @phaseAddContentTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar conteúdo'**
+  String get phaseAddContentTitle;
+
+  /// No description provided for @phaseAddContentSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha capturar com câmera ou selecionar múltiplos arquivos da galeria.'**
+  String get phaseAddContentSubtitle;
+
+  /// No description provided for @phaseCaptureMediaAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capturar (foto ou vídeo)'**
+  String get phaseCaptureMediaAction;
+
+  /// No description provided for @phaseGalleryMultiSelectAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Galeria (multiseleção)'**
+  String get phaseGalleryMultiSelectAction;
+
+  /// No description provided for @phaseQueueUpdated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fila atualizada: +{total} arquivo(s) ({photos} foto(s), {videos} vídeo(s)).'**
+  String phaseQueueUpdated(int total, int photos, int videos);
+
+  /// No description provided for @cameraSendToProject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar ao projeto'**
+  String get cameraSendToProject;
+
+  /// No description provided for @projectOverviewTabProject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projeto'**
+  String get projectOverviewTabProject;
+
+  /// No description provided for @projectOverviewSelectPhaseForMedia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque numa fase abaixo — a câmera envia para a fase selecionada.'**
+  String get projectOverviewSelectPhaseForMedia;
+
+  /// No description provided for @projectOverviewPhaseCompletedNoMedia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta fase já está concluída. Escolha outra fase.'**
+  String get projectOverviewPhaseCompletedNoMedia;
+
+  /// No description provided for @projectOverviewPhaseNoMediaStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não é possível anexar mídia nesta fase no estado atual.'**
+  String get projectOverviewPhaseNoMediaStatus;
+
+  /// No description provided for @projectOverviewPhaseInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta fase não pertence a este projeto.'**
+  String get projectOverviewPhaseInvalid;
+
+  /// No description provided for @jobTabPhases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fases'**
+  String get jobTabPhases;
+
+  /// No description provided for @jobTabActivity.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atividade'**
+  String get jobTabActivity;
+
+  /// No description provided for @jobTabDocs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Docs'**
+  String get jobTabDocs;
+
+  /// No description provided for @jobNoPhasesRegistered.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma fase cadastrada'**
+  String get jobNoPhasesRegistered;
+
+  /// No description provided for @jobProjectPhasesSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'FASES DO PROJETO'**
+  String get jobProjectPhasesSection;
+
+  /// No description provided for @jobDocumentsSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'DOCUMENTOS'**
+  String get jobDocumentsSection;
+
+  /// No description provided for @jobAddDocument.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar documento'**
+  String get jobAddDocument;
+
+  /// No description provided for @jobNoDocuments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum documento enviado'**
+  String get jobNoDocuments;
+
+  /// No description provided for @jobDocumentUploadedSuccess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento enviado com sucesso'**
+  String get jobDocumentUploadedSuccess;
+
+  /// No description provided for @jobDocumentTypeContract.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contrato'**
+  String get jobDocumentTypeContract;
+
+  /// No description provided for @jobDocumentTypeInspection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Laudo'**
+  String get jobDocumentTypeInspection;
+
+  /// No description provided for @jobDocumentTypeWorkOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ordem de serviço'**
+  String get jobDocumentTypeWorkOrder;
+
+  /// No description provided for @jobDocumentTypeOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outro'**
+  String get jobDocumentTypeOther;
+
+  /// No description provided for @jobDocumentPreviewTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preview'**
+  String get jobDocumentPreviewTitle;
+
+  /// No description provided for @nativeCameraNoCameraFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma camera encontrada.'**
+  String get nativeCameraNoCameraFound;
+
+  /// No description provided for @nativeCameraOpenFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nao foi possivel abrir a camera.'**
+  String get nativeCameraOpenFailed;
+
+  /// No description provided for @nativeCameraInitFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao inicializar a camera.'**
+  String get nativeCameraInitFailed;
+
+  /// No description provided for @nativeCameraCapturePhotoError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro ao capturar foto.'**
+  String get nativeCameraCapturePhotoError;
+
+  /// No description provided for @nativeCameraDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir'**
+  String get nativeCameraDone;
+
+  /// No description provided for @nativeCameraBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar'**
+  String get nativeCameraBack;
 }
 
 class _AppLocalizationsDelegate

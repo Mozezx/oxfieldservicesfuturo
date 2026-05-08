@@ -59,7 +59,7 @@ class _RealtimeSyncListenerState extends ConsumerState<RealtimeSyncListener> {
         if (!mounted) return;
         final scopes = _parseScopes(payload);
         if (scopes.isEmpty) return;
-        applyWorkerRealtimeScopes(ref, scopes);
+        applyWorkerRealtimeScopes(ref.invalidate, scopes);
       },
     );
 

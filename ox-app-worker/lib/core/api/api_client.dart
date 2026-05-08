@@ -21,6 +21,10 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // BaseOptions define JSON por padrao; FormData precisa do boundary no Content-Type.
+          if (options.data is FormData) {
+            options.headers.remove('Content-Type');
+          }
           final session = Supabase.instance.client.auth.currentSession;
           if (session != null) {
             options.headers['Authorization'] = 'Bearer ${session.accessToken}';

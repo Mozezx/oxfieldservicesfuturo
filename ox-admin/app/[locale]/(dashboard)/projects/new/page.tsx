@@ -13,7 +13,7 @@ export default function NewProjectPage() {
     <>
       <Header title={t('pageTitle')} />
       <div className="p-6">
-        <Link href="/projects" className="inline-flex items-center gap-2 text-text-secondary hover:text-white text-sm mb-6">
+        <Link href="/projects" className="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary text-sm mb-6">
           <ArrowLeft className="w-4 h-4" /> {t('back')}
         </Link>
         <CreateProjectForm />

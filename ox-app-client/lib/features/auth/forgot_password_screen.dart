@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import '../../core/errors/error_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/widgets/ox_button.dart';
@@ -13,7 +14,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
@@ -33,12 +35,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
     ref.listen(authControllerProvider, (_, next) {
       if (next is AsyncError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorUi.showAppErrorSnackBar(context, next.error);
       } else if (next is AsyncData && !_sent) {
         setState(() => _sent = true);
       }
@@ -55,7 +52,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    icon: const Icon(LucideIcons.arrowLeft, color: AppColors.textPrimary),
+                    icon: const Icon(LucideIcons.arrowLeft,
+                        color: AppColors.textPrimary),
                     onPressed: () => context.pop(),
                   ),
                 ),
@@ -72,7 +70,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                             isLoading: authState is AsyncLoading,
                             onSubmit: () {
                               if (_formKey.currentState!.validate()) {
-                                ref.read(authControllerProvider.notifier).sendPasswordReset(
+                                ref
+                                    .read(authControllerProvider.notifier)
+                                    .sendPasswordReset(
                                       _emailCtrl.text.trim(),
                                     );
                               }
@@ -116,7 +116,8 @@ class _FormView extends StatelessWidget {
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(LucideIcons.keyRound, size: 36, color: AppColors.accent),
+            child: const Icon(LucideIcons.keyRound,
+                size: 36, color: AppColors.accent),
           ),
           const SizedBox(height: 24),
           Text(
@@ -178,7 +179,8 @@ class _SuccessView extends StatelessWidget {
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Icon(LucideIcons.mailCheck, size: 36, color: AppColors.accent),
+          child: const Icon(LucideIcons.mailCheck,
+              size: 36, color: AppColors.accent),
         ),
         const SizedBox(height: 24),
         Text(

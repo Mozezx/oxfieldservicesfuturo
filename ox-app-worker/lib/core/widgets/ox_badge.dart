@@ -51,7 +51,7 @@ class OxBadge extends StatelessWidget {
       case OxBadgeStatus.active:
         return const Color(0xFF03FC30).withValues(alpha: 0.15);
       case OxBadgeStatus.pending:
-        return const Color(0xFFFFA500).withValues(alpha: 0.15);
+        return const Color(0xFF0B242A).withValues(alpha: 0.15);
       case OxBadgeStatus.rejected:
         return const Color(0xFFFF4C4C).withValues(alpha: 0.15);
       case OxBadgeStatus.neutral:
@@ -79,15 +79,12 @@ class OxBadge extends StatelessWidget {
 
 OxBadgeStatus phaseStatusToBadge(String status) {
   switch (status) {
-    case 'validated':
+    case 'completed':
       return OxBadgeStatus.active;
-    case 'under_review':
-    case 'evidence_uploaded':
-      return OxBadgeStatus.pending;
-    case 'rejected':
-      return OxBadgeStatus.rejected;
     case 'in_progress':
       return OxBadgeStatus.inProgress;
+    case 'pending':
+      return OxBadgeStatus.pending;
     default:
       return OxBadgeStatus.neutral;
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/profile/profile_photo_prompt.dart';
+import 'features/public_project/public_link_parser.dart';
 import 'l10n/app_localizations.dart';
 
 class OxApp extends ConsumerStatefulWidget {
@@ -23,11 +25,19 @@ class OxApp extends ConsumerStatefulWidget {
 
 class _OxAppState extends ConsumerState<OxApp> with WidgetsBindingObserver {
   late final StreamSubscription<AuthState> _authSub;
+  StreamSubscription<Uri>? _publicPortalDeepLinkSub;
+  final AppLinks _appLinks = AppLinks();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+
+    _publicPortalDeepLinkSub =
+        _appLinks.uriLinkStream.listen(_onPublicPortalDeepLink);
+    _appLinks.getInitialLink().then((uri) {
+      if (uri != null) _onPublicPortalDeepLink(uri);
+    });
 
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       final event = data.event;
@@ -70,9 +80,21 @@ class _OxAppState extends ConsumerState<OxApp> with WidgetsBindingObserver {
     });
   }
 
+  void _onPublicPortalDeepLink(Uri uri) {
+    final token = parsePublicProjectTokenFromUri(uri);
+    if (token == null || token.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(routerProvider).go(
+            '/public-project/${Uri.encodeComponent(token)}',
+          );
+    });
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _publicPortalDeepLinkSub?.cancel();
     _authSub.cancel();
     super.dispose();
   }
@@ -96,9 +118,9 @@ class _OxAppState extends ConsumerState<OxApp> with WidgetsBindingObserver {
       child: PreferredLocaleSessionSync(
         child: ProfilePhotoGate(
           child: MaterialApp.router(
-            title: 'OX Services',
+            title: lookupAppLocalizations(locale).appName,
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.dark,
+            theme: AppTheme.light,
             routerConfig: router,
             locale: locale,
             localizationsDelegates: const [

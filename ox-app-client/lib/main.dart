@@ -8,7 +8,10 @@ import 'app.dart';
 import 'core/api/api_endpoints.dart';
 import 'core/notifications/push_notifications_service.dart';
 
-const _supabaseUrl = 'https://pmsccdvhhhokormlvxww.supabase.co';
+const _supabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://pmsccdvhhhokormlvxww.supabase.co',
+);
 const _supabaseAnonKey = String.fromEnvironment(
   'SUPABASE_ANON_KEY',
   defaultValue: 'YOUR_SUPABASE_ANON_KEY',

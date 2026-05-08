@@ -55,7 +55,7 @@ export default function SkillsPage() {
         />
 
         <Card>
-          <h3 className="text-white font-semibold mb-4">{t('newTitle')}</h3>
+          <h3 className="text-text-primary font-semibold mb-4">{t('newTitle')}</h3>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
               <Input
@@ -67,7 +67,7 @@ export default function SkillsPage() {
             </div>
             <div>
               <label className="block text-xs text-text-secondary mb-1 font-medium">{t('internalKey')}</label>
-              <div className="px-3 py-2 rounded-lg bg-primary border border-divider text-text-secondary text-sm font-mono">
+              <div className="px-3 py-2 rounded-lg bg-surface-hover border border-border text-text-secondary text-sm font-mono">
                 {name || tCommon('dash')}
               </div>
             </div>
@@ -75,7 +75,7 @@ export default function SkillsPage() {
             <button
               type="submit"
               disabled={!label.trim() || createSkill.isPending}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-primary text-sm font-semibold disabled:opacity-40 hover:opacity-90 transition-opacity"
+              className="flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-white text-sm font-semibold disabled:opacity-40 hover:bg-accent-hover transition-colors"
             >
               {createSkill.isPending
                 ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -86,8 +86,8 @@ export default function SkillsPage() {
         </Card>
 
         <Card padding={false}>
-          <div className="px-6 py-4 border-b border-divider">
-            <span className="text-white font-semibold">
+          <div className="px-6 py-4 border-b border-border">
+            <span className="text-text-primary font-semibold">
               {isLoading ? tCommon('loadingShort') : t('count', { count })}
             </span>
           </div>
@@ -96,11 +96,11 @@ export default function SkillsPage() {
           ) : skills?.length === 0 ? (
             <div className="p-6 text-text-secondary text-sm">{t('empty')}</div>
           ) : (
-            <ul className="divide-y divide-divider">
+            <ul className="divide-y divide-border">
               {skills?.map((skill) => (
                 <li key={skill.id} className="flex items-center justify-between px-6 py-3">
                   <div>
-                    <span className="text-white text-sm font-medium">{skill.label}</span>
+                    <span className="text-text-primary text-sm font-medium">{skill.label}</span>
                     <span className="ml-2 text-text-secondary text-xs font-mono">{skill.name}</span>
                   </div>
                   <button

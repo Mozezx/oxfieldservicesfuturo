@@ -33,10 +33,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-primary flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-surface border border-divider rounded-card p-10">
+      <div className="w-full max-w-md bg-surface border border-border rounded-card p-10">
         <div className="text-center mb-8">
           <div className="text-accent text-4xl font-black mb-2">OX</div>
-          <h1 className="text-white text-xl font-bold">{t('title')}</h1>
+          <h1 className="text-text-primary text-xl font-bold">{t('title')}</h1>
           <p className="text-text-secondary text-sm mt-1">{t('subtitle')}</p>
         </div>
 

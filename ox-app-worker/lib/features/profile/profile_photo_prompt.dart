@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../execution/native_camera_helpers.dart';
 import 'avatar_upload.dart';
 import 'profile_provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -52,7 +52,8 @@ class _ProfilePhotoGateState extends ConsumerState<ProfilePhotoGate> {
 }
 
 Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) async {
-  final l = AppLocalizations.of(context)!;
+  final l = AppLocalizations.of(context);
+  if (l == null) return;
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -93,12 +94,7 @@ Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) a
         TextButton(
           onPressed: () async {
             Navigator.of(ctx).pop();
-            final picker = ImagePicker();
-            final file = await picker.pickImage(
-              source: ImageSource.camera,
-              maxWidth: 2048,
-              imageQuality: 85,
-            );
+            final file = await openNativeCameraPhoto(context);
             if (file == null) return;
             if (!context.mounted) return;
             await _runUpload(context, ref, file);
@@ -111,7 +107,8 @@ Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) a
 }
 
 Future<void> _runUpload(BuildContext context, WidgetRef ref, XFile file) async {
-  final l = AppLocalizations.of(context)!;
+  final l = AppLocalizations.of(context);
+  if (l == null) return;
   try {
     await uploadProfileAvatar(ref, file);
     ref.invalidate(workerProfileProvider);

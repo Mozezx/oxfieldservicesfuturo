@@ -5,11 +5,15 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/l10n/locale_provider.dart';
+import 'core/location/worker_location_tracker.dart';
 import 'core/notifications/push_notifications_service.dart';
 import 'core/providers/domain_cache_invalidation.dart';
 import 'core/realtime/realtime_sync_listener.dart';
 import 'core/router/app_router.dart';
+import 'core/sync/evidence_sync.dart';
+import 'core/sync/prefetch_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/ox_offline_banner.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/profile/profile_photo_prompt.dart';
 import 'features/profile/stripe_connect_provider.dart';
@@ -46,8 +50,9 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
       final session = data.session;
 
       if (event == AuthChangeEvent.signedOut) {
+        ref.read(workerLocationTrackerProvider).stop();
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) invalidateWorkerDomainCache(ref);
+          if (mounted) invalidateWorkerDomainCache(ref.invalidate);
         });
         return;
       }
@@ -60,6 +65,9 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
       }
 
       if (event == AuthChangeEvent.signedIn && session != null) {
+        ref.read(workerLocationTrackerProvider).start().ignore();
+        ref.read(evidenceSyncServiceProvider).flushQueue();
+        ref.read(prefetchServiceProvider).prefetchForActiveWorker().ignore();
         final provider = session.user.appMetadata['provider'] as String? ?? 'email';
         if (provider != 'email') {
           ref
@@ -71,6 +79,7 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(evidenceSyncServiceProvider).start();
       final router = ref.read(routerProvider);
       final locale = ref.read(localeProvider);
       final l10n = lookupAppLocalizations(locale);
@@ -79,6 +88,9 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
         channelName: l10n.pushChannelName,
         channelDescription: l10n.pushChannelDescription,
       );
+      if (Supabase.instance.client.auth.currentSession != null) {
+        ref.read(workerLocationTrackerProvider).start().ignore();
+      }
     });
   }
 
@@ -107,7 +119,13 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
     if (state == AppLifecycleState.resumed &&
         mounted &&
         Supabase.instance.client.auth.currentSession != null) {
-      invalidateWorkerDomainCache(ref);
+      ref.read(workerLocationTrackerProvider).start().ignore();
+      ref.read(workerLocationTrackerProvider).refreshNow().ignore();
+      invalidateWorkerDomainCache(ref.invalidate);
+      ref.read(evidenceSyncServiceProvider).flushQueue();
+      ref.read(prefetchServiceProvider).prefetchForActiveWorker().ignore();
+    } else if (state != AppLifecycleState.resumed) {
+      ref.read(workerLocationTrackerProvider).stop();
     }
   }
 
@@ -117,11 +135,10 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
     final locale = ref.watch(localeProvider);
 
     return RealtimeSyncListener(
-      child: ProfilePhotoGate(
-        child: MaterialApp.router(
+      child: MaterialApp.router(
         title: lookupAppLocalizations(locale).appTitle,
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
+        theme: AppTheme.light,
         routerConfig: router,
         locale: locale,
         localizationsDelegates: const [
@@ -131,6 +148,10 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: supportedLocales,
+        builder: (context, child) => OxOfflineBanner(
+          child: ProfilePhotoGate(
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

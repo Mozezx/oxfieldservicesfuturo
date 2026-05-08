@@ -7,35 +7,23 @@ class OxCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(20),
     this.onTap,
-    this.gradient = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
-  final bool gradient;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: gradient ? null : AppColors.surface,
-        gradient: gradient
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF0D3F52), Color(0xFF092F3D)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0x0FFFFFFF),
-          width: 1,
-        ),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.divider, width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x4D000000),
-            blurRadius: 12,
+            color: Color(0x0A000000),
+            blurRadius: 8,
             offset: Offset(0, 2),
           ),
         ],
@@ -44,7 +32,7 @@ class OxCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(padding: padding, child: child),
         ),
       ),

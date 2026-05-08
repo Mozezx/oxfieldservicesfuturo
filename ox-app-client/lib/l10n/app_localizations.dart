@@ -438,6 +438,54 @@ abstract class AppLocalizations {
   /// **'Erro ao carregar projetos'**
   String get projectsLoadError;
 
+  /// No description provided for @projectsRecentActivityTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atividade recente'**
+  String get projectsRecentActivityTitle;
+
+  /// No description provided for @projectsRecentPhotosEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não há fotos recentes dos seus projetos.'**
+  String get projectsRecentPhotosEmpty;
+
+  /// No description provided for @projectsActivitySeeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver tudo'**
+  String get projectsActivitySeeAll;
+
+  /// No description provided for @projectsActivityUploaderFallback.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trabalhador'**
+  String get projectsActivityUploaderFallback;
+
+  /// No description provided for @activityRelativeNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'agora'**
+  String get activityRelativeNow;
+
+  /// No description provided for @activityRelativeMinutesAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {minutes} min'**
+  String activityRelativeMinutesAgo(int minutes);
+
+  /// No description provided for @activityRelativeHoursAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {hours} h'**
+  String activityRelativeHoursAgo(int hours);
+
+  /// No description provided for @activityRelativeDaysShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days}d'**
+  String activityRelativeDaysShort(int days);
+
   /// No description provided for @projectDetailTitle.
   ///
   /// In pt, this message translates to:
@@ -497,6 +545,210 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Local'**
   String get projectDetailLocation;
+
+  /// No description provided for @projectDetailTeamSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'EQUIPE'**
+  String get projectDetailTeamSection;
+
+  /// No description provided for @projectTeamSingleMember.
+  ///
+  /// In pt, this message translates to:
+  /// **'Equipe: {name}'**
+  String projectTeamSingleMember(String name);
+
+  /// No description provided for @projectTeamLeadAndOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Equipe: {name} (responsável) + {others} outros'**
+  String projectTeamLeadAndOthers(String name, int others);
+
+  /// No description provided for @projectTeamWorkersOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, one{1 trabalhador neste projeto} other{{count} trabalhadores neste projeto}}'**
+  String projectTeamWorkersOnly(int count);
+
+  /// No description provided for @phaseDetailResponsibleTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Responsável pela fase'**
+  String get phaseDetailResponsibleTitle;
+
+  /// No description provided for @phaseDetailPhaseAssignee.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encarregado'**
+  String get phaseDetailPhaseAssignee;
+
+  /// No description provided for @projectTimelineSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'LINHA DO TEMPO'**
+  String get projectTimelineSection;
+
+  /// No description provided for @projectTimelineLoadMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carregar mais'**
+  String get projectTimelineLoadMore;
+
+  /// No description provided for @projectTimelineFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar'**
+  String get projectTimelineFilter;
+
+  /// No description provided for @projectTimelineFilterTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipos de evento'**
+  String get projectTimelineFilterTitle;
+
+  /// No description provided for @projectTimelineFilterHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixe todos desmarcados para ver todos os tipos.'**
+  String get projectTimelineFilterHint;
+
+  /// No description provided for @projectTimelineApply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aplicar'**
+  String get projectTimelineApply;
+
+  /// No description provided for @projectTimelineEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não há atividade registada.'**
+  String get projectTimelineEmpty;
+
+  /// No description provided for @projectTimelineEventPhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase: {name}'**
+  String projectTimelineEventPhase(String name);
+
+  /// No description provided for @projectTimelinePaymentAmount.
+  ///
+  /// In pt, this message translates to:
+  /// **'€ {amount}'**
+  String projectTimelinePaymentAmount(String amount);
+
+  /// No description provided for @projectTimelineTypeEvidenceUploaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evidência enviada'**
+  String get projectTimelineTypeEvidenceUploaded;
+
+  /// No description provided for @projectTimelineTypeWorkerComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentário'**
+  String get projectTimelineTypeWorkerComment;
+
+  /// No description provided for @projectTimelineTypePhaseStarted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase iniciada'**
+  String get projectTimelineTypePhaseStarted;
+
+  /// No description provided for @projectTimelineTypePhaseValidated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase validada'**
+  String get projectTimelineTypePhaseValidated;
+
+  /// No description provided for @projectTimelineTypePhaseRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase rejeitada'**
+  String get projectTimelineTypePhaseRejected;
+
+  /// No description provided for @projectTimelineTypePaymentReleased.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pagamento libertado'**
+  String get projectTimelineTypePaymentReleased;
+
+  /// No description provided for @projectGalleryShareTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Partilhar projeto'**
+  String get projectGalleryShareTitle;
+
+  /// No description provided for @projectGalleryShareSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie um link público para mostrar as fotos das fases concluídas.'**
+  String get projectGalleryShareSubtitle;
+
+  /// No description provided for @projectGalleryGenerate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerar link da galeria'**
+  String get projectGalleryGenerate;
+
+  /// No description provided for @projectGalleryCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar link'**
+  String get projectGalleryCopy;
+
+  /// No description provided for @projectGalleryRevoke.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revogar link'**
+  String get projectGalleryRevoke;
+
+  /// No description provided for @projectGalleryRevokeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revogar link da galeria?'**
+  String get projectGalleryRevokeTitle;
+
+  /// No description provided for @projectGalleryRevokeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O link deixa de funcionar para quem o tiver.'**
+  String get projectGalleryRevokeBody;
+
+  /// No description provided for @projectGalleryRevokeCancel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get projectGalleryRevokeCancel;
+
+  /// No description provided for @projectGalleryRevokeConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revogar'**
+  String get projectGalleryRevokeConfirm;
+
+  /// No description provided for @projectGalleryCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link copiado para a área de transferência.'**
+  String get projectGalleryCopied;
+
+  /// No description provided for @projectGalleryRevoked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link revogado.'**
+  String get projectGalleryRevoked;
+
+  /// No description provided for @projectGalleryLinkReady.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link da galeria criado.'**
+  String get projectGalleryLinkReady;
+
+  /// No description provided for @projectGalleryViews.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} visualizações'**
+  String projectGalleryViews(int count);
 
   /// No description provided for @projectRateWorkerSection.
   ///
@@ -585,13 +837,13 @@ abstract class AppLocalizations {
   /// No description provided for @projectPaymentRequired.
   ///
   /// In pt, this message translates to:
-  /// **'Pagamento necessário'**
+  /// **'Pagamentos da obra'**
   String get projectPaymentRequired;
 
   /// No description provided for @projectPaymentRequiredDescription.
   ///
   /// In pt, this message translates to:
-  /// **'O trabalhador foi designado e aguarda o início. Pague para liberar a execução das fases.'**
+  /// **'Receberá um link seguro por e-mail para cada cobrança emitida pelo gestor. Não precisa de registar cartões nesta app.'**
   String get projectPaymentRequiredDescription;
 
   /// No description provided for @projectPayButton.
@@ -636,16 +888,10 @@ abstract class AppLocalizations {
   /// **'Fase {validated}/{total}'**
   String projectCardPhase(int validated, int total);
 
-  /// No description provided for @phaseValidateButton.
-  ///
-  /// In pt, this message translates to:
-  /// **'Validar'**
-  String get phaseValidateButton;
-
   /// No description provided for @phaseStatusValidated.
   ///
   /// In pt, this message translates to:
-  /// **'Validada'**
+  /// **'Concluída'**
   String get phaseStatusValidated;
 
   /// No description provided for @phaseStatusUnderReview.
@@ -810,114 +1056,6 @@ abstract class AppLocalizations {
   /// **'Revisão'**
   String get createProjectReviewTitle;
 
-  /// No description provided for @validatePhaseTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Validar Fase'**
-  String get validatePhaseTitle;
-
-  /// No description provided for @validatePhaseEvidence.
-  ///
-  /// In pt, this message translates to:
-  /// **'Evidências do Trabalhador'**
-  String get validatePhaseEvidence;
-
-  /// No description provided for @validatePhaseApprove.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aprovar Fase'**
-  String get validatePhaseApprove;
-
-  /// No description provided for @validatePhaseReject.
-  ///
-  /// In pt, this message translates to:
-  /// **'Rejeitar Fase'**
-  String get validatePhaseReject;
-
-  /// No description provided for @validatePhaseWarning.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ao aprovar, o valor será liberado ao trabalhador.'**
-  String get validatePhaseWarning;
-
-  /// No description provided for @validatePhaseEvidenceSection.
-  ///
-  /// In pt, this message translates to:
-  /// **'EVIDÊNCIAS DO TRABALHADOR'**
-  String get validatePhaseEvidenceSection;
-
-  /// No description provided for @validatePhaseNoEvidence.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhuma evidência enviada'**
-  String get validatePhaseNoEvidence;
-
-  /// No description provided for @validatePhaseSuccess.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fase validada com sucesso!'**
-  String get validatePhaseSuccess;
-
-  /// No description provided for @validatePhaseApproveConfirmTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aprovar Fase?'**
-  String get validatePhaseApproveConfirmTitle;
-
-  /// No description provided for @validatePhaseRejectConfirmTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Rejeitar Fase?'**
-  String get validatePhaseRejectConfirmTitle;
-
-  /// No description provided for @validatePhaseApproveConfirmBody.
-  ///
-  /// In pt, this message translates to:
-  /// **'O pagamento da fase será liberado ao trabalhador.'**
-  String get validatePhaseApproveConfirmBody;
-
-  /// No description provided for @validatePhaseRejectConfirmBody.
-  ///
-  /// In pt, this message translates to:
-  /// **'O trabalhador deverá reenviar as evidências.'**
-  String get validatePhaseRejectConfirmBody;
-
-  /// No description provided for @validatePhaseApproveButton.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aprovar'**
-  String get validatePhaseApproveButton;
-
-  /// No description provided for @validatePhaseRejectButton.
-  ///
-  /// In pt, this message translates to:
-  /// **'Rejeitar'**
-  String get validatePhaseRejectButton;
-
-  /// No description provided for @validatePhaseApproveAction.
-  ///
-  /// In pt, this message translates to:
-  /// **'✓ Aprovar Fase'**
-  String get validatePhaseApproveAction;
-
-  /// No description provided for @validatePhaseRejectAction.
-  ///
-  /// In pt, this message translates to:
-  /// **'✕ Rejeitar Fase'**
-  String get validatePhaseRejectAction;
-
-  /// No description provided for @validatePhaseAmountWarning.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ao aprovar, € {amount} será liberado ao trabalhador.'**
-  String validatePhaseAmountWarning(String amount);
-
-  /// No description provided for @validatePhaseDetailTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Validar — Fase {order}: {name}'**
-  String validatePhaseDetailTitle(int order, String name);
-
   /// No description provided for @onboardingSkip.
   ///
   /// In pt, this message translates to:
@@ -1055,6 +1193,54 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Ocorreu um erro. Tente novamente.'**
   String get errorGeneric;
+
+  /// No description provided for @errorOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem internet. Verifique sua conexão e tente novamente.'**
+  String get errorOffline;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão demorou mais que o esperado. Tente novamente.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorServerUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Serviço temporariamente indisponível. Tente novamente.'**
+  String get errorServerUnavailable;
+
+  /// No description provided for @errorApiFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível concluir a ação agora. Tente novamente.'**
+  String get errorApiFailed;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua sessão expirou. Entre novamente para continuar.'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorForbidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você não tem permissão para realizar esta ação.'**
+  String get errorForbidden;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não encontramos o recurso solicitado.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorTryAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar novamente'**
+  String get errorTryAgain;
 
   /// No description provided for @errorFieldRequired.
   ///
@@ -1747,6 +1933,66 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Só contas com perfil cliente podem resgatar o convite. Confirme o seu papel em POST /auth/sync.'**
   String get redeemErrorRoleMustBeClient;
+
+  /// No description provided for @publicProjectProgressTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Progresso geral'**
+  String get publicProjectProgressTitle;
+
+  /// No description provided for @publicProjectProgressCounts.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} fases concluídas'**
+  String publicProjectProgressCounts(int done, int total);
+
+  /// No description provided for @publicProjectCommentButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentar'**
+  String get publicProjectCommentButton;
+
+  /// No description provided for @publicProjectCommentSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentar esta fase'**
+  String get publicProjectCommentSheetTitle;
+
+  /// No description provided for @publicProjectCommentNameLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'O seu nome'**
+  String get publicProjectCommentNameLabel;
+
+  /// No description provided for @publicProjectCommentBodyLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mensagem'**
+  String get publicProjectCommentBodyLabel;
+
+  /// No description provided for @publicProjectCommentSubmit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar'**
+  String get publicProjectCommentSubmit;
+
+  /// No description provided for @publicProjectRegisterCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie uma conta para mais funcionalidades'**
+  String get publicProjectRegisterCta;
+
+  /// No description provided for @publicProjectInvalidLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link inválido ou expirado'**
+  String get publicProjectInvalidLink;
+
+  /// No description provided for @publicProjectPendingInvoices.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faturas em aberto'**
+  String get publicProjectPendingInvoices;
 }
 
 class _AppLocalizationsDelegate

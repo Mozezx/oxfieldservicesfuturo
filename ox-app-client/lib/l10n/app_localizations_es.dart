@@ -187,6 +187,37 @@ class AppLocalizationsEs extends AppLocalizations {
   String get projectsLoadError => 'Error al cargar proyectos';
 
   @override
+  String get projectsRecentActivityTitle => 'Actividad reciente';
+
+  @override
+  String get projectsRecentPhotosEmpty =>
+      'Aún no hay fotos recientes de tus proyectos.';
+
+  @override
+  String get projectsActivitySeeAll => 'Ver todo';
+
+  @override
+  String get projectsActivityUploaderFallback => 'Trabajador';
+
+  @override
+  String get activityRelativeNow => 'ahora';
+
+  @override
+  String activityRelativeMinutesAgo(int minutes) {
+    return 'hace $minutes min';
+  }
+
+  @override
+  String activityRelativeHoursAgo(int hours) {
+    return 'hace $hours h';
+  }
+
+  @override
+  String activityRelativeDaysShort(int days) {
+    return '${days}d';
+  }
+
+  @override
   String get projectDetailTitle => 'Detalles del Proyecto';
 
   @override
@@ -215,6 +246,129 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get projectDetailLocation => 'Lugar';
+
+  @override
+  String get projectDetailTeamSection => 'EQUIPO';
+
+  @override
+  String projectTeamSingleMember(String name) {
+    return 'Equipo: $name';
+  }
+
+  @override
+  String projectTeamLeadAndOthers(String name, int others) {
+    return 'Equipo: $name (responsable) + $others más';
+  }
+
+  @override
+  String projectTeamWorkersOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trabajadores en este proyecto',
+      one: '1 trabajador en este proyecto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get phaseDetailResponsibleTitle => 'Responsable de la fase';
+
+  @override
+  String get phaseDetailPhaseAssignee => 'Asignado';
+
+  @override
+  String get projectTimelineSection => 'CRONOLOGÍA';
+
+  @override
+  String get projectTimelineLoadMore => 'Cargar más';
+
+  @override
+  String get projectTimelineFilter => 'Filtrar';
+
+  @override
+  String get projectTimelineFilterTitle => 'Tipos de evento';
+
+  @override
+  String get projectTimelineFilterHint =>
+      'Deja todos sin marcar para ver todos los tipos.';
+
+  @override
+  String get projectTimelineApply => 'Aplicar';
+
+  @override
+  String get projectTimelineEmpty => 'Aún no hay actividad registrada.';
+
+  @override
+  String projectTimelineEventPhase(String name) {
+    return 'Fase: $name';
+  }
+
+  @override
+  String projectTimelinePaymentAmount(String amount) {
+    return '€ $amount';
+  }
+
+  @override
+  String get projectTimelineTypeEvidenceUploaded => 'Evidencia subida';
+
+  @override
+  String get projectTimelineTypeWorkerComment => 'Comentario';
+
+  @override
+  String get projectTimelineTypePhaseStarted => 'Fase iniciada';
+
+  @override
+  String get projectTimelineTypePhaseValidated => 'Fase validada';
+
+  @override
+  String get projectTimelineTypePhaseRejected => 'Fase rechazada';
+
+  @override
+  String get projectTimelineTypePaymentReleased => 'Pago liberado';
+
+  @override
+  String get projectGalleryShareTitle => 'Compartir proyecto';
+
+  @override
+  String get projectGalleryShareSubtitle =>
+      'Cree un enlace público para mostrar las fotos de las fases completadas.';
+
+  @override
+  String get projectGalleryGenerate => 'Generar enlace de galería';
+
+  @override
+  String get projectGalleryCopy => 'Copiar enlace';
+
+  @override
+  String get projectGalleryRevoke => 'Revocar enlace';
+
+  @override
+  String get projectGalleryRevokeTitle => '¿Revocar el enlace de la galería?';
+
+  @override
+  String get projectGalleryRevokeBody =>
+      'El enlace dejará de funcionar para quien lo tenga.';
+
+  @override
+  String get projectGalleryRevokeCancel => 'Cancelar';
+
+  @override
+  String get projectGalleryRevokeConfirm => 'Revocar';
+
+  @override
+  String get projectGalleryCopied => 'Enlace copiado al portapapeles.';
+
+  @override
+  String get projectGalleryRevoked => 'Enlace revocado.';
+
+  @override
+  String get projectGalleryLinkReady => 'Enlace de galería creado.';
+
+  @override
+  String projectGalleryViews(int count) {
+    return '$count vistas';
+  }
 
   @override
   String get projectRateWorkerSection => 'VALORACIÓN';
@@ -268,11 +422,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Firma el contrato para confirmar tu participación en este proyecto.';
 
   @override
-  String get projectPaymentRequired => 'Pago requerido';
+  String get projectPaymentRequired => 'Pagos del proyecto';
 
   @override
   String get projectPaymentRequiredDescription =>
-      'El trabajador ha sido asignado y está esperando comenzar. Paga para desbloquear la ejecución de las fases.';
+      'Recibirás un enlace seguro por correo por cada cobro emitido por tu contratista. No necesitas guardar tarjetas en esta app.';
 
   @override
   String get projectPayButton => 'Pagar e Iniciar Proyecto';
@@ -300,9 +454,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String projectCardPhase(int validated, int total) {
     return 'Fase $validated/$total';
   }
-
-  @override
-  String get phaseValidateButton => 'Validar';
 
   @override
   String get phaseStatusValidated => 'Validada';
@@ -392,67 +543,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get createProjectReviewTitle => 'Revisión';
 
   @override
-  String get validatePhaseTitle => 'Validar Fase';
-
-  @override
-  String get validatePhaseEvidence => 'Evidencia del Trabajador';
-
-  @override
-  String get validatePhaseApprove => 'Aprobar Fase';
-
-  @override
-  String get validatePhaseReject => 'Rechazar Fase';
-
-  @override
-  String get validatePhaseWarning =>
-      'Al aprobar, el importe será liberado al trabajador.';
-
-  @override
-  String get validatePhaseEvidenceSection => 'EVIDENCIAS DEL TRABAJADOR';
-
-  @override
-  String get validatePhaseNoEvidence => 'Sin evidencias enviadas';
-
-  @override
-  String get validatePhaseSuccess => '¡Fase validada con éxito!';
-
-  @override
-  String get validatePhaseApproveConfirmTitle => '¿Aprobar Fase?';
-
-  @override
-  String get validatePhaseRejectConfirmTitle => '¿Rechazar Fase?';
-
-  @override
-  String get validatePhaseApproveConfirmBody =>
-      'El pago de la fase será liberado al trabajador.';
-
-  @override
-  String get validatePhaseRejectConfirmBody =>
-      'El trabajador deberá reenviar las evidencias.';
-
-  @override
-  String get validatePhaseApproveButton => 'Aprobar';
-
-  @override
-  String get validatePhaseRejectButton => 'Rechazar';
-
-  @override
-  String get validatePhaseApproveAction => '✓ Aprobar Fase';
-
-  @override
-  String get validatePhaseRejectAction => '✕ Rechazar Fase';
-
-  @override
-  String validatePhaseAmountWarning(String amount) {
-    return 'Al aprobar, € $amount será liberado al trabajador.';
-  }
-
-  @override
-  String validatePhaseDetailTitle(int order, String name) {
-    return 'Validar — Fase $order: $name';
-  }
-
-  @override
   String get onboardingSkip => 'Omitir';
 
   @override
@@ -523,6 +613,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorGeneric => 'Ocurrió un error. Inténtalo de nuevo.';
+
+  @override
+  String get errorOffline =>
+      'Sin internet. Verifica tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get errorTimeout => 'La conexión tardó demasiado. Inténtalo de nuevo.';
+
+  @override
+  String get errorServerUnavailable =>
+      'Servicio temporalmente no disponible. Inténtalo de nuevo.';
+
+  @override
+  String get errorApiFailed =>
+      'No pudimos completar esta acción ahora. Inténtalo de nuevo.';
+
+  @override
+  String get errorUnauthorized => 'Tu sesión expiró. Inicia sesión nuevamente.';
+
+  @override
+  String get errorForbidden => 'No tienes permiso para realizar esta acción.';
+
+  @override
+  String get errorNotFound => 'No encontramos el recurso solicitado.';
+
+  @override
+  String get errorTryAgain => 'Intentar de nuevo';
 
   @override
   String get errorFieldRequired => 'Campo obligatorio';
@@ -950,4 +1067,36 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get redeemErrorRoleMustBeClient =>
       'Solo cuentas cliente pueden canjear invitaciones. Revisa tu rol con POST /auth/sync.';
+
+  @override
+  String get publicProjectProgressTitle => 'Progreso general';
+
+  @override
+  String publicProjectProgressCounts(int done, int total) {
+    return '$done de $total fases completadas';
+  }
+
+  @override
+  String get publicProjectCommentButton => 'Comentar';
+
+  @override
+  String get publicProjectCommentSheetTitle => 'Comentar esta fase';
+
+  @override
+  String get publicProjectCommentNameLabel => 'Tu nombre';
+
+  @override
+  String get publicProjectCommentBodyLabel => 'Mensaje';
+
+  @override
+  String get publicProjectCommentSubmit => 'Enviar';
+
+  @override
+  String get publicProjectRegisterCta => 'Crea una cuenta para más funciones';
+
+  @override
+  String get publicProjectInvalidLink => 'Enlace inválido o caducado';
+
+  @override
+  String get publicProjectPendingInvoices => 'Facturas pendientes';
 }

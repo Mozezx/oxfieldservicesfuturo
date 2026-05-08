@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import '../../core/errors/error_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/widgets/ox_button.dart';
@@ -22,7 +23,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
-  String _role = 'client';
 
   @override
   void dispose() {
@@ -40,12 +40,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     ref.listen(authControllerProvider, (_, next) {
       if (next is AsyncError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorUi.showAppErrorSnackBar(context, next.error);
       } else if (next is AsyncData) {
         context.go('/home');
       }
@@ -63,7 +58,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconButton(
-                    icon: const Icon(LucideIcons.arrowLeft, color: AppColors.textPrimary),
+                    icon: const Icon(LucideIcons.arrowLeft,
+                        color: AppColors.textPrimary),
                     onPressed: () => context.pop(),
                   ),
                   const SizedBox(height: 16),
@@ -81,7 +77,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     label: l.registerNameLabel,
                     controller: _nameCtrl,
                     prefixIcon: LucideIcons.user,
-                    validator: (v) => v == null || v.isEmpty ? l.errorFieldRequired : null,
+                    validator: (v) =>
+                        v == null || v.isEmpty ? l.errorFieldRequired : null,
                   ),
                   const SizedBox(height: 16),
                   OxInput(
@@ -114,39 +111,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     obscureText: true,
                     prefixIcon: LucideIcons.lockKeyhole,
                     validator: (v) {
-                      if (v != _passwordCtrl.text) return l.errorPasswordMismatch;
+                      if (v != _passwordCtrl.text) {
+                        return l.errorPasswordMismatch;
+                      }
                       return null;
                     },
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    l.registerAccountType,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _RoleOption(
-                        label: l.registerRoleClient,
-                        icon: LucideIcons.briefcase,
-                        value: 'client',
-                        selected: _role == 'client',
-                        onTap: () => setState(() => _role = 'client'),
-                      ),
-                      const SizedBox(width: 12),
-                      _RoleOption(
-                        label: l.registerRoleWorker,
-                        icon: LucideIcons.hardHat,
-                        value: 'worker',
-                        selected: _role == 'worker',
-                        onTap: () => setState(() => _role = 'worker'),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 32),
                   OxButton(
@@ -158,7 +127,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               name: _nameCtrl.text.trim(),
                               email: _emailCtrl.text.trim(),
                               password: _passwordCtrl.text,
-                              role: _role,
+                              role: 'client',
                             );
                       }
                     },
@@ -180,58 +149,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RoleOption extends StatelessWidget {
-  const _RoleOption({
-    required this.label,
-    required this.icon,
-    required this.value,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final String value;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accent.withValues(alpha: 0.12) : AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? AppColors.accent : AppColors.divider,
-              width: 1.5,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: selected ? AppColors.accent : AppColors.textSecondary, size: 22),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? AppColors.accent : AppColors.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Inter',
-                ),
-              ),
-            ],
           ),
         ),
       ),

@@ -37,20 +37,20 @@ export function CategoryList({
   return (
     <div className={cn('space-y-6', className)}>
       <Card>
-        <h3 className="text-white font-semibold mb-4">{t('addCategory')}</h3>
+        <h3 className="text-text-primary font-semibold mb-4">{t('addCategory')}</h3>
         <CategoryForm onSubmit={onCreate} isPending={createPending} />
       </Card>
 
       <Card padding={false}>
-        <div className="border-b border-divider px-4 py-4 sm:px-6">
-          <span className="text-white font-semibold">{t('categoriesTitle')}</span>
+        <div className="border-b border-border px-4 py-4 sm:px-6">
+          <span className="text-text-primary font-semibold">{t('categoriesTitle')}</span>
         </div>
         {isLoading ? (
           <div className="p-6 text-text-secondary text-sm">{t('loading')}</div>
         ) : !categories?.length ? (
           <div className="p-6 text-text-secondary text-sm">{t('emptyCategories')}</div>
         ) : (
-          <ul className="divide-y divide-divider">
+          <ul className="divide-y divide-border">
             {categories.map((c) => (
               <li
                 key={c.id}
@@ -70,7 +70,7 @@ export function CategoryList({
                   </div>
                 ) : (
                   <>
-                    <span className="text-white text-sm font-medium">{c.name}</span>
+                    <span className="text-text-primary text-sm font-medium">{c.name}</span>
                     <div className="flex gap-1">
                       <button
                         type="button"

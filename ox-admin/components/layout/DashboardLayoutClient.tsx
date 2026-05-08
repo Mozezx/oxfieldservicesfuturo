@@ -8,11 +8,11 @@ import { MobileNavProvider } from '@/components/layout/MobileNavContext'
 export function DashboardLayoutClient({ children }: { children: React.ReactNode }) {
   return (
     <MobileNavProvider>
-      <div className="flex h-screen overflow-hidden">
+      <div className="flex h-screen overflow-hidden bg-sidebar-bg">
         <SessionBootstrap />
         <Sidebar />
         <MobileDrawer />
-        <main className="min-w-0 flex-1 overflow-y-auto bg-primary">{children}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto bg-content-bg">{children}</main>
       </div>
     </MobileNavProvider>
   )

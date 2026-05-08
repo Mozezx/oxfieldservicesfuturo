@@ -145,17 +145,18 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             style: const TextStyle(color: AppColors.error),
           ),
         ),
-        data: (escrow) {
-          if (escrow == null) {
-            return _NotPaidView(
-              l: l,
-              onPay: _processing ? null : _payNow,
-              processing: _processing,
-              error: _error,
-            );
-          }
-          return _PaidView(l: l, escrow: escrow);
-        },
+        data: (escrow) => RefreshIndicator(
+          color: AppColors.accent,
+          onRefresh: () async => ref.invalidate(escrowProvider(widget.contractId)),
+          child: escrow == null
+              ? _NotPaidView(
+                  l: l,
+                  onPay: _processing ? null : _payNow,
+                  processing: _processing,
+                  error: _error,
+                )
+              : _PaidView(l: l, escrow: escrow),
+        ),
       ),
     );
   }
@@ -177,6 +178,7 @@ class _NotPaidView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,6 +308,7 @@ class _PaidView extends StatelessWidget {
             : OxBadgeStatus.neutral;
 
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

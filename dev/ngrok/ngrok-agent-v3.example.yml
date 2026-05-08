@@ -1,0 +1,16 @@
+# Formato valido para agentes ngrok recentes (v3.x) em:
+#   AppData\Local\ngrok\ngrok.yml  (Windows)
+#
+# Se vires erro "field authtoken not found in type config.v3yamlConfig",
+# o teu ficheiro mistura campos v2 no topo. Corrige para ficar assim:
+#
+#   version: 3
+#   agent:
+#     authtoken: O_TEU_TOKEN_DO_DASHBOARD
+#
+# Mais simples: apaga o ngrok.yml antigo e corre de novo:
+#   ngrok config add-authtoken O_TEU_TOKEN
+
+version: 3
+agent:
+  authtoken: SUBSTITUIR_PELO_TOKEN_DO_DASHBOARD_NGROK

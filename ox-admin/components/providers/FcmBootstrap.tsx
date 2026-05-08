@@ -55,7 +55,7 @@ export function FcmBootstrap() {
         toast.custom(
           (t) => (
             <div
-              className="rounded-lg border border-divider bg-surface1 px-4 py-3 text-sm text-white shadow-lg max-w-sm"
+              className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text-primary shadow-lg max-w-sm"
               onClick={() => toast.dismiss(t.id)}
             >
               <p className="font-semibold">{title}</p>

@@ -7,6 +7,14 @@
   "passwordLabel": "Password",
 
   "errorFieldRequired": "Required field",
+  "errorOffline": "No internet connection. Check your network and try again.",
+  "errorTimeout": "The connection took too long. Please try again.",
+  "errorServerUnavailable": "Service is temporarily unavailable. Please try again.",
+  "errorApiFailed": "We could not complete this action right now. Please try again.",
+  "errorUnauthorized": "Your session has expired. Please sign in again.",
+  "errorForbidden": "You do not have permission to perform this action.",
+  "errorNotFound": "We could not find the requested resource.",
+  "errorTryAgain": "Try again",
   "errorInvalidEmail": "Invalid e-mail",
   "errorPasswordShort": "Minimum 6 characters",
   "errorPasswordMismatch": "Passwords don't match",
@@ -58,7 +66,42 @@
   "navExecution": "In Progress",
   "navNotifications": "Notifications",
   "navPayments": "Payments",
+  "navTools": "Tools",
   "navProfile": "Profile",
+
+  "toolsTitle": "Tools",
+  "toolsTabAll": "All",
+  "toolsAvailable": "Available",
+  "toolsInUse": "In use",
+  "toolsInUseBy": "In use by {name}",
+  "@toolsInUseBy": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "toolsYouHave": "You have this",
+  "toolsLoadError": "Could not load tools",
+  "toolsEmpty": "No tools in this category",
+  "toolsEmptySubtitle": "Tools will appear here when available for checkout",
+  "toolsRequest": "Request",
+  "toolsReturn": "Return",
+  "toolsUnavailable": "Unavailable",
+  "toolsCategory": "Category",
+  "toolsDetailTitle": "Tool",
+  "toolsSearchHint": "Search tools",
+  "toolsBadgeAwaitingAdmin": "Awaiting admin",
+  "toolsPendingHandoff": "Return pending · {name}",
+  "@toolsPendingHandoff": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "toolsRequestReturn": "Request return",
+  "toolsAdminConfirmsReturnBody": "An administrator confirms when the tool is back in storage.",
+  "toolsReturnAlreadyPendingTitle": "Return already requested",
+  "toolsReturnAlreadyPendingBody": "Wait for an administrator to confirm they received the tool.",
+  "toolsReturnRequestRecorded": "Return request recorded",
+  "toolsEmptySearch": "No tools match your search",
 
   "pushChannelName": "OX Notifications",
   "pushChannelDescription": "OX Field Services notifications",
@@ -70,8 +113,8 @@
 
   "jobsActiveSection": "MY ACTIVE JOBS",
   "jobsAvailableSection": "AVAILABLE JOBS FOR YOU",
-  "jobsNoActive": "No active jobs",
-  "jobsNoActiveSubtitle": "Accept an available job to get started.",
+  "jobsNoActive": "Your jobs will appear here",
+  "jobsNoActiveSubtitle": "When you have assigned projects, they will be listed here.",
   "jobsNoAvailable": "Your work will appear here",
   "jobsNoAvailableSubtitle": "New jobs that match your profile will appear here when they become available.",
   "jobsLoadError": "Error loading jobs",
@@ -88,6 +131,23 @@
   "jobInfoLocation": "Location",
   "jobInfoDescription": "Description",
   "jobTotal": "Total",
+  "jobTimelineSection": "ACTIVITY",
+  "jobTimelineLoadMore": "Load more",
+  "jobTimelineEmpty": "No activity yet.",
+  "jobTimelineFilter": "Filter",
+  "jobTimelineFilterTitle": "Event types",
+  "jobTimelineFilterHint": "Leave all unchecked to show every type.",
+  "jobTimelineApply": "Apply",
+  "jobTimelinePaymentAmount": "€ {amount}",
+  "@jobTimelinePaymentAmount": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "jobTimelineTypeEvidenceUploaded": "Evidence uploaded",
+  "jobTimelineTypeWorkerComment": "Comment",
+  "jobTimelineTypePhaseStarted": "Phase started",
+  "jobTimelineTypePhaseValidated": "Phase validated",
+  "jobTimelineTypePhaseRejected": "Phase rejected",
+  "jobTimelineTypePaymentReleased": "Payment released",
   "jobAcceptedSuccess": "Job accepted successfully!",
   "jobsNoContractError": "No contract found for this project. Wait for admin assignment.",
   "jobAcceptButton": "Accept Job",
@@ -103,8 +163,33 @@
   "statusContractSigned": "Contract signed",
 
   "executionTitle": "In Progress",
-  "executionNoPhases": "No phases in progress",
-  "executionNoPhasesSubtitle": "When you accept a job and the client pays, your phases will appear here for you to execute.",
+  "executionYourPhases": "YOUR PHASES ({count})",
+  "@executionYourPhases": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "executionFullProjectPhases": "Full project: {count} phases",
+  "@executionFullProjectPhases": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "executionViewAllPhases": "View all phases",
+  "jobRoleLeadWorker": "Lead worker",
+  "jobRoleFieldWorker": "Field worker",
+  "jobRoleSupervisor": "Supervisor",
+  "jobMyRoleSection": "YOUR ROLE",
+  "jobTeamSizeLabel": "Team: {count} workers on this project",
+  "@jobTeamSizeLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "jobsEmptyAssignedTitle": "No projects assigned to you right now.",
+  "jobsEmptyAssignedSubtitle": "Contact your admin to be assigned to a project.",
+  "executionNoPhases": "No work yet",
+  "executionNoPhasesSubtitle": "When there are phases in progress, they will appear here.",
   "executionLoadError": "Error loading phases: {error}",
 
   "phaseExecutionTitle": "Phase Execution",
@@ -122,14 +207,35 @@
   "phaseErrorNotFound": "Phase not found.",
   "phaseErrorNeedEvidenceBeforeSubmit": "Upload at least one piece of evidence before submitting for review.",
   "phaseAddMedia": "Add photo / video",
-  "phaseSubmitButton": "Submit for Review",
+  "phaseSubmitButton": "Mark phase complete",
   "phaseAddMinPhotos": "Add at least 3 photos/videos to submit",
   "phaseAddRequiredMedia": "You must upload 1 photo and 1 video (30s to 1m30s).",
+  "phaseUploadQueueing": "Preparing offline upload",
+  "phaseUploadPhoto": "Uploading photo",
+  "phaseUploadVideo": "Uploading video",
+  "phaseUploadFinishing": "Finalizing upload",
+  "phaseOutboxSyncing": "Syncing evidence...",
+  "phaseOutboxFailed": "Failed to sync evidence. Please try again.",
+  "phaseOutboxPending": "Evidence saved offline and pending sync.",
+  "phaseOutboxSendNow": "Send now",
+  "phaseReworkRequested": "Rework requested",
+  "phaseReworkHint": "Add new evidence and resend for review.",
+  "phaseAiChecklistTitle": "PHASE AI CHECKLIST",
+  "phaseAiChecklistRequiresPhoto": "photo recommended",
+  "phaseAiWalkthroughButton": "AI phase walkthrough",
+  "phaseAiWalkthroughProcessing": "Processing with AI... this may take a few seconds",
+  "phaseAiWalkthroughError": "Could not process the AI walkthrough. Continue the phase normally.",
+  "phaseAiWalkthroughEmpty": "AI did not return items this time.",
+  "phaseAiWalkthroughSheetTitle": "AI Generated Checklist",
+  "phaseAiWalkthroughRequiresPhoto": "Recommended to capture with photo",
+  "phaseAiWalkthroughDiscard": "Discard",
+  "phaseAiWalkthroughSaved": "AI checklist prepared for this phase.",
+  "phaseAiWalkthroughSave": "Save checklist",
   "phaseAwaitingReview": "Waiting for the client to review and validate the phase.",
-  "phaseSubmittedSuccess": "Phase submitted for client review!",
+  "phaseSubmittedSuccess": "Phase marked complete!",
   "phaseStartedSuccess": "Phase started! You can now upload evidence.",
-  "phaseSubmitDialogTitle": "Submit for Review",
-  "phaseSubmitDialogContent": "The client will be notified to review the submitted evidence. Upon approval, this phase's payment will be released to you.",
+  "phaseSubmitDialogTitle": "Complete phase",
+  "phaseSubmitDialogContent": "Evidence is available for the client to view. Payment will be requested by the project manager.",
   "dialogSend": "Submit",
   "phaseNoActiveTitle": "No phases in progress",
   "phaseNoActiveSubtitle": "Accept an available job to start executing your phases.",
@@ -137,7 +243,7 @@
   "phaseStatusInProgress": "In progress",
   "phaseStatusUnderReview": "Under review",
   "phaseStatusEvidenceUploaded": "Evidence uploaded",
-  "phaseStatusValidated": "Validated",
+  "phaseStatusValidated": "Completed",
   "phaseStatusRejected": "Rejected",
   "phaseStatusPending": "Pending",
   "phaseStatusAwaitingStart": "Awaiting start",
@@ -160,6 +266,19 @@
   "uploadUploading": "Uploading...",
   "uploadSuccess": "Evidence uploaded successfully!",
   "uploadError": "Upload error: {error}",
+  "evidenceAiCaptionTitle": "AI caption",
+  "evidenceAiCaptionLoading": "Generating caption...",
+  "evidenceAiCaptionUnavailable": "Caption unavailable",
+  "evidenceAiCaptionGenerate": "Generate with AI",
+  "evidenceAiCaptionGenerateError": "Could not generate AI caption.",
+  "evidenceAiCaptionEditTitle": "Edit caption",
+  "evidenceAiCaptionEditHint": "Briefly describe the evidence",
+  "voiceRecorderMicPermissionRequired": "Microphone permission is required to record.",
+  "voiceRecorderMicUnavailable": "Microphone unavailable.",
+  "voiceRecorderTitle": "Voice comment",
+  "voiceRecorderHint": "Record a short message. It will be sent with the comment.",
+  "voiceRecorderStopAndSend": "Stop and send",
+  "voiceRecorderStartRecording": "Start recording",
 
   "notificationsTitle": "Notifications",
   "notificationsMarkAllRead": "Mark all read",
@@ -169,10 +288,10 @@
 
   "paymentsTitle": "My Payments",
   "paymentsTotalReceived": "TOTAL RECEIVED",
-  "paymentsReleasedLabel": "Released payments",
+  "paymentsReleasedLabel": "Direct agreement with contractor (outside OX)",
   "paymentsLoadError": "Error loading payments",
   "paymentsEmpty": "No payments yet",
-  "paymentsEmptySubtitle": "Payments will appear here as your phases are validated.",
+  "paymentsEmptySubtitle": "Job payments are arranged directly with the contractor.",
   "paymentsConnectSetupMessage": "Set up your account to receive payouts. Same secure Stripe flow as in your profile.",
   "paymentStatusReleased": "Released",
   "paymentStatusReleasedOn": "Released on {date}",
@@ -207,7 +326,7 @@
   "profilePhotoRemoveMessage": "The photo will be removed from your account.",
 
   "bankSection": "PAYMENT ACCOUNT",
-  "bankNotStartedDesc": "Set up your Stripe account to receive payments for completed jobs.",
+  "bankNotStartedDesc": "Tap Set up to create your Connect account and enter bank details on Stripe's secure form.",
   "bankConfigureButton": "Set up now",
   "bankPendingDesc": "Your account was created, but some information is still needed to start receiving:",
   "bankContinueButton": "Continue setup",
@@ -324,5 +443,200 @@
   "notifPaymentFailedTitle": "Payment failed",
   "notifPaymentFailedBody": "Could not complete payment for project \"{projectTitle}\".",
   "notifPaymentFailedAdminTitle": "Payment failed",
-  "notifPaymentFailedAdminBody": "Project \"{projectTitle}\" — payment failed."
+  "notifPaymentFailedAdminBody": "Project \"{projectTitle}\" — payment failed.",
+
+  "offlineBanner": "Offline mode",
+  "pendingActions": "{count, plural, =1{1 pending action} other{{count} pending actions}}",
+  "@pendingActions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "failedActions": "{count, plural, =1{1 failed action} other{{count} failed actions}}",
+  "@failedActions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "staleDataAt": "Offline cache from {time}",
+  "outboxTrayTitle": "Synchronization",
+  "outboxRetry": "Retry now",
+  "outboxDiscard": "Discard",
+  "outboxFailedPermanent": "Permanent failure",
+  "actionEnqueuedOffline": "Action queued for sync",
+
+  "navProjects": "Projects",
+  "commonClear": "Clear",
+  "commonSeeAll": "See all",
+  "loginWelcomeBack": "Welcome back",
+  "registerSubtitle": "Create your worker account",
+  "languageSelectorTitle": "Language",
+
+  "homeGreetingMorning": "Good morning",
+  "homeGreetingAfternoon": "Good afternoon",
+  "homeGreetingEvening": "Good evening",
+  "homeHeaderSubtitle": "See your projects for today",
+  "homeQuickActionMyProjects": "My Projects",
+  "homeQuickActionMap": "Map",
+  "homeRecentActivity": "Recent Activity",
+  "homeNoRecentActivity": "No recent activity",
+  "homeNoRecentPhotos": "No recent photos from your projects yet.",
+  "homeActivityDaysShort": "{days}d",
+  "@homeActivityDaysShort": { "placeholders": { "days": { "type": "int" } } },
+  "homeMyWork": "My Work",
+  "homeFilterRecent": "Recent",
+  "homeFilterActive": "Active",
+  "homeFilterFavorites": "Favorites",
+  "homeNoAssignedProjectTitle": "No project assigned yet",
+  "homeNoAssignedProjectSubtitle": "When a project is assigned, it will appear here.",
+  "homeNoProjectFound": "No projects found",
+  "homeNoProjectFoundSubtitle": "Projects assigned to you will appear here",
+  "homeSeeAll": "See all",
+
+  "projectsTitle": "Projects",
+  "projectsSearchHint": "Search projects...",
+  "projectsFilterAll": "All",
+  "projectsFilterActive": "Active",
+  "projectsFilterCompleted": "Completed",
+  "projectsUnavailableTitle": "No projects available now",
+  "projectsUnavailableSubtitle": "When projects are available for you, they will appear here.",
+  "projectsLoadFailedTitle": "Could not load projects",
+  "projectsEmptyTitle": "No projects",
+  "projectsEmptySubtitle": "Your assigned projects appear here",
+  "projectsNoResults": "No results for \"{query}\"",
+  "@projectsNoResults": { "placeholders": { "query": { "type": "String" } } },
+  "projectsStatusSign": "Sign",
+  "projectsStatusActive": "Active",
+  "projectsRoleLead": "Lead",
+  "projectsRoleField": "Field",
+  "projectsTeamLabel": "Team",
+  "projectsPhasesProgress": "{done}/{total} phases",
+  "@projectsPhasesProgress": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+
+  "projectStatusAwaiting": "Awaiting",
+  "projectStatusClosing": "Closing",
+  "projectStatusClosed": "Closed",
+
+  "cameraTitle": "Camera",
+  "cameraChooseModeHint": "Choose a mode below to open camera",
+  "cameraVideoMode": "Video",
+  "cameraCaptureError": "Capture error: {error}",
+  "@cameraCaptureError": { "placeholders": { "error": { "type": "String" } } },
+  "cameraNoActivePhase": "No active phase found. Open a project first.",
+  "cameraNoActivePhaseShort": "No active phase",
+  "cameraAddedToPhase": "Added to phase \"{phaseName}\"",
+  "@cameraAddedToPhase": { "placeholders": { "phaseName": { "type": "String" } } },
+  "cameraPreviewTitle": "Preview",
+  "cameraCapturedVideo": "Captured video",
+  "cameraAiCaptionHint": "AI caption is generated automatically after sending for review.",
+  "cameraPhaseLoading": "Loading phase…",
+  "cameraTargetPhaseLabel": "Send to phase",
+  "phaseStartingAutomatically": "Starting the phase automatically…",
+  "cameraActivePhase": "Active phase: {phaseName}",
+  "@cameraActivePhase": { "placeholders": { "phaseName": { "type": "String" } } },
+  "cameraDiscard": "Discard",
+  "cameraAddToPhase": "Add to phase",
+  "cameraSendToProject": "Send to project",
+  "projectOverviewTabProject": "Project",
+  "projectOverviewSelectPhaseForMedia": "Tap a phase below — camera uploads go to the selected phase.",
+  "projectOverviewPhaseCompletedNoMedia": "This phase is already completed. Choose another phase.",
+  "projectOverviewPhaseNoMediaStatus": "Cannot attach media for this phase in its current status.",
+  "projectOverviewPhaseInvalid": "This phase does not belong to this project.",
+
+  "evidenceCommentsTitle": "Evidence",
+  "evidenceCommentsSaveError": "Could not save the comment.",
+  "evidenceCommentsSendAudioError": "Could not send audio.",
+  "evidenceCommentsDeleteError": "Could not delete comment.",
+  "evidenceCommentsNow": "now",
+  "evidenceCommentsMinutesAgo": "{minutes} min ago",
+  "@evidenceCommentsMinutesAgo": { "placeholders": { "minutes": { "type": "int" } } },
+  "evidenceCommentsHoursAgo": "{hours} h ago",
+  "@evidenceCommentsHoursAgo": { "placeholders": { "hours": { "type": "int" } } },
+  "evidenceCommentsLoadError": "Error loading comments: {error}",
+  "@evidenceCommentsLoadError": { "placeholders": { "error": { "type": "String" } } },
+  "evidenceCommentsCount": "Comments ({count})",
+  "@evidenceCommentsCount": { "placeholders": { "count": { "type": "int" } } },
+  "evidenceCommentsEmpty": "No comments yet.",
+  "evidenceCommentsDeleteAction": "Delete comment",
+  "evidenceCommentsListenAudio": "Listen audio",
+  "evidenceCommentsInputHint": "Add comment...",
+
+  "uploadOpenSettings": "Settings",
+  "uploadEnableLocationHint": "Enable location in settings to record where the photo was taken.",
+  "uploadGpsFetching": "Getting location",
+  "uploadGpsCaptured": "Location captured",
+  "uploadGpsUnavailable": "No location",
+  "uploadOfflineSavedHint": "When you confirm, evidence is saved on the device and sent when internet is available.",
+
+  "phaseDraftReady": "Draft ready: {photos} photo(s) and {videos} video(s).",
+  "@phaseDraftReady": {
+    "placeholders": {
+      "photos": { "type": "int" },
+      "videos": { "type": "int" }
+    }
+  },
+  "phaseSelectAtLeastPhotoAndVideo": "Select at least 1 photo and 1 video.",
+  "phaseAddPhotoOrVideo": "Add Photo / Video",
+  "phaseLocalQueueSummary": "Local queue: {total} file(s) - {photos} photo(s) - {videos} video(s)",
+  "@phaseLocalQueueSummary": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "photos": { "type": "int" },
+      "videos": { "type": "int" }
+    }
+  },
+  "phaseSignatureDoneTitle": "Conclusion signed",
+  "phaseSignatureTitle": "Conclusion signature",
+  "phaseSignatureDoneSubtitle": "Signature registered successfully.",
+  "phaseSignaturePendingSubtitle": "Complete checklist to unlock signature.",
+  "phaseSignConclusionAction": "Sign conclusion",
+  "phaseSignSheetTitle": "Sign phase conclusion",
+  "phaseSignAboveHint": "Sign above",
+  "phaseResponsibleRole": "Role: Technical Responsible",
+  "phaseEmptySignatureError": "Empty signature. Sign to continue.",
+  "phaseSignatureSavedSuccess": "Signature registered successfully",
+  "phaseConfirmSignatureAction": "Confirm signature",
+  "phaseAddContentTitle": "Add content",
+  "phaseAddContentSubtitle": "Choose camera capture or gallery multiselect.",
+  "phaseCaptureMediaAction": "Capture (photo or video)",
+  "phaseGalleryMultiSelectAction": "Gallery (multi-select)",
+  "phaseQueueUpdated": "Queue updated: +{total} file(s) ({photos} photo(s), {videos} video(s)).",
+  "@phaseQueueUpdated": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "photos": { "type": "int" },
+      "videos": { "type": "int" }
+    }
+  },
+
+  "jobTabPhases": "Phases",
+  "jobTabActivity": "Activity",
+  "jobTabDocs": "Docs",
+  "jobNoPhasesRegistered": "No phases registered",
+  "jobProjectPhasesSection": "PROJECT PHASES",
+  "jobDocumentsSection": "DOCUMENTS",
+  "jobAddDocument": "Add document",
+  "jobNoDocuments": "No document uploaded",
+  "jobDocumentUploadedSuccess": "Document uploaded successfully",
+  "jobDocumentTypeContract": "Contract",
+  "jobDocumentTypeInspection": "Inspection",
+  "jobDocumentTypeWorkOrder": "Work order",
+  "jobDocumentTypeOther": "Other",
+  "jobDocumentPreviewTitle": "Preview",
+
+  "nativeCameraNoCameraFound": "No camera found.",
+  "nativeCameraOpenFailed": "Could not open camera.",
+  "nativeCameraInitFailed": "Failed to initialize camera.",
+  "nativeCameraCapturePhotoError": "Error capturing photo.",
+  "nativeCameraDone": "Done",
+  "nativeCameraBack": "Back"
 }

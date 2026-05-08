@@ -48,7 +48,7 @@ export default function ToolDetailPage() {
           <>
             <PageHeader title={tool.name} subtitle={tool.category.name} />
             <div className="flex flex-col md:flex-row gap-6">
-              <div className="w-full md:w-72 aspect-square relative rounded-xl overflow-hidden bg-primary border border-divider">
+              <div className="w-full md:w-72 aspect-square relative rounded-xl overflow-hidden bg-surface-hover border border-border">
                 {tool.imageUrl ? (
                   <ToolCatalogImage
                     src={tool.imageUrl}
@@ -85,7 +85,7 @@ export default function ToolDetailPage() {
             </div>
 
             <Card>
-              <h3 className="text-white font-semibold mb-4">{t('submitUpdate')}</h3>
+              <h3 className="text-text-primary font-semibold mb-4">{t('submitUpdate')}</h3>
               {err && <p className="text-error text-sm mb-2">{err}</p>}
               {categories && (
                 <ToolForm
@@ -133,26 +133,26 @@ export default function ToolDetailPage() {
             </div>
 
             <section>
-              <h2 className="text-white font-semibold mb-3">{t('history')}</h2>
+              <h2 className="text-text-primary font-semibold mb-3">{t('history')}</h2>
               {loadingHist ? (
                 <p className="text-text-secondary text-sm">{t('loading')}</p>
               ) : !history?.length ? (
                 <p className="text-text-secondary text-sm">{t('noHistory')}</p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-divider">
+                <div className="overflow-x-auto rounded-lg border border-border">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="bg-primary text-left text-text-secondary">
+                      <tr className="bg-surface-hover text-left text-text-secondary border-b border-border">
                         <th className="px-4 py-2 font-medium">{t('worker')}</th>
                         <th className="px-4 py-2 font-medium">{t('since')}</th>
                         <th className="px-4 py-2 font-medium">{t('returned')}</th>
                         <th className="px-4 py-2 font-medium">{tCommon('status')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-divider">
+                    <tbody className="divide-y divide-border">
                       {history.map((row) => (
-                        <tr key={row.id} className="bg-surface/30">
-                          <td className="px-4 py-2 text-white">{row.worker.user.name}</td>
+                        <tr key={row.id} className="hover:bg-surface-hover">
+                          <td className="px-4 py-2 text-text-primary">{row.worker.user.name}</td>
                           <td className="px-4 py-2 text-text-secondary">
                             {new Date(row.checkedOutAt).toLocaleString()}
                           </td>

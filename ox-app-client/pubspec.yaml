@@ -27,6 +27,7 @@ dependencies:
   google_fonts: ^6.2.1
   lucide_flutter: ^1.0.0
   cached_network_image: ^3.3.1
+  video_player: ^2.9.2
   shimmer: ^3.0.0
   lottie: ^3.1.0
 
@@ -40,8 +41,13 @@ dependencies:
   dotted_border: ^2.1.0
   percent_indicator: ^4.2.3
 
+  # Deep links (portal público / universal links em builds futuros)
+  app_links: ^7.0.0
+
   # Links externos (OAuth redirect)
   url_launcher: ^6.2.6
+  share_plus: ^10.0.0
+  signature: ^5.4.0
 
   # Pagamentos
   flutter_stripe: ^11.1.0

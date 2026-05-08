@@ -13,6 +13,15 @@ build/
 .env.local
 .env.*.local
 
+# Local IDE/agent overrides (may contain secrets)
+.claude/settings.local.json
+
+# Uploaded evidence binaries (local dev only)
+ox-backend/uploads/
+
+# ngrok token local (copiar de ngrok.local.yml.example)
+ngrok.local.yml
+
 # IDE
 .vscode/
 .idea/

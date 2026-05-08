@@ -7,13 +7,15 @@ import '../../core/theme/app_gradients.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/errors/error_ui.dart';
 import 'auth_controller.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key});
 
   @override
-  ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  ConsumerState<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
@@ -35,12 +37,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
     ref.listen(authControllerProvider, (_, next) {
       if (next is AsyncError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorUi.showAppErrorSnackBar(context, next.error);
       } else if (next is AsyncData && next.value == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -70,7 +67,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(LucideIcons.lockKeyhole, size: 36, color: AppColors.accent),
+                      child: const Icon(LucideIcons.lockKeyhole,
+                          size: 36, color: AppColors.accent),
                     ),
                     const SizedBox(height: 24),
                     Text(
@@ -110,7 +108,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       prefixIcon: LucideIcons.lockKeyhole,
                       validator: (v) {
                         if (v == null || v.isEmpty) return t.errorFieldRequired;
-                        if (v != _passwordCtrl.text) return t.errorPasswordMismatch;
+                        if (v != _passwordCtrl.text) {
+                          return t.errorPasswordMismatch;
+                        }
                         return null;
                       },
                     ),
@@ -120,9 +120,11 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       isLoading: authState is AsyncLoading,
                       onPressed: () {
                         if (_formKey.currentState!.validate()) {
-                          ref.read(authControllerProvider.notifier).updatePassword(
-                            _passwordCtrl.text,
-                          );
+                          ref
+                              .read(authControllerProvider.notifier)
+                              .updatePassword(
+                                _passwordCtrl.text,
+                              );
                         }
                       },
                     ),

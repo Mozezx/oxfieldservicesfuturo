@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/cache/cached_remote.dart';
+import '../../core/storage/local_db.dart';
 
 class PaymentItemModel {
   const PaymentItemModel({
@@ -38,15 +40,39 @@ class PaymentItemModel {
 
 final paymentsProvider = FutureProvider<List<PaymentItemModel>>((ref) async {
   final api = ref.watch(apiClientProvider);
-  try {
-    final res = await api.dio.get(ApiEndpoints.paymentsHistory);
-    final data = res.data as List<dynamic>;
-    return data
+  final result = await cachedRemote<List<PaymentItemModel>>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: 'worker:payments:history',
+    freshness: const Duration(minutes: 2),
+    fetch: () async {
+      final res = await api.dio.get(ApiEndpoints.paymentsHistory);
+      final data = res.data as List<dynamic>;
+      return data
+          .map((e) => PaymentItemModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    },
+    decode: (json) => (json as List<dynamic>)
         .map((e) => PaymentItemModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-  } catch (_) {
-    return [];
-  }
+        .toList(),
+    encode: (items) => items
+        .map(
+          (e) => {
+            'id': e.id,
+            'amount': e.amount,
+            'status': e.status,
+            'recipientType': e.phaseDescription,
+            'paidAt': e.paidAt?.toIso8601String(),
+            'escrow': {
+              'status': e.status,
+              'contract': {
+                'project': {'title': e.projectTitle}
+              }
+            },
+          },
+        )
+        .toList(),
+  );
+  return result.data;
 });
 
 final totalReceivedProvider = Provider<AsyncValue<double>>((ref) {

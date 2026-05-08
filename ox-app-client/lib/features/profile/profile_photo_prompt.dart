@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth/auth_me_provider.dart';
 import 'avatar_upload.dart';
+import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -50,7 +50,8 @@ class _ProfilePhotoGateState extends ConsumerState<ProfilePhotoGate> {
 }
 
 Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) async {
-  final l = AppLocalizations.of(context)!;
+  // Context is above MaterialApp (ProfilePhotoGate); use lookup + locale, not AppLocalizations.of(context).
+  final l = lookupAppLocalizations(ref.read(localeProvider));
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -109,7 +110,7 @@ Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) a
 }
 
 Future<void> _runUpload(BuildContext context, WidgetRef ref, XFile file) async {
-  final l = AppLocalizations.of(context)!;
+  final l = lookupAppLocalizations(ref.read(localeProvider));
   try {
     await uploadProfileAvatar(ref, file);
     ref.invalidate(authMeProvider);

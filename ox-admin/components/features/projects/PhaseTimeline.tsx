@@ -1,145 +1,249 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Play, X, RotateCcw, AlertTriangle } from 'lucide-react'
+import { Link } from '@/i18n/navigation'
+import { Play, X, PlusCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { EvidenceLocationLabel } from '@/components/features/maps/EvidenceLocationLabel'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
-import api from '@/lib/api'
+import { normalizePhaseStatusForBadge } from '@/lib/utils/phaseStatus'
 import type { Phase } from '@/lib/queries/useProjects'
+import { useProjectAssignments } from '@/lib/queries/useAssignments'
+import { usePatchProjectPhase } from '@/lib/queries/useProjects'
+import { AddPhaseModal } from './AddPhaseModal'
 
 interface PhaseTimelineProps {
+  projectId: string
   phases: Phase[]
-  onReworkRequested?: () => void
 }
 
 function isVideoEvidence(type: string | undefined) {
   return (type ?? '').toLowerCase().startsWith('video/')
 }
 
-const REWORKABLE_STATUSES = ['rejected']
+function WorkerAvatar({
+  name,
+  avatarUrl,
+}: {
+  name: string
+  avatarUrl?: string | null
+}) {
+  const initial = name.trim().slice(0, 1).toUpperCase() || '?'
+  if (avatarUrl) {
+    return (
+      <img
+        src={avatarUrl}
+        alt=""
+        className="w-7 h-7 rounded-full object-cover border border-border shrink-0"
+      />
+    )
+  }
+  return (
+    <span className="w-7 h-7 rounded-full bg-surface-hover border border-border flex items-center justify-center text-[11px] font-medium text-text-secondary shrink-0">
+      {initial}
+    </span>
+  )
+}
 
-export function PhaseTimeline({ phases, onReworkRequested }: PhaseTimelineProps) {
+export function PhaseTimeline({ projectId, phases }: PhaseTimelineProps) {
   const t = useTranslations('phaseTimeline')
   const sorted = [...phases].sort((a, b) => a.order - b.order)
-  const [lightbox, setLightbox] = useState<{ url: string; type: string } | null>(null)
-  const [reworkPhase, setReworkPhase] = useState<Phase | null>(null)
-  const [reworkReason, setReworkReason] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [reworkError, setReworkError] = useState<string | null>(null)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [lightbox, setLightbox] = useState<{
+    url: string
+    type: string
+    latitude?: number | null
+    longitude?: number | null
+  } | null>(null)
+  const [addPhaseOpen, setAddPhaseOpen] = useState(false)
+  const { data: assignments = [], isLoading: assignmentsLoading } = useProjectAssignments(projectId)
+  const patchPhase = usePatchProjectPhase(projectId)
 
-  async function handleReworkSubmit() {
-    if (!reworkPhase) return
-    setSubmitting(true)
-    setReworkError(null)
-    try {
-      await api.post(`/phases/${reworkPhase.id}/validate`, {
-        approved: false,
-        reason: reworkReason.trim() || undefined,
-      })
-      setReworkPhase(null)
-      setReworkReason('')
-      onReworkRequested?.()
-    } catch (err: any) {
-      setReworkError(err?.response?.data?.message ?? 'Erro ao solicitar retrabalho')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  function openReworkDialog(phase: Phase) {
-    setReworkPhase(phase)
-    setReworkReason('')
-    setReworkError(null)
-    setTimeout(() => textareaRef.current?.focus(), 50)
-  }
-
-  function closeReworkDialog() {
-    if (submitting) return
-    setReworkPhase(null)
-    setReworkReason('')
-    setReworkError(null)
+  if (sorted.length === 0) {
+    return (
+      <>
+        <div className="border border-dashed border-border rounded-lg p-8 text-center">
+          <p className="text-text-secondary text-sm mb-1">{t('emptyTitle')}</p>
+          <p className="text-text-disabled text-xs mb-4">{t('emptyHint')}</p>
+          <button
+            type="button"
+            onClick={() => setAddPhaseOpen(true)}
+            className="inline-flex items-center gap-2 text-accent text-sm hover:text-accent/80"
+          >
+            <PlusCircle className="w-4 h-4" /> {t('addPhase')}
+          </button>
+        </div>
+        <AddPhaseModal
+          projectId={projectId}
+          isOpen={addPhaseOpen}
+          onClose={() => setAddPhaseOpen(false)}
+        />
+      </>
+    )
   }
 
   return (
     <>
       <div className="overflow-x-auto pb-2">
         <div className="flex items-stretch gap-3 min-w-max">
-        {sorted.map((phase, i) => (
-          <div key={phase.id} className="flex items-center gap-3">
-            <div className="w-[260px] rounded-lg border border-divider bg-surface/40 p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="w-8 h-8 rounded-full bg-surface2 border border-divider flex items-center justify-center text-xs text-text-secondary font-medium">
-                  {i + 1}
+          {sorted.map((phase, i) => (
+            <div key={phase.id} className="flex items-center gap-3">
+              <div className="w-[260px] rounded-lg border border-border bg-surface shadow-sm p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-8 h-8 rounded-full bg-surface-hover border border-border flex items-center justify-center text-xs text-text-secondary font-medium">
+                    {i + 1}
+                  </div>
+                  <Badge status={normalizePhaseStatusForBadge(phase.status)} />
                 </div>
-                <Badge status={phase.status} />
-              </div>
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-white font-medium text-sm leading-snug">{phase.name}</span>
-                <span className="text-text-secondary text-sm whitespace-nowrap">{formatCurrency(Number(phase.amount))}</span>
-              </div>
-
-              {phase.status === 'rejected' && phase.reworkReason && (
-                <div className="mt-3 flex items-start gap-2 rounded-md bg-amber-500/10 border border-amber-500/30 px-3 py-2">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
-                  <p className="text-xs text-amber-300 leading-snug">{phase.reworkReason}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-text-primary font-medium text-sm leading-snug">{phase.name}</span>
+                  <span className="text-text-secondary text-sm whitespace-nowrap">
+                    {formatCurrency(Number(phase.amount))}
+                  </span>
                 </div>
-              )}
 
-              {phase.evidences && phase.evidences.length > 0 && (
-                <div className="mt-2 flex gap-2 flex-wrap">
-                  {phase.evidences.map((ev) => (
-                    <button
-                      key={ev.id}
-                      type="button"
-                      onClick={() => setLightbox({ url: ev.url, type: ev.type })}
-                      className="relative w-16 h-16 rounded overflow-hidden border border-divider hover:border-accent transition-colors focus:outline-none focus:ring-2 focus:ring-accent bg-surface2"
+                <div className="mt-3 space-y-1.5">
+                  <p className="text-xs text-text-secondary">{t('assignee')}</p>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {phase.assignedWorker?.user?.name ? (
+                      <WorkerAvatar
+                        name={phase.assignedWorker.user.name}
+                        avatarUrl={phase.assignedWorker.user.avatarUrl}
+                      />
+                    ) : null}
+                    <select
+                      aria-label={t('assignee')}
+                      disabled={
+                        assignmentsLoading ||
+                        patchPhase.isPending ||
+                        (assignments.length === 0 && !phase.assignedWorkerId)
+                      }
+                      title={
+                        assignments.length === 0 && !phase.assignedWorkerId
+                          ? t('assigneeNoTeamHint')
+                          : undefined
+                      }
+                      value={phase.assignedWorkerId ?? ''}
+                      onChange={(e) => {
+                        const v = e.target.value
+                        const next = v === '' ? null : v
+                        if (next === (phase.assignedWorkerId ?? null)) return
+                        patchPhase.mutate({ phaseId: phase.id, assignedWorkerId: next })
+                      }}
+                      className="flex-1 min-w-0 rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
                     >
-                      {isVideoEvidence(ev.type) ? (
-                        <>
-                          <video
-                            src={ev.url}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="absolute inset-0 w-full h-full object-cover opacity-70 pointer-events-none"
-                          />
-                          <span className="absolute inset-0 flex items-center justify-center text-white/90">
-                            <Play className="w-7 h-7 drop-shadow-md" aria-hidden />
-                          </span>
-                        </>
-                      ) : (
-                        <img
-                          src={ev.url}
-                          alt={t('evidenceAlt')}
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                    </button>
-                  ))}
+                      <option value="">{t('assigneeNone')}</option>
+                      {phase.assignedWorkerId &&
+                        !assignments.some((a) => a.workerId === phase.assignedWorkerId) && (
+                          <option value={phase.assignedWorkerId}>
+                            {phase.assignedWorker?.user?.name ?? phase.assignedWorkerId}
+                          </option>
+                        )}
+                      {assignments.map((a) => (
+                        <option key={a.workerId} value={a.workerId}>
+                          {a.worker.user.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              )}
 
-              {REWORKABLE_STATUSES.includes(phase.status) && (
-                <button
-                  type="button"
-                  onClick={() => openReworkDialog(phase)}
-                  className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-400 hover:bg-amber-500/20 transition-colors"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Solicitar retrabalho
-                </button>
-              )}
+                {phase.evidences && phase.evidences.length > 0 && (
+                  <p className="mt-2 text-xs text-text-secondary">
+                    {t('evidenceCount', { count: phase.evidences.length })}
+                  </p>
+                )}
+
+                {phase.evidences && phase.evidences.length > 0 && (
+                  <div className="mt-2 flex gap-2 flex-wrap">
+                    {phase.evidences.map((ev) => (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        onClick={() =>
+                          setLightbox({
+                            url: ev.url,
+                            type: ev.type,
+                            latitude: ev.latitude ?? null,
+                            longitude: ev.longitude ?? null,
+                          })
+                        }
+                        className="relative w-16 h-16 rounded overflow-hidden border border-border hover:border-accent transition-colors focus:outline-none focus:ring-2 focus:ring-accent bg-surface-hover"
+                      >
+                        {isVideoEvidence(ev.type) ? (
+                          <>
+                            <video
+                              src={ev.url}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="absolute inset-0 w-full h-full object-cover opacity-70 pointer-events-none"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center text-text-primary/90">
+                              <Play className="w-7 h-7 drop-shadow-md" aria-hidden />
+                            </span>
+                          </>
+                        ) : (
+                          <img
+                            src={ev.url}
+                            alt={t('evidenceAlt')}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-3 flex flex-wrap gap-2 items-center">
+                  {phase.evidences && phase.evidences.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      onClick={() =>
+                        setLightbox({
+                          url: phase.evidences![0].url,
+                          type: phase.evidences![0].type,
+                          latitude: phase.evidences![0].latitude ?? null,
+                          longitude: phase.evidences![0].longitude ?? null,
+                        })
+                      }
+                    >
+                      {t('viewGallery')}
+                    </Button>
+                  )}
+                  <Link href={`/invoices/new?project=${encodeURIComponent(projectId)}&phase=${encodeURIComponent(phase.id)}`}>
+                    <Button variant="secondary" size="sm" type="button">
+                      {t('sendInvoice')}
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+              {i < sorted.length - 1 && <div className="h-px w-6 bg-border" />}
             </div>
-            {i < sorted.length - 1 && <div className="h-px w-6 bg-divider" />}
+          ))}
+          <div className="flex items-center pl-3">
+            <button
+              type="button"
+              onClick={() => setAddPhaseOpen(true)}
+              className="flex flex-col items-center justify-center w-[120px] h-[120px] rounded-lg border border-dashed border-border hover:border-accent text-text-disabled hover:text-accent transition-colors gap-2"
+            >
+              <PlusCircle className="w-6 h-6" />
+              <span className="text-xs">{t('addPhase')}</span>
+            </button>
           </div>
-        ))}
         </div>
       </div>
 
-      {/* Lightbox */}
+      <AddPhaseModal
+        projectId={projectId}
+        isOpen={addPhaseOpen}
+        onClose={() => setAddPhaseOpen(false)}
+      />
+
       <AnimatePresence>
         {lightbox && (
           <motion.div
@@ -151,108 +255,42 @@ export function PhaseTimeline({ phases, onReworkRequested }: PhaseTimelineProps)
           >
             <button
               type="button"
-              className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors"
+              className="absolute top-4 right-4 text-text-primary/70 hover:text-text-primary transition-colors"
               onClick={() => setLightbox(null)}
             >
               <X className="w-7 h-7" />
             </button>
-            {isVideoEvidence(lightbox.type) ? (
-              <video
-                src={lightbox.url}
-                controls
-                playsInline
-                className="max-w-[90vw] max-h-[90vh] rounded-lg"
-                onClick={(e) => e.stopPropagation()}
-              />
-            ) : (
-              <motion.img
-                src={lightbox.url}
-                alt={t('evidenceExpandedAlt')}
-                className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg"
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-              />
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Rework dialog */}
-      <AnimatePresence>
-        {reworkPhase && (
-          <motion.div
-            className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={closeReworkDialog}
-          >
-            <motion.div
-              className="w-full max-w-md rounded-xl bg-surface border border-divider p-6 shadow-xl"
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+            <div
+              className="flex flex-col items-center gap-3 max-w-[90vw]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h2 className="text-white font-semibold text-base">Solicitar retrabalho</h2>
-                  <p className="text-text-secondary text-sm mt-0.5">Fase {reworkPhase.order} — {reworkPhase.name}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeReworkDialog}
-                  disabled={submitting}
-                  className="text-text-secondary hover:text-white transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <label className="block text-xs font-medium text-text-secondary mb-1.5 uppercase tracking-wide">
-                Motivo (opcional)
-              </label>
-              <textarea
-                ref={textareaRef}
-                value={reworkReason}
-                onChange={(e) => setReworkReason(e.target.value)}
-                maxLength={500}
-                rows={4}
-                placeholder="Descreva o que precisa ser corrigido ou refeito pelo trabalhador..."
-                className="w-full rounded-lg border border-divider bg-surface2 px-3 py-2 text-sm text-white placeholder:text-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-amber-500/50 resize-none"
-              />
-              <p className="text-right text-xs text-text-secondary mt-1">{reworkReason.length}/500</p>
-
-              {reworkError && (
-                <p className="mt-2 text-xs text-red-400">{reworkError}</p>
+              {isVideoEvidence(lightbox.type) ? (
+                <video
+                  src={lightbox.url}
+                  controls
+                  playsInline
+                  className="max-w-[90vw] max-h-[85vh] rounded-lg"
+                />
+              ) : (
+                <motion.img
+                  src={lightbox.url}
+                  alt={t('evidenceExpandedAlt')}
+                  className="max-w-[90vw] max-h-[85vh] object-contain rounded-lg"
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                />
               )}
-
-              <div className="flex gap-3 mt-5">
-                <button
-                  type="button"
-                  onClick={closeReworkDialog}
-                  disabled={submitting}
-                  className="flex-1 rounded-lg border border-divider px-4 py-2 text-sm text-text-secondary hover:text-white transition-colors disabled:opacity-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReworkSubmit}
-                  disabled={submitting}
-                  className="flex-1 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black hover:bg-amber-400 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {submitting ? (
-                    <span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                  ) : (
-                    <RotateCcw className="w-4 h-4" />
-                  )}
-                  Solicitar retrabalho
-                </button>
-              </div>
-            </motion.div>
+              {lightbox.latitude != null && lightbox.longitude != null && (
+                <div className="bg-surface/95 border border-border rounded-full px-3 py-1.5 shadow-md">
+                  <EvidenceLocationLabel
+                    latitude={lightbox.latitude}
+                    longitude={lightbox.longitude}
+                    compact
+                  />
+                </div>
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

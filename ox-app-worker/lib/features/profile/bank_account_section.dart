@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_loading.dart';
@@ -64,10 +65,42 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
             _Header(t: t),
             const SizedBox(height: 12),
             Text(
-              t.bankStatusError(e.toString()),
-              style: const TextStyle(color: AppColors.error, fontSize: 12),
+              UserErrorMessage.forPayoutAccountLoad(
+                e,
+                Localizations.localeOf(context),
+              ),
+              style: const TextStyle(
+                color: AppColors.error,
+                fontSize: 13,
+                height: 1.35,
+                fontFamily: 'Inter',
+              ),
             ),
             const SizedBox(height: 12),
+            Text(
+              t.bankConnectBrowserHint,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                height: 1.35,
+                fontFamily: 'Inter',
+              ),
+            ),
+            const SizedBox(height: 16),
+            OxButton(
+              label: t.bankConfigureButton,
+              icon: LucideIcons.creditCard,
+              isLoading: isLoading,
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      await launchWorkerStripeConnectSetup(context, ref);
+                      if (context.mounted) {
+                        ref.invalidate(connectStatusProvider);
+                      }
+                    },
+            ),
+            const SizedBox(height: 10),
             OxButton(
               label: t.bankRetryButton,
               variant: OxButtonVariant.secondary,

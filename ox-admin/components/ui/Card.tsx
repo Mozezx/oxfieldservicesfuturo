@@ -10,7 +10,7 @@ export function Card({ className, padding = true, children, ...props }: CardProp
     <div
       {...props}
       className={cn(
-        'bg-surface rounded-card border border-divider',
+        'bg-surface rounded-card border border-border shadow-sm',
         padding && 'p-6',
         className,
       )}

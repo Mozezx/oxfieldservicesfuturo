@@ -64,6 +64,17 @@
   "projectsEmptySubtitle": "Zodra er een project voor je is aangemaakt of je er een toevoegt via een uitnodigingslink, zie je het in deze lijst.",
   "projectsCreateButton": "Project aanmaken",
   "projectsLoadError": "Fout bij laden van projecten",
+  "projectsRecentActivityTitle": "Recente activiteit",
+  "projectsRecentPhotosEmpty": "Nog geen recente foto's van je projecten.",
+  "projectsActivitySeeAll": "Alles bekijken",
+  "projectsActivityUploaderFallback": "Werknemer",
+  "activityRelativeNow": "nu",
+  "activityRelativeMinutesAgo": "{minutes} min geleden",
+  "@activityRelativeMinutesAgo": { "placeholders": { "minutes": { "type": "int" } } },
+  "activityRelativeHoursAgo": "{hours} u geleden",
+  "@activityRelativeHoursAgo": { "placeholders": { "hours": { "type": "int" } } },
+  "activityRelativeDaysShort": "{days}d",
+  "@activityRelativeDaysShort": { "placeholders": { "days": { "type": "int" } } },
 
   "projectDetailTitle": "Projectdetails",
   "projectDetailWorker": "Werknemer",
@@ -75,6 +86,61 @@
   "projectDetailPhasesSection": "FASES",
   "projectDetailPaymentSection": "BETALING",
   "projectDetailLocation": "Locatie",
+  "projectDetailTeamSection": "TEAM",
+  "projectTeamSingleMember": "Team: {name}",
+  "@projectTeamSingleMember": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "projectTeamLeadAndOthers": "Team: {name} (verantwoordelijke) + {others} anderen",
+  "@projectTeamLeadAndOthers": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "others": { "type": "int" }
+    }
+  },
+  "projectTeamWorkersOnly": "{count, plural, one{1 medewerker op dit project} other{{count} medewerkers op dit project}}",
+  "@projectTeamWorkersOnly": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "phaseDetailResponsibleTitle": "Verantwoordelijke voor deze fase",
+  "phaseDetailPhaseAssignee": "Toegewezen",
+  "projectTimelineSection": "TIJDLIJN",
+  "projectTimelineLoadMore": "Meer laden",
+  "projectTimelineFilter": "Filter",
+  "projectTimelineFilterTitle": "Gebeurtenistypen",
+  "projectTimelineFilterHint": "Laat alles uit om elk type te tonen.",
+  "projectTimelineApply": "Toepassen",
+  "projectTimelineEmpty": "Nog geen activiteit geregistreerd.",
+  "projectTimelineEventPhase": "Fase: {name}",
+  "@projectTimelineEventPhase": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "projectTimelinePaymentAmount": "€ {amount}",
+  "@projectTimelinePaymentAmount": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "projectTimelineTypeEvidenceUploaded": "Bewijs geüpload",
+  "projectTimelineTypeWorkerComment": "Opmerking",
+  "projectTimelineTypePhaseStarted": "Fase gestart",
+  "projectTimelineTypePhaseValidated": "Fase gevalideerd",
+  "projectTimelineTypePhaseRejected": "Fase afgewezen",
+  "projectTimelineTypePaymentReleased": "Betaling vrijgegeven",
+  "projectGalleryShareTitle": "Project delen",
+  "projectGalleryShareSubtitle": "Maak een openbare link om foto’s van afgeronde fasen te tonen.",
+  "projectGalleryGenerate": "Galerijlink genereren",
+  "projectGalleryCopy": "Link kopiëren",
+  "projectGalleryRevoke": "Link intrekken",
+  "projectGalleryRevokeTitle": "Galerijlink intrekken?",
+  "projectGalleryRevokeBody": "De link werkt niet meer voor wie hem heeft.",
+  "projectGalleryRevokeCancel": "Annuleren",
+  "projectGalleryRevokeConfirm": "Intrekken",
+  "projectGalleryCopied": "Link gekopieerd naar het klembord.",
+  "projectGalleryRevoked": "Link ingetrokken.",
+  "projectGalleryLinkReady": "Galerijlink aangemaakt.",
+  "projectGalleryViews": "{count} weergaven",
+  "@projectGalleryViews": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "projectRateWorkerSection": "BEOORDELING",
   "projectRateWorkerSubtitle": "Hoe was het werk in dit project?",
   "projectRateWorkerFeedbackLabel": "Opmerking (optioneel)",
@@ -90,8 +156,8 @@
   "projectSubmitError": "Fout bij indienen: {error}",
   "projectSignContract": "Contract ondertekenen",
   "projectSignContractDescription": "Onderteken het contract om je deelname aan dit project te bevestigen.",
-  "projectPaymentRequired": "Betaling vereist",
-  "projectPaymentRequiredDescription": "De werknemer is aangewezen en wacht op de start. Betaal om de uitvoering van de fases te ontgrendelen.",
+  "projectPaymentRequired": "Projectbetalingen",
+  "projectPaymentRequiredDescription": "Je ontvangt een veilige betaallink per e-mail voor elke factuur van je opdrachtgever. Je hoeft geen kaarten op te slaan in deze app.",
   "projectPayButton": "Betalen en Project starten",
   "projectViewFinancials": "Financiële details bekijken →",
   "projectPhaseLabel": "Fase {order} — {name}",
@@ -100,7 +166,6 @@
   "projectEscrowValue": "€ {amount} geblokkeerd",
   "projectCardPhase": "Fase {validated}/{total}",
 
-  "phaseValidateButton": "Valideren",
   "phaseStatusValidated": "Gevalideerd",
   "phaseStatusUnderReview": "In beoordeling",
   "phaseStatusEvidenceUploaded": "Bewijs geüpload",
@@ -131,25 +196,6 @@
   "createProjectInvalidAmount": "Ongeldig bedrag",
   "createProjectReviewTitle": "Beoordeling",
 
-  "validatePhaseTitle": "Fase valideren",
-  "validatePhaseEvidence": "Bewijs van werknemer",
-  "validatePhaseApprove": "Fase goedkeuren",
-  "validatePhaseReject": "Fase afwijzen",
-  "validatePhaseWarning": "Na goedkeuring wordt het bedrag vrijgegeven aan de werknemer.",
-  "validatePhaseEvidenceSection": "BEWIJS VAN WERKNEMER",
-  "validatePhaseNoEvidence": "Geen bewijs geüpload",
-  "validatePhaseSuccess": "Fase succesvol gevalideerd!",
-  "validatePhaseApproveConfirmTitle": "Fase goedkeuren?",
-  "validatePhaseRejectConfirmTitle": "Fase afwijzen?",
-  "validatePhaseApproveConfirmBody": "De fasebetaling wordt vrijgegeven aan de werknemer.",
-  "validatePhaseRejectConfirmBody": "De werknemer moet het bewijs opnieuw indienen.",
-  "validatePhaseApproveButton": "Goedkeuren",
-  "validatePhaseRejectButton": "Afwijzen",
-  "validatePhaseApproveAction": "✓ Fase goedkeuren",
-  "validatePhaseRejectAction": "✕ Fase afwijzen",
-  "validatePhaseAmountWarning": "Na goedkeuring wordt € {amount} vrijgegeven aan de werknemer.",
-  "validatePhaseDetailTitle": "Valideren — Fase {order}: {name}",
-
   "onboardingSkip": "Overslaan",
   "onboardingStart": "Aan de slag",
   "onboardingPage1Title": "Maak je project aan",
@@ -176,6 +222,14 @@
   "statusAwaitingMatch": "Wachten op match",
 
   "errorGeneric": "Er is een fout opgetreden. Probeer opnieuw.",
+  "errorOffline": "Geen internetverbinding. Controleer je netwerk en probeer opnieuw.",
+  "errorTimeout": "De verbinding duurde te lang. Probeer opnieuw.",
+  "errorServerUnavailable": "De service is tijdelijk niet beschikbaar. Probeer opnieuw.",
+  "errorApiFailed": "We konden deze actie nu niet voltooien. Probeer opnieuw.",
+  "errorUnauthorized": "Je sessie is verlopen. Log opnieuw in.",
+  "errorForbidden": "Je hebt geen toestemming om deze actie uit te voeren.",
+  "errorNotFound": "We konden de gevraagde gegevens niet vinden.",
+  "errorTryAgain": "Opnieuw proberen",
   "errorFieldRequired": "Verplicht veld",
   "errorInvalidEmail": "Ongeldig e-mailadres",
   "errorPasswordShort": "Minimaal 6 tekens",
@@ -336,5 +390,31 @@
   "redeemErrorNetwork": "Server niet bereikbaar. Controleer netwerk en API-URL.",
   "@redeemErrorNetwork": {},
   "redeemErrorRoleMustBeClient": "Alleen klantaccounts kunnen uitnodigingen inwisselen. Controleer je rol via POST /auth/sync.",
-  "@redeemErrorRoleMustBeClient": {}
+  "@redeemErrorRoleMustBeClient": {},
+
+  "publicProjectProgressTitle": "Totale voortgang",
+  "@publicProjectProgressTitle": {},
+  "publicProjectProgressCounts": "{done} van {total} fases afgerond",
+  "@publicProjectProgressCounts": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "publicProjectCommentButton": "Reageren",
+  "@publicProjectCommentButton": {},
+  "publicProjectCommentSheetTitle": "Reageer op deze fase",
+  "@publicProjectCommentSheetTitle": {},
+  "publicProjectCommentNameLabel": "Uw naam",
+  "@publicProjectCommentNameLabel": {},
+  "publicProjectCommentBodyLabel": "Bericht",
+  "@publicProjectCommentBodyLabel": {},
+  "publicProjectCommentSubmit": "Verzenden",
+  "@publicProjectCommentSubmit": {},
+  "publicProjectRegisterCta": "Maak een account voor meer functies",
+  "@publicProjectRegisterCta": {},
+  "publicProjectInvalidLink": "Ongeldige of verlopen link",
+  "@publicProjectInvalidLink": {},
+  "publicProjectPendingInvoices": "Openstaande facturen",
+  "@publicProjectPendingInvoices": {}
 }

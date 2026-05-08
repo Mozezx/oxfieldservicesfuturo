@@ -22,6 +22,7 @@ export type NotificationRow = {
   entityType: string | null
   entityId: string | null
   data?: Record<string, unknown> | null
+  organizationId?: string | null
   readAt: string | null
   createdAt: string
 }

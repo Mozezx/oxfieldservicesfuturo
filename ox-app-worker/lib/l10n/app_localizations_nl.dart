@@ -21,6 +21,34 @@ class AppLocalizationsNl extends AppLocalizations {
   String get errorFieldRequired => 'Verplicht veld';
 
   @override
+  String get errorOffline =>
+      'Geen internetverbinding. Controleer je netwerk en probeer opnieuw.';
+
+  @override
+  String get errorTimeout => 'De verbinding duurde te lang. Probeer opnieuw.';
+
+  @override
+  String get errorServerUnavailable =>
+      'De service is tijdelijk niet beschikbaar. Probeer opnieuw.';
+
+  @override
+  String get errorApiFailed =>
+      'We konden deze actie nu niet voltooien. Probeer opnieuw.';
+
+  @override
+  String get errorUnauthorized => 'Je sessie is verlopen. Log opnieuw in.';
+
+  @override
+  String get errorForbidden =>
+      'Je hebt geen toestemming om deze actie uit te voeren.';
+
+  @override
+  String get errorNotFound => 'We konden de gevraagde gegevens niet vinden.';
+
+  @override
+  String get errorTryAgain => 'Opnieuw proberen';
+
+  @override
   String get errorInvalidEmail => 'Ongeldig e-mailadres';
 
   @override
@@ -159,7 +187,86 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navPayments => 'Betalingen';
 
   @override
+  String get navTools => 'Gereedschap';
+
+  @override
   String get navProfile => 'Profiel';
+
+  @override
+  String get toolsTitle => 'Gereedschap';
+
+  @override
+  String get toolsTabAll => 'Alles';
+
+  @override
+  String get toolsAvailable => 'Beschikbaar';
+
+  @override
+  String get toolsInUse => 'In gebruik';
+
+  @override
+  String toolsInUseBy(String name) {
+    return 'In gebruik bij $name';
+  }
+
+  @override
+  String get toolsYouHave => 'Bij jou';
+
+  @override
+  String get toolsLoadError => 'Gereedschap laden mislukt';
+
+  @override
+  String get toolsEmpty => 'Geen gereedschap in deze categorie';
+
+  @override
+  String get toolsEmptySubtitle =>
+      'Gereedschap verschijnt hier wanneer het beschikbaar is om op te halen';
+
+  @override
+  String get toolsRequest => 'Aanvragen';
+
+  @override
+  String get toolsReturn => 'Terugbrengen';
+
+  @override
+  String get toolsUnavailable => 'Niet beschikbaar';
+
+  @override
+  String get toolsCategory => 'Categorie';
+
+  @override
+  String get toolsDetailTitle => 'Gereedschap';
+
+  @override
+  String get toolsSearchHint => 'Gereedschap zoeken';
+
+  @override
+  String get toolsBadgeAwaitingAdmin => 'Wacht op beheerder';
+
+  @override
+  String toolsPendingHandoff(String name) {
+    return 'Inlevering in behandeling · $name';
+  }
+
+  @override
+  String get toolsRequestReturn => 'Inlevering aanvragen';
+
+  @override
+  String get toolsAdminConfirmsReturnBody =>
+      'Een beheerder bevestigt wanneer het gereedschap weer in de stalling is.';
+
+  @override
+  String get toolsReturnAlreadyPendingTitle => 'Aanvraag al verstuurd';
+
+  @override
+  String get toolsReturnAlreadyPendingBody =>
+      'Wacht tot een beheerder de ontvangst bevestigt.';
+
+  @override
+  String get toolsReturnRequestRecorded => 'Inleververzoek geregistreerd';
+
+  @override
+  String get toolsEmptySearch => 'Geen gereedschap gevonden';
 
   @override
   String get pushChannelName => 'OX Meldingen';
@@ -188,11 +295,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get jobsAvailableSection => 'BESCHIKBARE JOBS VOOR JOU';
 
   @override
-  String get jobsNoActive => 'Geen actieve jobs';
+  String get jobsNoActive => 'Je opdrachten verschijnen hier';
 
   @override
   String get jobsNoActiveSubtitle =>
-      'Accepteer een beschikbare job om te beginnen.';
+      'Zodra je toegewezen projecten hebt, staan ze in deze lijst.';
 
   @override
   String get jobsNoAvailable => 'Je werk verschijnt hier';
@@ -245,6 +352,50 @@ class AppLocalizationsNl extends AppLocalizations {
   String get jobTotal => 'Totaal';
 
   @override
+  String get jobTimelineSection => 'ACTIVITEIT';
+
+  @override
+  String get jobTimelineLoadMore => 'Meer laden';
+
+  @override
+  String get jobTimelineEmpty => 'Nog geen activiteit.';
+
+  @override
+  String get jobTimelineFilter => 'Filter';
+
+  @override
+  String get jobTimelineFilterTitle => 'Gebeurtenistypen';
+
+  @override
+  String get jobTimelineFilterHint => 'Laat alles uit om elk type te tonen.';
+
+  @override
+  String get jobTimelineApply => 'Toepassen';
+
+  @override
+  String jobTimelinePaymentAmount(String amount) {
+    return '€ $amount';
+  }
+
+  @override
+  String get jobTimelineTypeEvidenceUploaded => 'Bewijs geüpload';
+
+  @override
+  String get jobTimelineTypeWorkerComment => 'Opmerking';
+
+  @override
+  String get jobTimelineTypePhaseStarted => 'Fase gestart';
+
+  @override
+  String get jobTimelineTypePhaseValidated => 'Fase gevalideerd';
+
+  @override
+  String get jobTimelineTypePhaseRejected => 'Fase afgewezen';
+
+  @override
+  String get jobTimelineTypePaymentReleased => 'Betaling vrijgegeven';
+
+  @override
   String get jobAcceptedSuccess => 'Job succesvol geaccepteerd!';
 
   @override
@@ -288,11 +439,48 @@ class AppLocalizationsNl extends AppLocalizations {
   String get executionTitle => 'In uitvoering';
 
   @override
-  String get executionNoPhases => 'Geen fasen in uitvoering';
+  String executionYourPhases(int count) {
+    return 'JOUW FASEN ($count)';
+  }
 
   @override
-  String get executionNoPhasesSubtitle =>
-      'Wanneer je een job accepteert en de klant betaalt, verschijnen je fasen hier om uit te voeren.';
+  String executionFullProjectPhases(int count) {
+    return 'Volledig project: $count fasen';
+  }
+
+  @override
+  String get executionViewAllPhases => 'Alle fasen bekijken';
+
+  @override
+  String get jobRoleLeadWorker => 'Hoofduitvoerder';
+
+  @override
+  String get jobRoleFieldWorker => 'Vakmedewerker';
+
+  @override
+  String get jobRoleSupervisor => 'Supervisor';
+
+  @override
+  String get jobMyRoleSection => 'JOUW ROL';
+
+  @override
+  String jobTeamSizeLabel(int count) {
+    return 'Team: $count medewerkers op dit project';
+  }
+
+  @override
+  String get jobsEmptyAssignedTitle =>
+      'Je hebt momenteel geen toegewezen projecten.';
+
+  @override
+  String get jobsEmptyAssignedSubtitle =>
+      'Neem contact op met de beheerder om aan een project te worden toegewezen.';
+
+  @override
+  String get executionNoPhases => 'Nog geen werk';
+
+  @override
+  String get executionNoPhasesSubtitle => 'Als er fases lopen, zie je ze hier.';
 
   @override
   String executionLoadError(String error) {
@@ -351,7 +539,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get phaseAddMedia => 'Foto / video toevoegen';
 
   @override
-  String get phaseSubmitButton => 'Indienen voor beoordeling';
+  String get phaseSubmitButton => 'Fase als voltooid markeren';
 
   @override
   String get phaseAddMinPhotos =>
@@ -362,22 +550,92 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je moet 1 foto en 1 video uploaden (30s tot 1m30s).';
 
   @override
+  String get phaseUploadQueueing => 'Offline upload voorbereiden';
+
+  @override
+  String get phaseUploadPhoto => 'Foto uploaden';
+
+  @override
+  String get phaseUploadVideo => 'Video uploaden';
+
+  @override
+  String get phaseUploadFinishing => 'Upload afronden';
+
+  @override
+  String get phaseOutboxSyncing => 'Bewijs synchroniseren...';
+
+  @override
+  String get phaseOutboxFailed =>
+      'Synchronisatie van bewijs mislukt. Probeer opnieuw.';
+
+  @override
+  String get phaseOutboxPending =>
+      'Bewijs offline opgeslagen en wacht op synchronisatie.';
+
+  @override
+  String get phaseOutboxSendNow => 'Nu verzenden';
+
+  @override
+  String get phaseReworkRequested => 'Herstelwerk gevraagd';
+
+  @override
+  String get phaseReworkHint =>
+      'Voeg nieuw bewijs toe en stuur opnieuw in voor beoordeling.';
+
+  @override
+  String get phaseAiChecklistTitle => 'AI-CHECKLIST VAN DE FASE';
+
+  @override
+  String get phaseAiChecklistRequiresPhoto => 'foto aanbevolen';
+
+  @override
+  String get phaseAiWalkthroughButton => 'AI-walkthrough van de fase';
+
+  @override
+  String get phaseAiWalkthroughProcessing =>
+      'Verwerken met AI... dit kan enkele seconden duren';
+
+  @override
+  String get phaseAiWalkthroughError =>
+      'AI-walkthrough kon niet worden verwerkt. Ga normaal verder met de fase.';
+
+  @override
+  String get phaseAiWalkthroughEmpty => 'AI gaf deze keer geen items terug.';
+
+  @override
+  String get phaseAiWalkthroughSheetTitle => 'Door AI gegenereerde checklist';
+
+  @override
+  String get phaseAiWalkthroughRequiresPhoto =>
+      'Aanbevolen om met foto vast te leggen';
+
+  @override
+  String get phaseAiWalkthroughDiscard => 'Verwerpen';
+
+  @override
+  String get phaseAiWalkthroughSaved =>
+      'AI-checklist voorbereid voor deze fase.';
+
+  @override
+  String get phaseAiWalkthroughSave => 'Checklist opslaan';
+
+  @override
   String get phaseAwaitingReview =>
       'Wachten tot de klant de fase beoordeelt en valideert.';
 
   @override
-  String get phaseSubmittedSuccess => 'Fase ingediend voor klantbeoordeling!';
+  String get phaseSubmittedSuccess => 'Fase gemarkeerd als voltooid!';
 
   @override
   String get phaseStartedSuccess =>
       'Fase gestart! Je kunt nu bewijsmateriaal uploaden.';
 
   @override
-  String get phaseSubmitDialogTitle => 'Indienen voor beoordeling';
+  String get phaseSubmitDialogTitle => 'Fase voltooien';
 
   @override
   String get phaseSubmitDialogContent =>
-      'De klant wordt op de hoogte gesteld om het ingediende bewijsmateriaal te beoordelen. Na goedkeuring wordt de betaling voor deze fase aan jou vrijgegeven.';
+      'Het bewijs is zichtbaar voor de klant. De projectmanager vraagt de betaling aan.';
 
   @override
   String get dialogSend => 'Indienen';
@@ -399,7 +657,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get phaseStatusEvidenceUploaded => 'Bewijs geüpload';
 
   @override
-  String get phaseStatusValidated => 'Gevalideerd';
+  String get phaseStatusValidated => 'Afgerond';
 
   @override
   String get phaseStatusRejected => 'Afgewezen';
@@ -481,6 +739,48 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get evidenceAiCaptionTitle => 'AI-bijschrift';
+
+  @override
+  String get evidenceAiCaptionLoading => 'Bijschrift genereren...';
+
+  @override
+  String get evidenceAiCaptionUnavailable => 'Bijschrift niet beschikbaar';
+
+  @override
+  String get evidenceAiCaptionGenerate => 'Genereren met AI';
+
+  @override
+  String get evidenceAiCaptionGenerateError =>
+      'AI-bijschrift kon niet worden gegenereerd.';
+
+  @override
+  String get evidenceAiCaptionEditTitle => 'Bijschrift bewerken';
+
+  @override
+  String get evidenceAiCaptionEditHint => 'Beschrijf het bewijs kort';
+
+  @override
+  String get voiceRecorderMicPermissionRequired =>
+      'Microfoontoestemming is vereist om op te nemen.';
+
+  @override
+  String get voiceRecorderMicUnavailable => 'Microfoon niet beschikbaar.';
+
+  @override
+  String get voiceRecorderTitle => 'Audiocommentaar';
+
+  @override
+  String get voiceRecorderHint =>
+      'Neem een kort bericht op. Het wordt samen met het commentaar verzonden.';
+
+  @override
+  String get voiceRecorderStopAndSend => 'Stoppen en verzenden';
+
+  @override
+  String get voiceRecorderStartRecording => 'Opname starten';
+
+  @override
   String get notificationsTitle => 'Meldingen';
 
   @override
@@ -504,7 +804,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get paymentsTotalReceived => 'TOTAAL ONTVANGEN';
 
   @override
-  String get paymentsReleasedLabel => 'Vrijgegeven betalingen';
+  String get paymentsReleasedLabel =>
+      'Directe afspraak met opdrachtgever (buiten OX)';
 
   @override
   String get paymentsLoadError => 'Fout bij laden van betalingen';
@@ -514,7 +815,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get paymentsEmptySubtitle =>
-      'Betalingen verschijnen hier naarmate je fasen worden gevalideerd.';
+      'Betalingen voor het werk worden rechtstreeks met de opdrachtgever afgesproken.';
 
   @override
   String get paymentsConnectSetupMessage =>
@@ -619,7 +920,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get bankNotStartedDesc =>
-      'Stel je Stripe-account in om betalingen voor voltooide jobs te ontvangen.';
+      'Tik op Nu instellen om je Connect-account aan te maken en bankgegevens in het beveiligde Stripe-formulier in te vullen.';
 
   @override
   String get bankConfigureButton => 'Nu instellen';
@@ -1006,4 +1307,475 @@ class AppLocalizationsNl extends AppLocalizations {
   String notifPaymentFailedAdminBody(String projectTitle) {
     return 'Project \"$projectTitle\" — betaling mislukt.';
   }
+
+  @override
+  String get offlineBanner => 'Offline modus';
+
+  @override
+  String pendingActions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wachtende acties',
+      one: '1 wachtende actie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String failedActions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mislukte acties',
+      one: '1 mislukte actie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String staleDataAt(String time) {
+    return 'Offline cache van $time';
+  }
+
+  @override
+  String get outboxTrayTitle => 'Synchronisatie';
+
+  @override
+  String get outboxRetry => 'Nu opnieuw proberen';
+
+  @override
+  String get outboxDiscard => 'Verwijderen';
+
+  @override
+  String get outboxFailedPermanent => 'Permanente fout';
+
+  @override
+  String get actionEnqueuedOffline => 'Actie in wachtrij gezet';
+
+  @override
+  String get navProjects => 'Projecten';
+
+  @override
+  String get commonClear => 'Wissen';
+
+  @override
+  String get commonSeeAll => 'Alles bekijken';
+
+  @override
+  String get loginWelcomeBack => 'Welkom terug';
+
+  @override
+  String get registerSubtitle => 'Maak je werknemersaccount aan';
+
+  @override
+  String get languageSelectorTitle => 'Taal';
+
+  @override
+  String get homeGreetingMorning => 'Goedemorgen';
+
+  @override
+  String get homeGreetingAfternoon => 'Goedemiddag';
+
+  @override
+  String get homeGreetingEvening => 'Goedenavond';
+
+  @override
+  String get homeHeaderSubtitle => 'Bekijk je projecten van vandaag';
+
+  @override
+  String get homeQuickActionMyProjects => 'Mijn Projecten';
+
+  @override
+  String get homeQuickActionMap => 'Kaart';
+
+  @override
+  String get homeRecentActivity => 'Recente activiteit';
+
+  @override
+  String get homeNoRecentActivity => 'Geen recente activiteit';
+
+  @override
+  String get homeNoRecentPhotos => 'Nog geen recente foto\'s in je projecten.';
+
+  @override
+  String homeActivityDaysShort(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String get homeMyWork => 'Mijn werk';
+
+  @override
+  String get homeFilterRecent => 'Recent';
+
+  @override
+  String get homeFilterActive => 'Actief';
+
+  @override
+  String get homeFilterFavorites => 'Favorieten';
+
+  @override
+  String get homeNoAssignedProjectTitle => 'Nog geen project toegewezen';
+
+  @override
+  String get homeNoAssignedProjectSubtitle =>
+      'Wanneer een project wordt toegewezen, verschijnt het hier.';
+
+  @override
+  String get homeNoProjectFound => 'Geen projecten gevonden';
+
+  @override
+  String get homeNoProjectFoundSubtitle =>
+      'Projecten die aan jou zijn toegewezen verschijnen hier';
+
+  @override
+  String get homeSeeAll => 'Alles bekijken';
+
+  @override
+  String get projectsTitle => 'Projecten';
+
+  @override
+  String get projectsSearchHint => 'Projecten zoeken...';
+
+  @override
+  String get projectsFilterAll => 'Alle';
+
+  @override
+  String get projectsFilterActive => 'Actief';
+
+  @override
+  String get projectsFilterCompleted => 'Voltooid';
+
+  @override
+  String get projectsUnavailableTitle => 'Nu geen projecten beschikbaar';
+
+  @override
+  String get projectsUnavailableSubtitle =>
+      'Wanneer er projecten voor jou zijn, verschijnen ze hier.';
+
+  @override
+  String get projectsLoadFailedTitle => 'Projecten konden niet worden geladen';
+
+  @override
+  String get projectsEmptyTitle => 'Geen projecten';
+
+  @override
+  String get projectsEmptySubtitle =>
+      'Je toegewezen projecten verschijnen hier';
+
+  @override
+  String projectsNoResults(String query) {
+    return 'Geen resultaten voor \"$query\"';
+  }
+
+  @override
+  String get projectsStatusSign => 'Ondertekenen';
+
+  @override
+  String get projectsStatusActive => 'Actief';
+
+  @override
+  String get projectsRoleLead => 'Leider';
+
+  @override
+  String get projectsRoleField => 'Veld';
+
+  @override
+  String get projectsTeamLabel => 'Team';
+
+  @override
+  String projectsPhasesProgress(int done, int total) {
+    return '$done/$total fasen';
+  }
+
+  @override
+  String get projectStatusAwaiting => 'In afwachting';
+
+  @override
+  String get projectStatusClosing => 'Afsluiten';
+
+  @override
+  String get projectStatusClosed => 'Gesloten';
+
+  @override
+  String get cameraTitle => 'Camera';
+
+  @override
+  String get cameraChooseModeHint =>
+      'Kies hieronder een modus om de camera te openen';
+
+  @override
+  String get cameraVideoMode => 'Video';
+
+  @override
+  String cameraCaptureError(String error) {
+    return 'Fout bij vastleggen: $error';
+  }
+
+  @override
+  String get cameraNoActivePhase =>
+      'Geen actieve fase gevonden. Open eerst een project.';
+
+  @override
+  String get cameraNoActivePhaseShort => 'Geen actieve fase';
+
+  @override
+  String cameraAddedToPhase(String phaseName) {
+    return 'Toegevoegd aan fase \"$phaseName\"';
+  }
+
+  @override
+  String get cameraPreviewTitle => 'Voorbeeld';
+
+  @override
+  String get cameraCapturedVideo => 'Video vastgelegd';
+
+  @override
+  String get cameraAiCaptionHint =>
+      'AI-bijschrift wordt automatisch gegenereerd na verzending voor beoordeling.';
+
+  @override
+  String get cameraPhaseLoading => 'Fase laden…';
+
+  @override
+  String get cameraTargetPhaseLabel => 'Verzenden naar fase';
+
+  @override
+  String get phaseStartingAutomatically => 'Fase automatisch starten…';
+
+  @override
+  String cameraActivePhase(String phaseName) {
+    return 'Actieve fase: $phaseName';
+  }
+
+  @override
+  String get cameraDiscard => 'Verwerpen';
+
+  @override
+  String get cameraAddToPhase => 'Aan fase toevoegen';
+
+  @override
+  String get evidenceCommentsTitle => 'Bewijs';
+
+  @override
+  String get evidenceCommentsSaveError =>
+      'Commentaar kon niet worden opgeslagen.';
+
+  @override
+  String get evidenceCommentsSendAudioError =>
+      'Audio kon niet worden verzonden.';
+
+  @override
+  String get evidenceCommentsDeleteError =>
+      'Commentaar kon niet worden verwijderd.';
+
+  @override
+  String get evidenceCommentsNow => 'nu';
+
+  @override
+  String evidenceCommentsMinutesAgo(int minutes) {
+    return '$minutes min geleden';
+  }
+
+  @override
+  String evidenceCommentsHoursAgo(int hours) {
+    return '$hours u geleden';
+  }
+
+  @override
+  String evidenceCommentsLoadError(String error) {
+    return 'Fout bij laden van commentaren: $error';
+  }
+
+  @override
+  String evidenceCommentsCount(int count) {
+    return 'Commentaren ($count)';
+  }
+
+  @override
+  String get evidenceCommentsEmpty => 'Nog geen commentaren.';
+
+  @override
+  String get evidenceCommentsDeleteAction => 'Commentaar verwijderen';
+
+  @override
+  String get evidenceCommentsListenAudio => 'Audio beluisteren';
+
+  @override
+  String get evidenceCommentsInputHint => 'Commentaar toevoegen...';
+
+  @override
+  String get uploadOpenSettings => 'Instellingen';
+
+  @override
+  String get uploadEnableLocationHint =>
+      'Schakel locatie in via instellingen om vast te leggen waar de foto is genomen.';
+
+  @override
+  String get uploadGpsFetching => 'Locatie ophalen';
+
+  @override
+  String get uploadGpsCaptured => 'Locatie vastgelegd';
+
+  @override
+  String get uploadGpsUnavailable => 'Geen locatie';
+
+  @override
+  String get uploadOfflineSavedHint =>
+      'Bij bevestigen wordt bewijs op het toestel opgeslagen en verzonden zodra internet beschikbaar is.';
+
+  @override
+  String phaseDraftReady(int photos, int videos) {
+    return 'Concept klaar: $photos foto(\'s) en $videos video(\'s).';
+  }
+
+  @override
+  String get phaseSelectAtLeastPhotoAndVideo =>
+      'Selecteer minstens 1 foto en 1 video.';
+
+  @override
+  String get phaseAddPhotoOrVideo => 'Foto / Video toevoegen';
+
+  @override
+  String phaseLocalQueueSummary(int total, int photos, int videos) {
+    return 'Lokale wachtrij: $total bestand(en) • $photos foto(\'s) • $videos video(\'s)';
+  }
+
+  @override
+  String get phaseSignatureDoneTitle => 'Conclusie ondertekend';
+
+  @override
+  String get phaseSignatureTitle => 'Conclusiehandtekening';
+
+  @override
+  String get phaseSignatureDoneSubtitle =>
+      'Handtekening succesvol geregistreerd.';
+
+  @override
+  String get phaseSignaturePendingSubtitle =>
+      'Voltooi de checklist om ondertekening vrij te geven.';
+
+  @override
+  String get phaseSignConclusionAction => 'Conclusie ondertekenen';
+
+  @override
+  String get phaseSignSheetTitle => 'Faseconclusie ondertekenen';
+
+  @override
+  String get phaseSignAboveHint => 'Teken hierboven';
+
+  @override
+  String get phaseResponsibleRole => 'Rol: Technisch verantwoordelijke';
+
+  @override
+  String get phaseEmptySignatureError =>
+      'Lege handtekening. Teken om door te gaan.';
+
+  @override
+  String get phaseSignatureSavedSuccess =>
+      'Handtekening succesvol geregistreerd';
+
+  @override
+  String get phaseConfirmSignatureAction => 'Handtekening bevestigen';
+
+  @override
+  String get phaseAddContentTitle => 'Inhoud toevoegen';
+
+  @override
+  String get phaseAddContentSubtitle =>
+      'Kies vastleggen met camera of meerdere bestanden uit de galerij.';
+
+  @override
+  String get phaseCaptureMediaAction => 'Vastleggen (foto of video)';
+
+  @override
+  String get phaseGalleryMultiSelectAction => 'Galerij (meervoudige selectie)';
+
+  @override
+  String phaseQueueUpdated(int total, int photos, int videos) {
+    return 'Wachtrij bijgewerkt: +$total bestand(en) ($photos foto(\'s), $videos video(\'s)).';
+  }
+
+  @override
+  String get cameraSendToProject => 'Naar project verzenden';
+
+  @override
+  String get projectOverviewTabProject => 'Project';
+
+  @override
+  String get projectOverviewSelectPhaseForMedia =>
+      'Tik hieronder op een fase — de camera uploadt naar de gekozen fase.';
+
+  @override
+  String get projectOverviewPhaseCompletedNoMedia =>
+      'Deze fase is al afgerond. Kies een andere fase.';
+
+  @override
+  String get projectOverviewPhaseNoMediaStatus =>
+      'Kan geen media toevoegen voor deze fase in de huidige status.';
+
+  @override
+  String get projectOverviewPhaseInvalid =>
+      'Deze fase hoort niet bij dit project.';
+
+  @override
+  String get jobTabPhases => 'Fasen';
+
+  @override
+  String get jobTabActivity => 'Activiteit';
+
+  @override
+  String get jobTabDocs => 'Docs';
+
+  @override
+  String get jobNoPhasesRegistered => 'Geen fasen geregistreerd';
+
+  @override
+  String get jobProjectPhasesSection => 'PROJECTFASEN';
+
+  @override
+  String get jobDocumentsSection => 'DOCUMENTEN';
+
+  @override
+  String get jobAddDocument => 'Document toevoegen';
+
+  @override
+  String get jobNoDocuments => 'Geen document geüpload';
+
+  @override
+  String get jobDocumentUploadedSuccess => 'Document succesvol geüpload';
+
+  @override
+  String get jobDocumentTypeContract => 'Contract';
+
+  @override
+  String get jobDocumentTypeInspection => 'Inspectie';
+
+  @override
+  String get jobDocumentTypeWorkOrder => 'Werkopdracht';
+
+  @override
+  String get jobDocumentTypeOther => 'Overig';
+
+  @override
+  String get jobDocumentPreviewTitle => 'Voorbeeld';
+
+  @override
+  String get nativeCameraNoCameraFound => 'Geen camera gevonden.';
+
+  @override
+  String get nativeCameraOpenFailed => 'Camera kon niet worden geopend.';
+
+  @override
+  String get nativeCameraInitFailed => 'Initialiseren van camera mislukt.';
+
+  @override
+  String get nativeCameraCapturePhotoError => 'Fout bij foto vastleggen.';
+
+  @override
+  String get nativeCameraDone => 'Gereed';
+
+  @override
+  String get nativeCameraBack => 'Terug';
 }

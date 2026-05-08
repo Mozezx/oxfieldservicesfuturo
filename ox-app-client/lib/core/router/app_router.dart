@@ -13,14 +13,27 @@ import '../../features/projects/projects_list_screen.dart';
 import '../../features/projects/project_detail_screen.dart';
 import '../../features/projects/redeem_invite_screen.dart';
 import '../../features/phases/phase_detail_screen.dart';
-import '../../features/phases/validate_phase_screen.dart';
+import '../../features/phases/evidence_comments_screen.dart';
+import '../../features/phases/phase_provider.dart';
 import '../../features/payments/payment_screen.dart';
 import '../../features/payments/payment_methods_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/public_project/public_project_screen.dart';
 import 'main_shell.dart';
 
-final _publicRoutes = {'/splash', '/onboarding', '/login', '/register', '/forgot-password', '/reset-password'};
+bool _isPublicLocation(String location) {
+  if (location.startsWith('/public-project/')) return true;
+  const routes = {
+    '/splash',
+    '/onboarding',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+  };
+  return routes.contains(location);
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -31,7 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (location == '/splash') return null;
 
-      if (!isAuth && !_publicRoutes.contains(location)) {
+      if (!isAuth && !_isPublicLocation(location)) {
         final onboarded = await TokenStorage.isOnboarded();
         return onboarded ? '/login' : '/onboarding';
       }
@@ -70,6 +83,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/reset-password',
         builder: (context, state) => const ResetPasswordScreen(),
       ),
+      GoRoute(
+        path: '/public-project/:token',
+        builder: (context, state) => PublicProjectScreen(
+          token: state.pathParameters['token']!,
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return MainShell(navigationShell: navigationShell);
@@ -93,8 +112,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: '/projects/:id',
-                    builder: (context, state) =>
-                        ProjectDetailScreen(projectId: state.pathParameters['id']!),
+                    builder: (context, state) => ProjectDetailScreen(
+                        projectId: state.pathParameters['id']!),
                   ),
                   GoRoute(
                     path: '/phases/:id',
@@ -102,9 +121,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                         PhaseDetailScreen(phaseId: state.pathParameters['id']!),
                   ),
                   GoRoute(
-                    path: '/phases/:id/validate',
-                    builder: (context, state) =>
-                        ValidatePhaseScreen(phaseId: state.pathParameters['id']!),
+                    path: '/phases/project/:id',
+                    builder: (context, state) => PhaseDetailScreen(
+                      projectId: state.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
+                    path: '/evidence/:id',
+                    builder: (context, state) {
+                      final lat = state.uri.queryParameters['lat'];
+                      final lng = state.uri.queryParameters['lng'];
+                      return EvidenceCommentsScreen(
+                        evidence: EvidenceModel(
+                          id: state.pathParameters['id']!,
+                          url: state.uri.queryParameters['url'] ?? '',
+                          type:
+                              state.uri.queryParameters['type'] ?? 'image/jpeg',
+                          projectId: state.uri.queryParameters['projectId'],
+                          latitude: lat != null ? double.tryParse(lat) : null,
+                          longitude: lng != null ? double.tryParse(lng) : null,
+                        ),
+                      );
+                    },
                   ),
                   GoRoute(
                     path: '/payments/:id',

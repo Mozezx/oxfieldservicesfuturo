@@ -13,10 +13,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary:   'bg-accent text-primary font-semibold hover:bg-accent/90',
-  secondary: 'border border-white text-white bg-transparent hover:bg-surface',
-  ghost:     'text-text-secondary hover:text-white hover:bg-surface',
-  danger:    'bg-error/10 text-error border border-error hover:bg-error/20',
+  primary:   'bg-accent text-white font-semibold hover:bg-accent-hover shadow-sm',
+  secondary: 'border border-border text-text-primary bg-surface hover:bg-surface-hover',
+  ghost:     'text-text-secondary hover:text-text-primary hover:bg-surface-hover',
+  danger:    'bg-error-muted text-error border border-error/30 hover:bg-red-100',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

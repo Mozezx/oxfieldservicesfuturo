@@ -23,6 +23,21 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/firebase-messaging-sw')) {
     return NextResponse.next()
   }
+  if (pathname.startsWith('/.well-known/')) {
+    return NextResponse.next()
+  }
+  if (pathname === '/gallery' || pathname.startsWith('/gallery/')) {
+    return NextResponse.next()
+  }
+  if (pathname === '/pay' || pathname.startsWith('/pay/')) {
+    return NextResponse.next()
+  }
+  if (pathname === '/project' || pathname.startsWith('/project/')) {
+    return NextResponse.next()
+  }
+  if (pathname === '/p' || pathname.startsWith('/p/')) {
+    return NextResponse.next()
+  }
 
   const response = intlMiddleware(request)
 
@@ -31,10 +46,17 @@ export async function middleware(request: NextRequest) {
   }
 
   const { pathWithoutLocale } = stripLocale(pathname)
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  if (!key) {
+    return response
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    key,
     {
       cookies: {
         getAll() {
@@ -54,7 +76,17 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const isAuthPage = pathWithoutLocale === '/login' || pathWithoutLocale.startsWith('/login')
-  const isPublic = isAuthPage || pathWithoutLocale === '/'
+  const isPublic =
+    isAuthPage ||
+    pathWithoutLocale === '/' ||
+    pathWithoutLocale === '/gallery' ||
+    pathWithoutLocale.startsWith('/gallery/') ||
+    pathWithoutLocale === '/pay' ||
+    pathWithoutLocale.startsWith('/pay/') ||
+    pathWithoutLocale === '/project' ||
+    pathWithoutLocale.startsWith('/project/') ||
+    pathWithoutLocale === '/p' ||
+    pathWithoutLocale.startsWith('/p/')
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()

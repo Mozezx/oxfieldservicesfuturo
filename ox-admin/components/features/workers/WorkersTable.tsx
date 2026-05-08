@@ -25,16 +25,17 @@ export function WorkersTable({ workers, isLoading }: WorkersTableProps) {
           <Th>{t('name')}</Th>
           <Th>{t('skills')}</Th>
           <Th>{t('rating')}</Th>
+          <Th>{t('activeProjects')}</Th>
           <Th>{t('status')}</Th>
           <Th>{t('actions')}</Th>
         </tr>
       </Thead>
       <Tbody>
         {isLoading ? (
-          <TableSkeleton rows={5} cols={5} />
+          <TableSkeleton rows={5} cols={6} />
         ) : workers?.length === 0 ? (
           <tr>
-            <td colSpan={5} className="text-center py-12 text-text-secondary">
+            <td colSpan={6} className="text-center py-12 text-text-secondary">
               {t('empty')}
             </td>
           </tr>
@@ -50,7 +51,7 @@ export function WorkersTable({ workers, isLoading }: WorkersTableProps) {
               <Td>
                 <div className="flex flex-wrap gap-1">
                   {worker.skills.slice(0, 3).map((s) => (
-                    <span key={s} className="text-xs bg-surface2 text-text-secondary px-2 py-0.5 rounded-full">{s}</span>
+                    <span key={s} className="text-xs bg-surface-hover text-text-secondary px-2 py-0.5 rounded-full border border-border">{s}</span>
                   ))}
                   {worker.skills.length > 3 && (
                     <span className="text-xs text-text-disabled">+{worker.skills.length - 3}</span>
@@ -58,6 +59,13 @@ export function WorkersTable({ workers, isLoading }: WorkersTableProps) {
                 </div>
               </Td>
               <Td><WorkerRatingStars rating={Number(worker.rating)} size="sm" /></Td>
+              <Td>
+                <span className="text-sm text-text-secondary">
+                  {t('activeProjectsCount', {
+                    count: worker._count?.assignments ?? 0,
+                  })}
+                </span>
+              </Td>
               <Td><Badge status={worker.available ? 'available' : 'occupied'} /></Td>
               <Td>
                 <Button

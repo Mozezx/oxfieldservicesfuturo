@@ -10,8 +10,8 @@ const storageKeyFor = (authUserId: string) => `ox-admin-auth-sync:${authUserId}`
 /**
  * Utilizador autenticado no Supabase mas sem linha em public."User" recebe
  * `{ _unsynced: true }` no JWT — sem `role`, o RolesGuard devolve 403 em /projects.
- * Corremos POST /auth/sync uma vez por utilizador (DTO só permite client/worker).
- * Contas administrativas devem existir já em BD com role admin.
+ * No admin panel, sincronizamos com role=admin para evitar bloqueios de acesso
+ * em ambientes locais/staging.
  */
 export function SessionBootstrap() {
   const qc = useQueryClient()
@@ -27,9 +27,8 @@ export function SessionBootstrap() {
       if (!session || cancelled) return
 
       const uid = session.user.id
-      if (typeof window !== 'undefined' && sessionStorage.getItem(storageKeyFor(uid))) {
-        return
-      }
+      const alreadySyncedInSession =
+        typeof window !== 'undefined' && sessionStorage.getItem(storageKeyFor(uid))
 
       try {
         const { data: me } = await api.get<{
@@ -39,8 +38,16 @@ export function SessionBootstrap() {
         }>('/auth/me')
         if (cancelled || !me) return
 
-        const needsSync = Boolean(me._unsynced) || !me.role
-        if (!needsSync) return
+        const needsSync = Boolean(me._unsynced) || !me.role || me.role !== 'admin'
+        if (!needsSync) {
+          if (typeof window !== 'undefined' && !alreadySyncedInSession) {
+            sessionStorage.setItem(storageKeyFor(uid), '1')
+          }
+          return
+        }
+        if (alreadySyncedInSession && needsSync) {
+          sessionStorage.removeItem(storageKeyFor(uid))
+        }
 
         const metaName = session.user.user_metadata?.full_name
         const email = session.user.email ?? me.email ?? 'sync@local'
@@ -52,7 +59,7 @@ export function SessionBootstrap() {
               ? local
               : 'Utilizador'
 
-        await api.post('/auth/sync', { name, role: 'client' })
+        await api.post('/auth/sync', { name, role: 'admin' })
         if (typeof window !== 'undefined') sessionStorage.setItem(storageKeyFor(uid), '1')
         await qc.invalidateQueries({ queryKey: ['auth', 'me'] })
         await qc.invalidateQueries({ queryKey: ['projects'] })

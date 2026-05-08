@@ -1,0 +1,824 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../../features/execution/execution_provider.dart';
+import '../../features/jobs/jobs_provider.dart';
+import '../../features/tools/tools_provider.dart';
+import '../api/api_client.dart';
+import '../api/api_endpoints.dart';
+import '../errors/dio_error_mapper.dart';
+import '../storage/local_db.dart';
+
+/// All write actions the worker can enqueue when offline.
+///
+/// `uploadPhoto`, `uploadVideo`, `submitUnderReview` are the original media
+/// pipeline. The remaining types let the worker also start phases, manage
+/// tool checkouts, post evidence comments and sign phases offline.
+enum EvidenceOutboxActionType {
+  uploadPhoto,
+  uploadVideo,
+  submitUnderReview,
+  startPhase,
+  toolCheckout,
+  toolReturn,
+  evidenceComment,
+  phaseSignature,
+}
+
+enum EvidenceOutboxState {
+  pending,
+  inProgress,
+  retryWait,
+  failedPermanent,
+  completed,
+}
+
+/// Generic outbox row. Older media-upload fields (`localFilePath`, GPS, ...)
+/// remain top-level for back-compat with the existing UI; new action types
+/// attach extra data via the [payload] map (e.g. evidence comment content,
+/// phase signature data).
+class EvidenceOutboxItem {
+  const EvidenceOutboxItem({
+    required this.id,
+    required this.entityId,
+    required this.actionType,
+    required this.state,
+    required this.attemptCount,
+    required this.createdAtMs,
+    required this.updatedAtMs,
+    required this.idempotencyKey,
+    this.latitude,
+    this.longitude,
+    this.gpsAccuracy,
+    this.capturedAtIso,
+    this.localFilePath,
+    this.mimeType,
+    this.nextAttemptAtMs,
+    this.lastError,
+    this.payload = const {},
+  });
+
+  final String id;
+
+  /// Generic entity scope (phaseId for phase actions, toolId for tools,
+  /// evidenceId for comments, etc). Kept under the previous `phaseId`
+  /// alias for source compatibility.
+  final String entityId;
+  String get phaseId => entityId;
+
+  final EvidenceOutboxActionType actionType;
+  final EvidenceOutboxState state;
+  final String? localFilePath;
+  final String? mimeType;
+  final int attemptCount;
+  final int? nextAttemptAtMs;
+  final String? lastError;
+  final int createdAtMs;
+  final int updatedAtMs;
+  final String idempotencyKey;
+  final double? latitude;
+  final double? longitude;
+  final double? gpsAccuracy;
+  final String? capturedAtIso;
+
+  /// Free-form data for action types that do not fit the media-upload shape.
+  /// For `evidenceComment`: `{content, voiceUrl?}`. For `phaseSignature`:
+  /// `{signerName, signatureData}`. Empty for media uploads.
+  final Map<String, dynamic> payload;
+
+  bool get isDue {
+    if (state == EvidenceOutboxState.pending) return true;
+    if (state == EvidenceOutboxState.retryWait) {
+      return nextAttemptAtMs != null &&
+          DateTime.now().millisecondsSinceEpoch >= nextAttemptAtMs!;
+    }
+    return false;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'entityId': entityId,
+        'actionType': actionType.name,
+        'state': state.name,
+        'localFilePath': localFilePath,
+        'mimeType': mimeType,
+        'attemptCount': attemptCount,
+        'nextAttemptAtMs': nextAttemptAtMs,
+        'lastError': lastError,
+        'createdAtMs': createdAtMs,
+        'updatedAtMs': updatedAtMs,
+        'idempotencyKey': idempotencyKey,
+        'latitude': latitude,
+        'longitude': longitude,
+        'gpsAccuracy': gpsAccuracy,
+        'capturedAtIso': capturedAtIso,
+        'payload': payload,
+      };
+
+  factory EvidenceOutboxItem.fromRow(Map<String, dynamic> row) {
+    final payloadStr = row['payload'] as String? ?? '';
+    final extra = payloadStr.isEmpty
+        ? const <String, dynamic>{}
+        : (jsonDecode(payloadStr) as Map<String, dynamic>);
+    return EvidenceOutboxItem(
+      id: row['id'] as String,
+      entityId: (row['entity_id'] as String?) ?? '',
+      actionType: EvidenceOutboxActionType.values.byName(
+        row['action_type'] as String,
+      ),
+      state: EvidenceOutboxState.values.byName(row['state'] as String),
+      attemptCount: (row['attempt_count'] as int?) ?? 0,
+      createdAtMs: row['created_at'] as int,
+      updatedAtMs: row['updated_at'] as int,
+      idempotencyKey: row['idempotency_key'] as String,
+      nextAttemptAtMs: row['next_attempt_at'] as int?,
+      lastError: row['last_error'] as String?,
+      localFilePath: extra['localFilePath'] as String?,
+      mimeType: extra['mimeType'] as String?,
+      latitude: (extra['latitude'] as num?)?.toDouble(),
+      longitude: (extra['longitude'] as num?)?.toDouble(),
+      gpsAccuracy: (extra['gpsAccuracy'] as num?)?.toDouble(),
+      capturedAtIso: extra['capturedAtIso'] as String?,
+      payload: (extra['payload'] as Map<String, dynamic>?) ?? const {},
+    );
+  }
+
+  /// Inverse of [fromRow] — keep specialised fields inside `payload` JSON.
+  Map<String, dynamic> toRow() {
+    final extra = <String, dynamic>{
+      if (localFilePath != null) 'localFilePath': localFilePath,
+      if (mimeType != null) 'mimeType': mimeType,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (gpsAccuracy != null) 'gpsAccuracy': gpsAccuracy,
+      if (capturedAtIso != null) 'capturedAtIso': capturedAtIso,
+      if (payload.isNotEmpty) 'payload': payload,
+    };
+    return {
+      'id': id,
+      'action_type': actionType.name,
+      'entity_id': entityId,
+      'payload': jsonEncode(extra),
+      'state': state.name,
+      'attempt_count': attemptCount,
+      'next_attempt_at': nextAttemptAtMs,
+      'last_error': lastError,
+      'idempotency_key': idempotencyKey,
+      'created_at': createdAtMs,
+      'updated_at': updatedAtMs,
+    };
+  }
+
+  EvidenceOutboxItem copyWith({
+    EvidenceOutboxState? state,
+    int? attemptCount,
+    int? nextAttemptAtMs,
+    String? lastError,
+  }) {
+    return EvidenceOutboxItem(
+      id: id,
+      entityId: entityId,
+      actionType: actionType,
+      localFilePath: localFilePath,
+      mimeType: mimeType,
+      state: state ?? this.state,
+      attemptCount: attemptCount ?? this.attemptCount,
+      nextAttemptAtMs: nextAttemptAtMs,
+      lastError: lastError,
+      createdAtMs: createdAtMs,
+      updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+      idempotencyKey: idempotencyKey,
+      latitude: latitude,
+      longitude: longitude,
+      gpsAccuracy: gpsAccuracy,
+      capturedAtIso: capturedAtIso,
+      payload: payload,
+    );
+  }
+}
+
+/// Persists drafts and the outbox queue in sqflite.
+///
+/// Public surface kept identical to the previous SharedPreferences-backed
+/// version so callers (UI, tests, sync service) need no changes.
+class EvidenceLocalRepository {
+  EvidenceLocalRepository([LocalDb? localDb])
+      : _localDb = localDb ?? LocalDb.instance;
+
+  final LocalDb _localDb;
+
+  Future<Database> get _db => _localDb.db;
+
+  Future<EvidenceDraft> readDraft(String phaseId) async {
+    final db = await _db;
+    final rows = await db.query(
+      'evidence_drafts',
+      where: 'phase_id = ?',
+      whereArgs: [phaseId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return const EvidenceDraft();
+    final raw = rows.first['payload'] as String?;
+    if (raw == null || raw.isEmpty) return const EvidenceDraft();
+    final json = jsonDecode(raw) as Map<String, dynamic>;
+    return EvidenceDraft(
+      photoPath: json['photoPath'] as String?,
+      photoMimeType: json['photoMimeType'] as String?,
+      videoPath: json['videoPath'] as String?,
+      videoMimeType: json['videoMimeType'] as String?,
+      gps: json['gps'] == null
+          ? null
+          : EvidenceGpsData.fromJson(json['gps'] as Map<String, dynamic>),
+      checklistState: (json['checklistState'] as Map<String, dynamic>? ?? {})
+          .map((key, value) => MapEntry(key, value == true)),
+      aiWalkthroughChecklist:
+          (json['aiWalkthroughChecklist'] as List<dynamic>? ?? [])
+              .map(
+                (e) => AiWalkthroughChecklistItem.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
+              .where((e) => e.label.isNotEmpty)
+              .toList(),
+      pendingMedia: (json['pendingMedia'] as List<dynamic>? ?? [])
+          .map((e) => EvidenceDraftMedia.fromJson(e as Map<String, dynamic>))
+          .where((e) => e.path.isNotEmpty)
+          .toList(),
+    );
+  }
+
+  Future<void> saveDraft(String phaseId, EvidenceDraft draft) async {
+    final db = await _db;
+    final raw = jsonEncode({
+      'photoPath': draft.photoPath,
+      'photoMimeType': draft.photoMimeType,
+      'videoPath': draft.videoPath,
+      'videoMimeType': draft.videoMimeType,
+      'gps': draft.gps?.toJson(),
+      'checklistState': draft.checklistState,
+      'aiWalkthroughChecklist':
+          draft.aiWalkthroughChecklist.map((e) => e.toJson()).toList(),
+      'pendingMedia': draft.normalizedMedia.map((e) => e.toJson()).toList(),
+    });
+    await db.insert(
+      'evidence_drafts',
+      {
+        'phase_id': phaseId,
+        'payload': raw,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> clearDraft(String phaseId) async {
+    final db = await _db;
+    await db.delete(
+      'evidence_drafts',
+      where: 'phase_id = ?',
+      whereArgs: [phaseId],
+    );
+  }
+
+  Future<List<EvidenceOutboxItem>> listOutbox() async {
+    final db = await _db;
+    final rows = await db.query('outbox', orderBy: 'created_at ASC');
+    return rows.map((r) => EvidenceOutboxItem.fromRow(r)).toList();
+  }
+
+  /// Counts every state in the queue. Used by the global offline banner and
+  /// the per-phase status provider.
+  Future<OutboxAggregate> aggregate() async {
+    final db = await _db;
+    final rows = await db.rawQuery(
+      'SELECT state, COUNT(*) AS n FROM outbox GROUP BY state',
+    );
+    int pending = 0;
+    int inProgress = 0;
+    int failed = 0;
+    int completed = 0;
+    for (final r in rows) {
+      final state = r['state'] as String;
+      final n = (r['n'] as int?) ?? 0;
+      switch (state) {
+        case 'pending':
+        case 'retryWait':
+          pending += n;
+          break;
+        case 'inProgress':
+          inProgress += n;
+          break;
+        case 'failedPermanent':
+          failed += n;
+          break;
+        case 'completed':
+          completed += n;
+          break;
+      }
+    }
+    return OutboxAggregate(
+      pendingCount: pending,
+      inProgressCount: inProgress,
+      failedCount: failed,
+      completedCount: completed,
+    );
+  }
+
+  Future<List<EvidenceOutboxItem>> listOutboxForEntity(String entityId) async {
+    final db = await _db;
+    final rows = await db.query(
+      'outbox',
+      where: 'entity_id = ?',
+      whereArgs: [entityId],
+      orderBy: 'created_at ASC',
+    );
+    return rows.map((r) => EvidenceOutboxItem.fromRow(r)).toList();
+  }
+
+  Future<EvidenceOutboxItem?> getOutboxItem(String id) async {
+    final db = await _db;
+    final rows = await db.query(
+      'outbox',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return EvidenceOutboxItem.fromRow(rows.first);
+  }
+
+  Future<void> upsertOutbox(EvidenceOutboxItem item) async {
+    final db = await _db;
+    await db.insert(
+      'outbox',
+      item.toRow(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteOutbox(String id) async {
+    final db = await _db;
+    await db.delete('outbox', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Replaces the whole queue. Used by tests and the legacy callsite that
+  /// rebuilt the array end-to-end.
+  Future<void> saveOutbox(List<EvidenceOutboxItem> items) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      await txn.delete('outbox');
+      for (final item in items) {
+        await txn.insert(
+          'outbox',
+          item.toRow(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
+  /// Builds the upload queue + final submitUnderReview action for a draft
+  /// of a phase. Wipes any non-completed items already enqueued for that
+  /// phase to avoid duplicates after a retry.
+  Future<void> enqueueSubmission(String phaseId, EvidenceDraft draft) async {
+    if (!draft.hasRequiredMedia) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final db = await _db;
+    final seed = _nextKeySeed();
+    final media = [...draft.normalizedMedia]
+      ..sort((a, b) => a.createdAtMs.compareTo(b.createdAtMs));
+
+    await db.transaction((txn) async {
+      // Drop any pending/in-flight items for this phase: we are restarting.
+      await txn.delete(
+        'outbox',
+        where:
+            "entity_id = ? AND state NOT IN ('completed','failedPermanent')",
+        whereArgs: [phaseId],
+      );
+
+      for (var i = 0; i < media.length; i++) {
+        final m = media[i];
+        final item = EvidenceOutboxItem(
+          id: '${phaseId}_media_${now + i}',
+          entityId: phaseId,
+          actionType: m.isVideo
+              ? EvidenceOutboxActionType.uploadVideo
+              : EvidenceOutboxActionType.uploadPhoto,
+          state: EvidenceOutboxState.pending,
+          localFilePath: m.path,
+          mimeType: m.mimeType,
+          attemptCount: 0,
+          createdAtMs: now + i,
+          updatedAtMs: now + i,
+          idempotencyKey: '${seed}_$i',
+          latitude: draft.gps?.latitude,
+          longitude: draft.gps?.longitude,
+          gpsAccuracy: draft.gps?.gpsAccuracy,
+          capturedAtIso: draft.gps?.capturedAt.toIso8601String(),
+        );
+        await txn.insert(
+          'outbox',
+          item.toRow(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      final submitItem = EvidenceOutboxItem(
+        id: '${phaseId}_submit_${now + media.length + 1}',
+        entityId: phaseId,
+        actionType: EvidenceOutboxActionType.submitUnderReview,
+        state: EvidenceOutboxState.pending,
+        attemptCount: 0,
+        createdAtMs: now + media.length + 1,
+        updatedAtMs: now + media.length + 1,
+        idempotencyKey: '${seed}_submit',
+      );
+      await txn.insert(
+        'outbox',
+        submitItem.toRow(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  /// Generic enqueue used by non-media actions (startPhase, tool checkout,
+  /// comments, signatures). Returns the persisted item.
+  Future<EvidenceOutboxItem> enqueueAction({
+    required String idPrefix,
+    required EvidenceOutboxActionType actionType,
+    required String entityId,
+    Map<String, dynamic> payload = const {},
+    String? idempotencyKey,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final id = '${idPrefix}_${actionType.name}_$now';
+    final item = EvidenceOutboxItem(
+      id: id,
+      entityId: entityId,
+      actionType: actionType,
+      state: EvidenceOutboxState.pending,
+      attemptCount: 0,
+      createdAtMs: now,
+      updatedAtMs: now,
+      idempotencyKey: idempotencyKey ?? '${_nextKeySeed()}-$id',
+      payload: payload,
+    );
+    await upsertOutbox(item);
+    return item;
+  }
+
+  String _nextKeySeed() {
+    final ms = DateTime.now().millisecondsSinceEpoch;
+    final n = Random().nextInt(1 << 20);
+    return '$ms-$n';
+  }
+}
+
+class OutboxAggregate {
+  const OutboxAggregate({
+    required this.pendingCount,
+    required this.inProgressCount,
+    required this.failedCount,
+    required this.completedCount,
+  });
+
+  final int pendingCount;
+  final int inProgressCount;
+  final int failedCount;
+  final int completedCount;
+
+  bool get hasPending => pendingCount > 0 || inProgressCount > 0;
+  bool get hasFailed => failedCount > 0;
+}
+
+final evidenceLocalRepositoryProvider =
+    Provider<EvidenceLocalRepository>((ref) => EvidenceLocalRepository(
+          ref.watch(localDbProvider),
+        ));
+
+class EvidenceSyncService {
+  EvidenceSyncService(this.ref, this._repo, this._apiClient);
+
+  final Ref ref;
+  final EvidenceLocalRepository _repo;
+  final ApiClient _apiClient;
+
+  StreamSubscription<dynamic>? _connectivitySub;
+  bool _running = false;
+
+  static const _maxAttempts = 8;
+  static const _backoffSeconds = [5, 15, 45, 120, 300, 900];
+
+  void start() {
+    _connectivitySub ??= Connectivity().onConnectivityChanged.listen((result) {
+      if (_hasConnection(result)) {
+        flushQueue();
+      }
+    });
+    flushQueue();
+  }
+
+  Future<void> dispose() async {
+    await _connectivitySub?.cancel();
+  }
+
+  /// Force a retry for a single item (UI: "Tentar agora" in the tray).
+  Future<void> retryItem(String id) async {
+    final item = await _repo.getOutboxItem(id);
+    if (item == null) return;
+    await _repo.upsertOutbox(item.copyWith(
+      state: EvidenceOutboxState.pending,
+      nextAttemptAtMs: null,
+      lastError: null,
+    ));
+    _notifyOutbox(item.entityId);
+    unawaited(flushQueue());
+  }
+
+  /// Permanently drop an item (UI: "Descartar" in the tray).
+  Future<void> discardItem(String id) async {
+    final item = await _repo.getOutboxItem(id);
+    if (item == null) return;
+    await _repo.deleteOutbox(id);
+    _notifyOutbox(item.entityId);
+  }
+
+  Future<void> flushQueue() async {
+    if (_running) return;
+    _running = true;
+    try {
+      while (true) {
+        final all = await _repo.listOutbox();
+        final next = _nextDueItem(all);
+        if (next == null) break;
+        await _processItem(next);
+      }
+    } finally {
+      _running = false;
+      ref.invalidate(globalOutboxStatusProvider);
+    }
+  }
+
+  EvidenceOutboxItem? _nextDueItem(List<EvidenceOutboxItem> all) {
+    // Order by created_at (already sorted); also enforce per-entity order:
+    // an item is only due if no earlier non-completed item for the same
+    // entity is still in the queue (so a `submitUnderReview` waits for its
+    // uploads).
+    final blockedEntities = <String>{};
+    for (final item in all) {
+      if (item.state == EvidenceOutboxState.failedPermanent ||
+          item.state == EvidenceOutboxState.completed) {
+        continue;
+      }
+      if (blockedEntities.contains(item.entityId)) continue;
+      if (item.isDue) return item;
+      blockedEntities.add(item.entityId);
+    }
+    return null;
+  }
+
+  Future<void> _processItem(EvidenceOutboxItem item) async {
+    await _repo.upsertOutbox(
+      item.copyWith(state: EvidenceOutboxState.inProgress),
+    );
+    _notifyOutbox(item.entityId);
+    try {
+      await _executeItem(item);
+      await _repo.upsertOutbox(item.copyWith(
+        state: EvidenceOutboxState.completed,
+        nextAttemptAtMs: null,
+        lastError: null,
+      ));
+      _onActionCompleted(item);
+    } catch (error) {
+      final mapped = DioErrorMapper.map(error);
+      final attempts = item.attemptCount + 1;
+      final shouldRetry = mapped.canRetry && attempts < _maxAttempts;
+
+      if (shouldRetry) {
+        final waitSec =
+            _backoffSeconds[min(attempts - 1, _backoffSeconds.length - 1)];
+        final jitterMs = Random().nextInt(1200);
+        final nextAt = DateTime.now()
+                .add(Duration(seconds: waitSec))
+                .millisecondsSinceEpoch +
+            jitterMs;
+        await _repo.upsertOutbox(item.copyWith(
+          state: EvidenceOutboxState.retryWait,
+          attemptCount: attempts,
+          nextAttemptAtMs: nextAt,
+          lastError: mapped.type.name,
+        ));
+      } else {
+        await _repo.upsertOutbox(item.copyWith(
+          state: EvidenceOutboxState.failedPermanent,
+          attemptCount: attempts,
+          nextAttemptAtMs: null,
+          lastError: error.toString(),
+        ));
+      }
+      _notifyOutbox(item.entityId);
+    }
+  }
+
+  void _onActionCompleted(EvidenceOutboxItem item) {
+    switch (item.actionType) {
+      case EvidenceOutboxActionType.uploadPhoto:
+      case EvidenceOutboxActionType.uploadVideo:
+        ref.invalidate(phaseExecutionProvider(item.entityId));
+        break;
+      case EvidenceOutboxActionType.submitUnderReview:
+        unawaited(_repo.clearDraft(item.entityId));
+        ref.invalidate(evidenceDraftProvider(item.entityId));
+        ref.invalidate(phaseExecutionProvider(item.entityId));
+        ref.invalidate(activePhasesProvider);
+        ref.invalidate(activeJobsProvider);
+        break;
+      case EvidenceOutboxActionType.startPhase:
+        ref.invalidate(phaseExecutionProvider(item.entityId));
+        ref.invalidate(activePhasesProvider);
+        ref.invalidate(activeJobsProvider);
+        break;
+      case EvidenceOutboxActionType.toolCheckout:
+      case EvidenceOutboxActionType.toolReturn:
+        ref.invalidate(toolDetailProvider(item.entityId));
+        ref.invalidate(toolsListProvider);
+        break;
+      case EvidenceOutboxActionType.evidenceComment:
+        // The comment provider is family<evidenceId>; entityId is that id.
+        // Consumers re-fetch via a manual refresh; nothing to invalidate
+        // globally here. We keep the optimistic UI in place.
+        break;
+      case EvidenceOutboxActionType.phaseSignature:
+        ref.invalidate(phaseSignaturesProvider(item.entityId));
+        ref.invalidate(phaseExecutionProvider(item.entityId));
+        break;
+    }
+    _notifyOutbox(item.entityId);
+  }
+
+  void _notifyOutbox(String entityId) {
+    if (entityId.isNotEmpty) {
+      ref.invalidate(phaseOutboxStatusProvider(entityId));
+    }
+    ref.invalidate(globalOutboxStatusProvider);
+  }
+
+  Future<void> _executeItem(EvidenceOutboxItem item) async {
+    switch (item.actionType) {
+      case EvidenceOutboxActionType.uploadPhoto:
+      case EvidenceOutboxActionType.uploadVideo:
+        final path = item.localFilePath;
+        final mime = item.mimeType;
+        if (path == null || mime == null) {
+          throw StateError('Mídia local inválida para upload.');
+        }
+        if (!await File(path).exists()) {
+          throw StateError('Arquivo local não encontrado: $path');
+        }
+        final parts = mime.split('/');
+        final mediaType = parts.length == 2
+            ? MediaType(parts[0], parts[1])
+            : MediaType('application', 'octet-stream');
+        final fileName = path.split(RegExp(r'[\\/]')).last;
+        final formData = FormData.fromMap({
+          'file': await MultipartFile.fromFile(
+            path,
+            filename: fileName,
+            contentType: mediaType,
+          ),
+          if (item.latitude != null) 'latitude': item.latitude,
+          if (item.longitude != null) 'longitude': item.longitude,
+          if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
+          if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
+        });
+        await _apiClient.dio.post(
+          ApiEndpoints.phaseEvidence(item.entityId),
+          data: formData,
+          options: Options(
+            sendTimeout: const Duration(minutes: 5),
+            receiveTimeout: const Duration(minutes: 5),
+            headers: {'x-idempotency-key': item.idempotencyKey},
+          ),
+        );
+        break;
+      case EvidenceOutboxActionType.submitUnderReview:
+        await _apiClient.dio.patch(
+          ApiEndpoints.phaseStatus(item.entityId),
+          data: {'status': 'completed'},
+          options: Options(
+            headers: {'x-idempotency-key': item.idempotencyKey},
+          ),
+        );
+        break;
+      case EvidenceOutboxActionType.startPhase:
+        try {
+          await _apiClient.dio.patch(
+            ApiEndpoints.phaseStatus(item.entityId),
+            data: {'status': 'in_progress'},
+            options: Options(
+              headers: {'x-idempotency-key': item.idempotencyKey},
+            ),
+          );
+        } on DioException catch (e) {
+          // 400 means the phase is already in_progress (raced with another
+          // device). Treat as success.
+          if (e.response?.statusCode != 400) rethrow;
+        }
+        break;
+      case EvidenceOutboxActionType.toolCheckout:
+        await _apiClient.dio.post(
+          ApiEndpoints.toolCheckout(item.entityId),
+          data: const {},
+          options: Options(
+            headers: {'x-idempotency-key': item.idempotencyKey},
+          ),
+        );
+        break;
+      case EvidenceOutboxActionType.toolReturn:
+        await _apiClient.dio.post(
+          ApiEndpoints.toolReturn(item.entityId),
+          options: Options(
+            headers: {'x-idempotency-key': item.idempotencyKey},
+          ),
+        );
+        break;
+      case EvidenceOutboxActionType.evidenceComment:
+        final projectId = (item.payload['projectId'] as String?)?.trim();
+        final body = <String, dynamic>{
+          'content': item.payload['content'] as String? ?? '',
+          if (item.payload['voiceUrl'] != null)
+            'voiceUrl': item.payload['voiceUrl'],
+        };
+        final endpoint = (projectId != null && projectId.isNotEmpty)
+            ? ApiEndpoints.projectEvidenceComments(projectId, item.entityId)
+            : ApiEndpoints.phaseEvidenceComments(item.entityId);
+        await _apiClient.dio.post(
+          endpoint,
+          data: body,
+          options: Options(
+            headers: {'x-idempotency-key': item.idempotencyKey},
+          ),
+        );
+        break;
+      case EvidenceOutboxActionType.phaseSignature:
+        await _apiClient.dio.post(
+          ApiEndpoints.signatures,
+          data: {
+            'entityType': 'PHASE_VALIDATION',
+            'entityId': item.entityId,
+            'signerName': item.payload['signerName'],
+            'signerRole': item.payload['signerRole'] ?? 'worker',
+            'signatureData': item.payload['signatureData'],
+          },
+          options: Options(
+            headers: {'x-idempotency-key': item.idempotencyKey},
+          ),
+        );
+        break;
+    }
+  }
+
+  bool _hasConnection(dynamic event) {
+    if (event is ConnectivityResult) {
+      return event != ConnectivityResult.none;
+    }
+    if (event is List<ConnectivityResult>) {
+      return event.any((e) => e != ConnectivityResult.none);
+    }
+    return false;
+  }
+}
+
+final evidenceSyncServiceProvider = Provider<EvidenceSyncService>((ref) {
+  final repo = ref.watch(evidenceLocalRepositoryProvider);
+  final api = ref.watch(apiClientProvider);
+  final service = EvidenceSyncService(ref, repo, api);
+  ref.onDispose(() {
+    service.dispose();
+  });
+  return service;
+});
+
+/// Whole-app outbox status (for the offline banner and tray screen).
+final globalOutboxStatusProvider =
+    FutureProvider.autoDispose<OutboxAggregate>((ref) async {
+  final repo = ref.watch(evidenceLocalRepositoryProvider);
+  return repo.aggregate();
+});
+
+/// Full list of outbox items (for the tray screen).
+final outboxItemsProvider =
+    FutureProvider.autoDispose<List<EvidenceOutboxItem>>((ref) async {
+  final repo = ref.watch(evidenceLocalRepositoryProvider);
+  return repo.listOutbox();
+});

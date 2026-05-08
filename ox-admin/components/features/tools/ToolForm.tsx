@@ -53,7 +53,7 @@ export function ToolForm({
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           required
-          className="w-full px-3 py-2 rounded-lg bg-primary border border-divider text-white text-sm"
+          className="w-full px-3 py-2 rounded-input bg-surface border border-border text-text-primary text-sm focus:outline-none focus:border-accent"
         >
           <option value="">{t('filterCategory')}</option>
           {categories.map((c) => (
@@ -80,7 +80,7 @@ export function ToolForm({
       <button
         type="submit"
         disabled={isPending || !name.trim() || !categoryId}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-primary text-sm font-semibold disabled:opacity-40"
+        className="flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-white text-sm font-semibold disabled:opacity-40 hover:bg-accent-hover transition-colors"
       >
         {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         {submitLabel}

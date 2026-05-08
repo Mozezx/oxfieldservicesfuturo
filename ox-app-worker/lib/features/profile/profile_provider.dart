@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/cache/cached_remote.dart';
+import '../../core/storage/local_db.dart';
 
 class WorkerProfileModel {
   const WorkerProfileModel({
@@ -60,12 +62,36 @@ class WorkerProfileModel {
 
 final workerProfileProvider = FutureProvider<WorkerProfileModel?>((ref) async {
   final api = ref.watch(apiClientProvider);
-  try {
-    final res = await api.dio.get(ApiEndpoints.workerMe);
-    return WorkerProfileModel.fromJson(res.data as Map<String, dynamic>);
-  } catch (_) {
-    return null;
-  }
+  final result = await cachedRemote<WorkerProfileModel?>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: 'worker:profile:me',
+    freshness: const Duration(minutes: 2),
+    fetch: () async {
+      final res = await api.dio.get(ApiEndpoints.workerMe);
+      return WorkerProfileModel.fromJson(res.data as Map<String, dynamic>);
+    },
+    decode: (json) {
+      if (json == null) return null;
+      return WorkerProfileModel.fromJson(json as Map<String, dynamic>);
+    },
+    encode: (value) {
+      if (value == null) return null;
+      return {
+        'id': value.id,
+        'userId': value.userId,
+        'rating': value.rating,
+        'available': value.available,
+        'shelterCertified': value.shelterCertified,
+        'skills': value.skills,
+        'user': {
+          'name': value.name,
+          'email': value.email,
+          'avatarUrl': value.avatarUrl,
+        },
+      };
+    },
+  );
+  return result.data;
 });
 
 class WorkerProfileNotifier extends AsyncNotifier<void> {
@@ -116,11 +142,23 @@ class PredefinedSkill {
 final predefinedSkillsProvider =
     FutureProvider<List<PredefinedSkill>>((ref) async {
   final api = ref.watch(apiClientProvider);
-  try {
-    final res = await api.dio.get(ApiEndpoints.skills);
-    final list = res.data as List<dynamic>;
-    return list.map((e) => PredefinedSkill.fromJson(e as Map<String, dynamic>)).toList();
-  } catch (_) {
-    return [];
-  }
+  final result = await cachedRemote<List<PredefinedSkill>>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: 'worker:profile:skillsCatalog',
+    freshness: const Duration(hours: 24),
+    fetch: () async {
+      final res = await api.dio.get(ApiEndpoints.skills);
+      final list = res.data as List<dynamic>;
+      return list
+          .map((e) => PredefinedSkill.fromJson(e as Map<String, dynamic>))
+          .toList();
+    },
+    decode: (json) => (json as List<dynamic>)
+        .map((e) => PredefinedSkill.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    encode: (list) => list
+        .map((e) => {'id': e.id, 'name': e.name, 'label': e.label})
+        .toList(),
+  );
+  return result.data;
 });

@@ -20,7 +20,8 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.navBackground,
+      foregroundColor: AppColors.textPrimary,
       elevation: 0,
       centerTitle: centerTitle,
       leading: leading,
@@ -38,13 +39,9 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
                 )
               : null,
       actions: actions,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(height: 1, color: AppColors.divider),
-      ),
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }

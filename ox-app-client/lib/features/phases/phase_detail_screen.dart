@@ -1,67 +1,209 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_badge.dart';
-import '../../core/widgets/ox_button.dart';
+import '../../l10n/app_localizations.dart';
+import '../projects/project_provider.dart';
 import 'phase_provider.dart';
+import 'project_gallery_widget.dart';
 
 class PhaseDetailScreen extends ConsumerWidget {
-  const PhaseDetailScreen({super.key, required this.phaseId});
+  const PhaseDetailScreen({
+    super.key,
+    this.phaseId,
+    this.projectId,
+  }) : assert(
+          phaseId != null || projectId != null,
+          'phaseId or projectId must be informed',
+        );
 
-  final String phaseId;
+  final String? phaseId;
+  final String? projectId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final phaseAsync = ref.watch(phaseDetailProvider(phaseId));
+    if (projectId != null && phaseId == null) {
+      return _ProjectWithoutPhasesDetail(projectId: projectId!);
+    }
+    final phaseAsync = ref.watch(phaseDetailProvider(phaseId!));
 
     return Scaffold(
       appBar: const OxAppBar(title: 'Detalhes da Fase'),
       body: phaseAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
+        loading: () => const Center(
+            child: CircularProgressIndicator(color: AppColors.accent)),
         error: (e, _) => Center(
-          child: Text('Erro: $e', style: const TextStyle(color: AppColors.error)),
+          child:
+              Text('Erro: $e', style: const TextStyle(color: AppColors.error)),
         ),
         data: (phase) {
-          final canValidate = ['under_review', 'evidence_uploaded'].contains(phase.status);
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Fase ${phase.order} — ${phase.name}',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(children: [
-                  OxBadge(
-                    label: _phaseStatusLabel(phase.status),
-                    status: _phaseBadge(phase.status),
-                  ),
-                  const SizedBox(width: 12),
+          final l = AppLocalizations.of(context)!;
+          return RefreshIndicator(
+            color: AppColors.accent,
+            onRefresh: () async =>
+                ref.invalidate(phaseDetailProvider(phaseId!)),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    '€ ${phase.amount.toStringAsFixed(2)}',
+                    'Fase ${phase.order} — ${phase.name}',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                       fontFamily: 'Inter',
                     ),
                   ),
-                ]),
-                const SizedBox(height: 24),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    OxBadge(
+                      label: _phaseStatusLabel(
+                          _normalizePhaseStatus(phase.status)),
+                      status: _phaseBadge(_normalizePhaseStatus(phase.status)),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '€ ${phase.amount.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 24),
+                  if (phase.assignedWorkerName != null) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundImage: phase.assignedWorkerAvatarUrl != null
+                            ? NetworkImage(phase.assignedWorkerAvatarUrl!)
+                            : null,
+                        child: phase.assignedWorkerAvatarUrl == null
+                            ? const Icon(Icons.person)
+                            : null,
+                      ),
+                      title: Text(l.phaseDetailResponsibleTitle),
+                      subtitle: Text(phase.assignedWorkerName!),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  ProjectGalleryWidget(
+                    projectId: phase.projectId,
+                    phases: [
+                      ProjectPhaseGalleryInput(
+                        id: phase.id,
+                        name: phase.name,
+                        order: phase.order,
+                        evidences: phase.evidences,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
-                if (phase.evidences.isNotEmpty) ...[
+  String _normalizePhaseStatus(String status) {
+    switch (status) {
+      case 'evidence_uploaded':
+      case 'under_review':
+        return 'in_progress';
+      case 'validated':
+        return 'completed';
+      default:
+        return status;
+    }
+  }
+
+  String _phaseStatusLabel(String status) {
+    switch (status) {
+      case 'completed':
+        return 'Concluída';
+      case 'in_progress':
+        return 'Em andamento';
+      default:
+        return 'Pendente';
+    }
+  }
+
+  OxBadgeStatus _phaseBadge(String status) {
+    switch (status) {
+      case 'completed':
+        return OxBadgeStatus.active;
+      case 'in_progress':
+        return OxBadgeStatus.inProgress;
+      default:
+        return OxBadgeStatus.neutral;
+    }
+  }
+}
+
+class _ProjectWithoutPhasesDetail extends ConsumerWidget {
+  const _ProjectWithoutPhasesDetail({required this.projectId});
+
+  final String projectId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final projectAsync = ref.watch(projectDetailProvider(projectId));
+    final checklistAsync = ref.watch(projectChecklistProvider(projectId));
+
+    return Scaffold(
+      appBar: const OxAppBar(title: 'Detalhes do Projeto'),
+      body: projectAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.accent),
+        ),
+        error: (e, _) => Center(
+          child: Text(
+            'Erro: $e',
+            style: const TextStyle(color: AppColors.error),
+          ),
+        ),
+        data: (project) {
+          return RefreshIndicator(
+            color: AppColors.accent,
+            onRefresh: () async {
+              ref.invalidate(projectDetailProvider(projectId));
+              ref.invalidate(projectChecklistProvider(projectId));
+              ref.invalidate(projectDirectEvidencesProvider(projectId));
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    project.title,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OxBadge(
+                    label: _projectStatusLabel(project.status),
+                    status: _projectStatusBadge(project.status),
+                  ),
+                  const SizedBox(height: 24),
+                  ProjectGalleryWidget(
+                      projectId: projectId, showSectionTitle: true),
+                  const SizedBox(height: 24),
                   const Text(
-                    'EVIDÊNCIAS',
+                    'CHECKLIST DO PROJETO',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
@@ -71,77 +213,75 @@ class PhaseDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
+                  checklistAsync.when(
+                    loading: () => const CircularProgressIndicator(
+                      color: AppColors.accent,
                     ),
-                    itemCount: phase.evidences.length,
-                    itemBuilder: (ctx, i) => GestureDetector(
-                      onTap: () => _showFullscreen(context, phase.evidences[i].url),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: CachedNetworkImage(
-                          imageUrl: phase.evidences[i].url,
-                          fit: BoxFit.cover,
-                          placeholder: (_, __) => Container(
-                            color: AppColors.surface2,
-                            child: const Center(
-                              child: SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.accent,
-                                ),
-                              ),
+                    error: (e, _) => Text(
+                      'Erro ao carregar checklist: $e',
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                    data: (items) {
+                      if (items.isEmpty) {
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.divider),
+                          ),
+                          child: const Text(
+                            'Checklist ainda nao foi definido para este projeto.',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontFamily: 'Inter',
                             ),
                           ),
-                          errorWidget: (_, __, ___) => Container(
-                            color: AppColors.surface2,
-                            child: const Icon(LucideIcons.image, color: AppColors.textSecondary),
-                          ),
-                        ),
-                      ),
-                    ),
+                        );
+                      }
+                      return Column(
+                        children: items
+                            .map(
+                              (item) => Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppColors.divider),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      item.done
+                                          ? LucideIcons.checkCircle2
+                                          : LucideIcons.circle,
+                                      size: 18,
+                                      color: item.done
+                                          ? AppColors.accent
+                                          : AppColors.textDisabled,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        item.label,
+                                        style: const TextStyle(
+                                          color: AppColors.textPrimary,
+                                          fontFamily: 'Inter',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 24),
-                ] else ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.divider),
-                    ),
-                    child: const Column(
-                      children: [
-                        Icon(LucideIcons.image, color: AppColors.textDisabled, size: 40),
-                        SizedBox(height: 8),
-                        Text(
-                          'Nenhuma evidência enviada ainda',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontFamily: 'Inter',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
                 ],
-
-                if (canValidate)
-                  OxButton(
-                    label: 'Validar Fase',
-                    icon: LucideIcons.checkCircle2,
-                    onPressed: () => context.push('/phases/$phaseId/validate'),
-                  ),
-              ],
+              ),
             ),
           );
         },
@@ -149,73 +289,29 @@ class PhaseDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _showFullscreen(BuildContext context, String url) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.black,
-        insetPadding: EdgeInsets.zero,
-        child: SizedBox.expand(
-          child: Stack(
-            children: [
-              Center(
-                child: InteractiveViewer(
-                  child: CachedNetworkImage(
-                    imageUrl: url,
-                    fit: BoxFit.contain,
-                    placeholder: (_, __) => const Center(
-                      child: CircularProgressIndicator(color: AppColors.accent),
-                    ),
-                    errorWidget: (_, __, ___) => const Icon(
-                      LucideIcons.image,
-                      color: Colors.white54,
-                      size: 48,
-                    ),
-                  ),
-                ),
-              ),
-              SafeArea(
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Material(
-                      color: Colors.black54,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        icon: const Icon(LucideIcons.x, color: Colors.white),
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _phaseStatusLabel(String status) {
+  String _projectStatusLabel(String status) {
     switch (status) {
-      case 'validated': return 'Validada';
-      case 'under_review': return 'Em revisão';
-      case 'evidence_uploaded': return 'Evidências enviadas';
-      case 'in_progress': return 'Em execução';
-      case 'rejected': return 'Rejeitada';
-      default: return 'Pendente';
+      case 'in_execution':
+        return 'Em execucao';
+      case 'completed':
+      case 'closed':
+        return 'Concluido';
+      case 'closing':
+        return 'Finalizacao';
+      default:
+        return 'Pendente';
     }
   }
 
-  OxBadgeStatus _phaseBadge(String status) {
+  OxBadgeStatus _projectStatusBadge(String status) {
     switch (status) {
-      case 'validated': return OxBadgeStatus.active;
-      case 'under_review':
-      case 'evidence_uploaded': return OxBadgeStatus.pending;
-      case 'rejected': return OxBadgeStatus.rejected;
-      case 'in_progress': return OxBadgeStatus.inProgress;
-      default: return OxBadgeStatus.neutral;
+      case 'in_execution':
+        return OxBadgeStatus.inProgress;
+      case 'completed':
+      case 'closed':
+        return OxBadgeStatus.active;
+      default:
+        return OxBadgeStatus.neutral;
     }
   }
 }

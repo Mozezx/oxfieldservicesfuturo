@@ -1,0 +1,21 @@
+# Dois túneis: API (3000) e Admin Next.js (3001).
+# Alternativa — dois terminais, dois URLs garantidos: start-ngrok-two-windows.cmd
+# Formato version 2 — compatível com `ngrok start --all` (o formato v3 no mesmo ficheiro causa erro).
+# Token: NÃO coloques aqui. Para `ngrok start`, o AppData v3 NÃO serve — ver ngrok.local.yml.example.
+#
+# 1) ox-backend na 3000 + ox-admin (npm run dev) na 3001
+# 2) copy ngrok.local.yml.example ngrok.local.yml ^(colar token^) OU set NGROK_AUTHTOKEN=...
+# 3) start-ngrok.cmd
+#    Manual: ngrok start --all --config ngrok.local.yml --config ngrok.yml
+# 4) NEXT_PUBLIC_API_URL = URL HTTPS do túnel ox-api
+#
+# Nota: URLs gratuitos mudam a cada arranque (salvo domínio reservado pago).
+# Se aparecer ERR_NGROK_121: atualiza o binario — corre dev/ngrok/update-ngrok.cmd
+version: "2"
+tunnels:
+  ox-api:
+    addr: 3000
+    proto: http
+  ox-admin:
+    addr: 3001
+    proto: http

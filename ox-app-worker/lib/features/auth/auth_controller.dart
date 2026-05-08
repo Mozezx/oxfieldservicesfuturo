@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/notifications/push_notifications_service.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/l10n/preferred_locale_sync.dart';
+import '../../core/providers/domain_cache_invalidation.dart';
+import '../../core/storage/local_db.dart';
 import '../profile/profile_provider.dart';
 
 class AuthController extends AsyncNotifier<void> {
@@ -30,6 +33,7 @@ class AuthController extends AsyncNotifier<void> {
           ref.read(localeProvider).languageCode,
         );
         ref.invalidate(workerProfileProvider);
+        await syncFcmTokenAfterAuthSync(api.dio);
       } catch (e) {
         if (e is Exception && e.toString().contains('cliente')) rethrow;
       }
@@ -78,6 +82,7 @@ class AuthController extends AsyncNotifier<void> {
         ref.read(localeProvider).languageCode,
       );
       ref.invalidate(workerProfileProvider);
+      await syncFcmTokenAfterAuthSync(api.dio);
     } catch (_) {
       // Novo usuário OAuth — cria perfil com role worker
       final name = (user.userMetadata?['full_name'] as String?) ??
@@ -90,6 +95,7 @@ class AuthController extends AsyncNotifier<void> {
         ref.read(localeProvider).languageCode,
       );
       ref.invalidate(workerProfileProvider);
+      await syncFcmTokenAfterAuthSync(api.dio);
     }
   }
 
@@ -117,6 +123,7 @@ class AuthController extends AsyncNotifier<void> {
         ref.read(localeProvider).languageCode,
       );
       ref.invalidate(workerProfileProvider);
+      await syncFcmTokenAfterAuthSync(api.dio);
     });
   }
 
@@ -141,7 +148,8 @@ class AuthController extends AsyncNotifier<void> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _supabase.auth.signOut(scope: SignOutScope.local);
-      ref.invalidate(workerProfileProvider);
+      await ref.read(localDbProvider).clearSessionDataOnLogout();
+      invalidateWorkerDomainCache(ref.invalidate);
     });
   }
 }

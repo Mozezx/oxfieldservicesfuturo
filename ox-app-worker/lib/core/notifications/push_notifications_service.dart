@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../firebase_options.dart';
 import '../api/api_client.dart';
@@ -34,6 +36,53 @@ String? _fcmScopesString(Map<String, dynamic> data) {
   final s = data['scopes'];
   if (s is String && s.isNotEmpty) return s;
   return null;
+}
+
+/// POST /users/device-tokens só depois de existir perfil em GET /auth/me.
+Future<void> registerFcmTokenWithBackend(Dio dio, String token) async {
+  try {
+    final me = await dio.get<Map<String, dynamic>>(ApiEndpoints.authMe);
+    final appUserId = me.data?['id'] as String?;
+    if (appUserId == null || appUserId.isEmpty) {
+      debugPrint(
+        'Register FCM token skipped: perfil ainda não existe (faça POST /auth/sync).',
+      );
+      return;
+    }
+    await dio.post(
+      ApiEndpoints.usersDeviceTokens,
+      data: {
+        'token': token,
+        'platform': _devicePlatform(),
+      },
+    );
+  } catch (e) {
+    debugPrint('Register FCM token failed: $e');
+  }
+}
+
+/// Após login/registo/sync OAuth, envia o token FCM ao backend.
+Future<void> syncFcmTokenAfterAuthSync(Dio dio) async {
+  try {
+    final opts = DefaultFirebaseOptions.currentPlatform;
+    if (!_firebaseReady(opts)) return;
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(options: opts);
+    }
+    if (Platform.isAndroid) {
+      await Permission.notification.request();
+    }
+    final messaging = FirebaseMessaging.instance;
+    if (Platform.isIOS) {
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+    } else if (Platform.isAndroid) {
+      await messaging.requestPermission();
+    }
+    final token = await messaging.getToken();
+    if (token != null) await registerFcmTokenWithBackend(dio, token);
+  } catch (e) {
+    debugPrint('syncFcmTokenAfterAuthSync: $e');
+  }
 }
 
 @pragma('vm:entry-point')
@@ -69,6 +118,10 @@ class PushNotificationsService {
         channelDescription: channelDescription,
       );
 
+      if (Platform.isAndroid) {
+        await Permission.notification.request();
+      }
+
       final messaging = FirebaseMessaging.instance;
       if (Platform.isIOS) {
         await messaging.requestPermission(alert: true, badge: true, sound: true);
@@ -89,18 +142,18 @@ class PushNotificationsService {
           channelName: channelName,
           channelDescription: channelDescription,
         );
-        applyWorkerRealtimeScopesFromFcm(_ref, _fcmScopesString(msg.data));
+        applyWorkerRealtimeScopesFromFcm(_ref.invalidate, _fcmScopesString(msg.data));
       });
 
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
-        applyWorkerRealtimeScopesFromFcm(_ref, _fcmScopesString(msg.data));
+        applyWorkerRealtimeScopesFromFcm(_ref.invalidate, _fcmScopesString(msg.data));
         _handleNavigation(router, msg.data);
       });
 
       final initial = await messaging.getInitialMessage();
       if (initial != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          applyWorkerRealtimeScopesFromFcm(_ref, _fcmScopesString(initial.data));
+          applyWorkerRealtimeScopesFromFcm(_ref.invalidate, _fcmScopesString(initial.data));
           _handleNavigation(router, initial.data);
         });
       }
@@ -110,18 +163,8 @@ class PushNotificationsService {
   }
 
   Future<void> _registerToken(String token) async {
-    try {
-      final dio = _ref.read(apiClientProvider).dio;
-      await dio.post(
-        ApiEndpoints.usersDeviceTokens,
-        data: {
-          'token': token,
-          'platform': _devicePlatform(),
-        },
-      );
-    } catch (e) {
-      debugPrint('Register FCM token failed: $e');
-    }
+    final dio = _ref.read(apiClientProvider).dio;
+    await registerFcmTokenWithBackend(dio, token);
   }
 
   Future<void> _setupLocalNotifications({
@@ -178,10 +221,12 @@ class PushNotificationsService {
 
   void _handleNavigation(GoRouter? router, Map<String, dynamic> data) {
     if (router == null) return;
+    if (handleWorkerFcmAssignmentRoutes(router, data)) return;
+
     final entityType = '${data['entityType'] ?? ''}';
     final entityId = '${data['entityId'] ?? ''}';
     if (entityId.isEmpty) {
-      router.go('/notifications');
+      router.push('/notifications');
       return;
     }
 
@@ -196,7 +241,7 @@ class PushNotificationsService {
       case 'phase':
         goThenPushDetail(
           router,
-          basePath: '/execution',
+          basePath: '/home',
           detailPath: '/execution/$entityId',
         );
         break;
@@ -205,7 +250,7 @@ class PushNotificationsService {
         router.go('/payments');
         break;
       default:
-        router.go('/notifications');
+        router.push('/notifications');
     }
   }
 }

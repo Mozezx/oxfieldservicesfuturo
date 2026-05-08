@@ -57,11 +57,11 @@ export function CandidatesCard({
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-surface2 flex items-center justify-center text-accent font-bold">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent font-bold">
                     {c.user.name[0]}
                   </div>
                   <div>
-                    <p className="text-white font-medium">{c.user.name}</p>
+                    <p className="text-text-primary font-medium">{c.user.name}</p>
                     <WorkerRatingStars rating={Number(c.rating)} size="sm" />
                   </div>
                 </div>
@@ -71,7 +71,7 @@ export function CandidatesCard({
                     <span className="text-xs text-text-secondary">{t('compatibility')}</span>
                     <span className="text-xs font-bold text-accent">{c.matchScore}%</span>
                   </div>
-                  <div className="w-full bg-surface2 rounded-full h-2">
+                  <div className="w-full bg-surface-hover rounded-full h-2">
                     <div
                       className="bg-accent h-2 rounded-full transition-all"
                       style={{ width: `${c.matchScore}%` }}

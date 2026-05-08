@@ -3,17 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_gradients.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/errors/error_ui.dart';
 import 'auth_controller.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
@@ -33,56 +34,52 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
     ref.listen(authControllerProvider, (_, next) {
       if (next is AsyncError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorUi.showAppErrorSnackBar(context, next.error);
       } else if (next is AsyncData && !_sent) {
         setState(() => _sent = true);
       }
     });
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.hero),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 8, top: 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    icon: const Icon(LucideIcons.arrowLeft, color: AppColors.textPrimary),
-                    onPressed: () => context.pop(),
-                  ),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 8, top: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  icon: const Icon(LucideIcons.arrowLeft,
+                      color: AppColors.textPrimary),
+                  onPressed: () => context.pop(),
                 ),
               ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: _sent
-                        ? _SuccessView(email: _emailCtrl.text.trim())
-                        : _FormView(
-                            formKey: _formKey,
-                            emailCtrl: _emailCtrl,
-                            isLoading: authState is AsyncLoading,
-                            onSubmit: () {
-                              if (_formKey.currentState!.validate()) {
-                                ref.read(authControllerProvider.notifier).sendPasswordReset(
-                                  _emailCtrl.text.trim(),
-                                );
-                              }
-                            },
-                          ),
-                  ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: _sent
+                      ? _SuccessView(email: _emailCtrl.text.trim())
+                      : _FormView(
+                          formKey: _formKey,
+                          emailCtrl: _emailCtrl,
+                          isLoading: authState is AsyncLoading,
+                          onSubmit: () {
+                            if (_formKey.currentState!.validate()) {
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .sendPasswordReset(
+                                    _emailCtrl.text.trim(),
+                                  );
+                            }
+                          },
+                        ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -113,10 +110,11 @@ class _FormView extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(LucideIcons.keyRound, size: 36, color: AppColors.accent),
+            child: const Icon(LucideIcons.keyRound,
+                size: 36, color: AppColors.accent),
           ),
           const SizedBox(height: 24),
           Text(
@@ -178,7 +176,8 @@ class _SuccessView extends StatelessWidget {
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Icon(LucideIcons.mailCheck, size: 36, color: AppColors.accent),
+          child: const Icon(LucideIcons.mailCheck,
+              size: 36, color: AppColors.accent),
         ),
         const SizedBox(height: 24),
         Text(

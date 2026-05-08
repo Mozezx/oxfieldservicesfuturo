@@ -1,17 +1,20 @@
-import 'package:flutter/foundation.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import '../../core/errors/user_error_message.dart';
 import '../../core/l10n/language_selector_widget.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
+import '../../core/widgets/ox_empty_state.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../execution/native_camera_helpers.dart';
 import 'avatar_upload.dart';
 import 'bank_account_section.dart';
 import 'profile_provider.dart';
@@ -27,12 +30,14 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
   bool _avatarBusy = false;
 
   Future<void> _pickAndUpload(ImageSource source, AppLocalizations t) async {
-    final file = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 2048,
-      imageQuality: 85,
-    );
-    if (file == null) return;
+    final XFile? file = source == ImageSource.camera
+        ? await openNativeCameraPhoto(context)
+        : await ImagePicker().pickImage(
+            source: source,
+            maxWidth: 2048,
+            imageQuality: 85,
+          );
+    if (file == null || !mounted) return;
     setState(() => _avatarBusy = true);
     try {
       await uploadProfileAvatar(ref, file);
@@ -213,13 +218,25 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
           ),
         ),
         error: (e, _) => Center(
-          child: Text(
-            t.commonErrorWithMessage(e.toString()),
-            style: const TextStyle(color: AppColors.error),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: OxEmptyState(
+              icon: LucideIcons.userRoundX,
+              title: _isProfileAccessError(e)
+                  ? 'Perfil ainda nao disponivel'
+                  : 'Nao foi possivel carregar seu perfil',
+              subtitle: _isProfileAccessError(e)
+                  ? 'Seu acesso de worker ainda pode estar sendo configurado. Tente novamente em alguns instantes.'
+                  : UserErrorMessage.from(e, Localizations.localeOf(context)),
+            ),
           ),
         ),
-        data: (worker) => SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+        data: (worker) => RefreshIndicator(
+          color: AppColors.accent,
+          onRefresh: () async => ref.invalidate(workerProfileProvider),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(24),
           child: Column(
             children: [
               Container(
@@ -385,9 +402,18 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
             ],
           ),
         ),
+        ),
       ),
     );
   }
+}
+
+bool _isProfileAccessError(Object error) {
+  if (error is DioException) {
+    final status = error.response?.statusCode;
+    return status == 403 || status == 404;
+  }
+  return false;
 }
 
 class _SkillsSection extends ConsumerWidget {
@@ -471,7 +497,7 @@ class _SkillsSection extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.accent.withValues(alpha: 0.15)
-                            : AppColors.primary,
+                            : AppColors.surface2,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected

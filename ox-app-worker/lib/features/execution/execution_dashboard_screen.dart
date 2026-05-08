@@ -8,6 +8,7 @@ import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/errors/user_error_message.dart';
 import '../jobs/jobs_provider.dart';
 import 'execution_provider.dart';
 
@@ -24,6 +25,7 @@ class ExecutionDashboardScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: AppColors.accent,
         onRefresh: () async {
+          await evictWorkerJobsListCaches(ref);
           ref.invalidate(activeJobsProvider);
           ref.invalidate(activePhasesProvider);
         },
@@ -44,7 +46,7 @@ class ExecutionDashboardScreen extends ConsumerWidget {
               height: MediaQuery.of(context).size.height * 0.7,
               child: Center(
                 child: Text(
-                  t.executionLoadError(e.toString()),
+                  UserErrorMessage.from(e, Localizations.localeOf(context)),
                   style: const TextStyle(color: AppColors.error),
                 ),
               ),
@@ -57,7 +59,7 @@ class ExecutionDashboardScreen extends ConsumerWidget {
                 children: [
                   const SizedBox(height: 80),
                   OxEmptyState(
-                    icon: LucideIcons.zap,
+                    icon: LucideIcons.clipboardList,
                     title: t.executionNoPhases,
                     subtitle: t.executionNoPhasesSubtitle,
                   ),
@@ -84,6 +86,7 @@ class _JobGroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -117,16 +120,35 @@ class _JobGroupCard extends StatelessWidget {
                           const Icon(LucideIcons.mapPin,
                               size: 13, color: AppColors.textSecondary),
                           const SizedBox(width: 4),
-                          Text(
-                            group.job.location,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
-                              fontFamily: 'Inter',
+                          Expanded(
+                            child: Text(
+                              group.job.location,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontFamily: 'Inter',
+                              ),
                             ),
                           ),
                         ],
                       ),
+                      if (group.job.assignmentRole != null) ...[
+                        const SizedBox(height: 10),
+                        Chip(
+                          label: Text(
+                            _assignmentRoleLabel(t, group.job.assignmentRole!),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          backgroundColor:
+                              AppColors.accent.withValues(alpha: 0.12),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -134,8 +156,55 @@ class _JobGroupCard extends StatelessWidget {
             ),
           ),
           const Divider(color: AppColors.divider, height: 1),
-          ...group.activePhases
-              .map((p) => _PhaseTile(job: group.job, phase: p)),
+          Builder(
+            builder: (ctx) {
+              final t = AppLocalizations.of(ctx)!;
+              final myActive = group.myPhases
+                  .where((p) =>
+                      p.status == 'pending' || p.status == 'in_progress')
+                  .toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.executionYourPhases(myActive.length),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.1,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t.executionFullProjectPhases(group.job.phases.length),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...myActive.map((p) => _PhaseTile(job: group.job, phase: p)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: TextButton(
+                      onPressed: () => ctx.push('/jobs/${group.job.id}'),
+                      child: Text(t.executionViewAllPhases),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -218,16 +287,25 @@ class _PhaseTile extends StatelessWidget {
   }
 }
 
+String _assignmentRoleLabel(AppLocalizations t, String role) {
+  switch (role) {
+    case 'lead_worker':
+      return t.jobRoleLeadWorker;
+    case 'field_worker':
+      return t.jobRoleFieldWorker;
+    case 'supervisor':
+      return t.jobRoleSupervisor;
+    default:
+      return role;
+  }
+}
+
 String _phaseStatusLabel(AppLocalizations t, String status) {
   switch (status) {
     case 'in_progress':
       return t.phaseStatusInProgress;
-    case 'evidence_uploaded':
-      return t.phaseStatusEvidenceUploaded;
-    case 'under_review':
-      return t.phaseStatusUnderReview;
-    case 'rejected':
-      return t.phaseStatusRejected;
+    case 'completed':
+      return t.phaseStatusValidated;
     case 'pending':
     default:
       return t.phaseStatusAwaitingStart;

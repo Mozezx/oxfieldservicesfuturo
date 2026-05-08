@@ -15,11 +15,11 @@ export function ToolCard({ tool }: { tool: Tool }) {
     <Link
       href={`/tools/${tool.id}`}
       className={cn(
-        'block rounded-xl border border-divider bg-surface/50 overflow-hidden',
+        'block rounded-xl border border-border bg-surface overflow-hidden shadow-sm',
         'hover:border-accent/40 transition-colors',
       )}
     >
-      <div className="aspect-[4/3] relative bg-primary">
+      <div className="aspect-[4/3] relative bg-surface-hover">
         {tool.imageUrl ? (
           <ToolCatalogImage
             src={tool.imageUrl}
@@ -36,7 +36,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
         <div
           className={cn(
             'absolute bottom-2 right-2 px-2 py-0.5 rounded text-xs font-medium',
-            busy ? 'bg-warning/90 text-primary' : 'bg-accent/90 text-primary',
+            busy ? 'bg-warning text-white' : 'bg-accent text-white',
           )}
         >
           {busy
@@ -45,7 +45,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
         </div>
       </div>
       <div className="p-3">
-        <p className="text-white font-medium text-sm line-clamp-2">{tool.name}</p>
+        <p className="text-text-primary font-medium text-sm line-clamp-2">{tool.name}</p>
         <p className="text-text-secondary text-xs mt-1">{tool.category.name}</p>
       </div>
     </Link>

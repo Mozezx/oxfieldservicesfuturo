@@ -1,7 +1,32 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../phases/phase_provider.dart';
+
+List<String> _parseWorkerVisibleLabelIds(dynamic raw) {
+  if (raw == null) return const [];
+  if (raw is List) {
+    return raw
+        .map((e) => e.toString())
+        .where((s) => s.isNotEmpty)
+        .toList();
+  }
+  if (raw is String && raw.trim().isNotEmpty) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+  }
+  return const [];
+}
 
 // --- Models ---
 
@@ -24,6 +49,9 @@ class ProjectPhaseModel {
     required this.status,
     required this.order,
     required this.amount,
+    this.assignedWorkerName,
+    this.assignedWorkerAvatarUrl,
+    this.evidences = const [],
   });
 
   final String id;
@@ -31,13 +59,23 @@ class ProjectPhaseModel {
   final String status;
   final int order;
   final double amount;
+  final String? assignedWorkerName;
+  final String? assignedWorkerAvatarUrl;
+  final List<EvidenceModel> evidences;
 
-  factory ProjectPhaseModel.fromJson(Map<String, dynamic> json) => ProjectPhaseModel(
+  factory ProjectPhaseModel.fromJson(Map<String, dynamic> json) =>
+      ProjectPhaseModel(
         id: json['id'] as String,
         name: json['name'] as String,
         status: json['status'] as String,
         order: json['order'] as int,
         amount: double.tryParse(json['amount'].toString()) ?? 0.0,
+        assignedWorkerName: json['assignedWorker']?['user']?['name'] as String?,
+        assignedWorkerAvatarUrl:
+            json['assignedWorker']?['user']?['avatarUrl'] as String?,
+        evidences: (json['evidences'] as List<dynamic>? ?? [])
+            .map((e) => EvidenceModel.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 }
 
@@ -54,6 +92,9 @@ class ProjectModel {
     this.contractId,
     this.escrowStatus,
     this.myRating,
+    this.teamSize = 0,
+    this.leadWorkerName,
+    this.workerVisibleLabelIds = const [],
   });
 
   final String id;
@@ -68,6 +109,15 @@ class ProjectModel {
   final String? escrowStatus;
   final ClientRating? myRating;
 
+  /// Workers count from backend (`ProjectAssignment` + contract worker).
+  final int teamSize;
+
+  /// Prefer assignment `lead_worker`; fallback mesma fonte que [workerName].
+  final String? leadWorkerName;
+
+  /// Etiquetas de pipeline visíveis ao cliente (definidas pelo trabalhador).
+  final List<String> workerVisibleLabelIds;
+
   factory ProjectModel.fromJson(Map<String, dynamic> json) {
     final myRaw = json['myRating'];
     return ProjectModel(
@@ -76,18 +126,25 @@ class ProjectModel {
       status: json['status'] as String,
       budget: double.tryParse(json['budget'].toString()) ?? 0.0,
       location: json['location'] as String? ?? '',
-      deadline: json['deadline'] != null ? DateTime.tryParse(json['deadline']) : null,
+      deadline:
+          json['deadline'] != null ? DateTime.tryParse(json['deadline']) : null,
       phases: (json['phases'] as List<dynamic>? ?? [])
           .map((p) => ProjectPhaseModel.fromJson(p as Map<String, dynamic>))
           .toList(),
       workerName: json['contract']?['worker']?['user']?['name'] as String?,
       contractId: json['contract']?['id'] as String?,
       escrowStatus: json['contract']?['escrow']?['status'] as String?,
-      myRating: myRaw is Map<String, dynamic> ? ClientRating.fromJson(myRaw) : null,
+      myRating:
+          myRaw is Map<String, dynamic> ? ClientRating.fromJson(myRaw) : null,
+      teamSize: (json['teamSize'] as num?)?.toInt() ?? 0,
+      leadWorkerName: json['leadWorkerName'] as String?,
+      workerVisibleLabelIds:
+          _parseWorkerVisibleLabelIds(json['workerVisibleLabelIds']),
     );
   }
 
-  int get validatedPhases => phases.where((p) => p.status == 'validated').length;
+  int get validatedPhases =>
+      phases.where((p) => p.status == 'completed').length;
 
   /// Avaliação só após encerramento; backend também valida.
   bool get canRateWorker =>

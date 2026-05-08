@@ -1,62 +1,80 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/execution/execution_provider.dart';
+import '../../features/jobs/job_documents_provider.dart';
+import '../../features/jobs/job_timeline_provider.dart';
 import '../../features/jobs/jobs_provider.dart';
 import '../../features/notifications/notifications_provider.dart';
 import '../../features/payments/payments_provider.dart';
 import '../../features/profile/profile_provider.dart';
 import '../../features/profile/stripe_connect_provider.dart';
+import '../../features/tools/tools_provider.dart';
+
 /// Clears cached domain data so the next user never sees the previous session.
-void invalidateWorkerDomainCache(WidgetRef ref) {
-  ref.invalidate(availableJobsProvider);
-  ref.invalidate(activeJobsProvider);
-  ref.invalidate(jobDetailProvider);
-  ref.invalidate(phaseExecutionProvider);
-  ref.invalidate(activePhasesProvider);
-  ref.invalidate(notificationsListProvider);
-  ref.invalidate(unreadNotificationsCountProvider);
-  ref.invalidate(paymentsProvider);
-  ref.invalidate(totalReceivedProvider);
-  ref.invalidate(connectStatusProvider);
-  ref.invalidate(workerProfileProvider);
-  ref.invalidate(predefinedSkillsProvider);
+///
+/// Usa o tear-off [Ref.invalidate] / [WidgetRef.invalidate] para funcionar em
+/// notifiers e em widgets sem misturar tipos `Ref`.
+void invalidateWorkerDomainCache(void Function(ProviderOrFamily) invalidate) {
+  invalidate(availableJobsProvider);
+  invalidate(activeJobsProvider);
+  invalidate(jobDetailProvider);
+  invalidate(jobTimelineProvider);
+  invalidate(projectDocumentsProvider);
+  invalidate(phaseExecutionProvider);
+  invalidate(activePhasesProvider);
+  invalidate(notificationsListProvider);
+  invalidate(unreadNotificationsCountProvider);
+  invalidate(paymentsProvider);
+  invalidate(totalReceivedProvider);
+  invalidate(connectStatusProvider);
+  invalidate(workerProfileProvider);
+  invalidate(predefinedSkillsProvider);
+  invalidate(toolCategoriesProvider);
+  invalidate(toolsListProvider);
+  invalidate(toolDetailProvider);
 }
 
 /// Targeted refresh from Realtime / broadcast (backend publishes scopes).
-void applyWorkerRealtimeScopes(WidgetRef ref, Set<String> scopes) {
+void applyWorkerRealtimeScopes(
+  void Function(ProviderOrFamily) invalidate,
+  Set<String> scopes,
+) {
   if (scopes.contains('all')) {
-    invalidateWorkerDomainCache(ref);
+    invalidateWorkerDomainCache(invalidate);
     return;
   }
   if (scopes.contains('notifications')) {
-    ref.invalidate(notificationsListProvider);
-    ref.invalidate(unreadNotificationsCountProvider);
+    invalidate(notificationsListProvider);
+    invalidate(unreadNotificationsCountProvider);
   }
   if (scopes.contains('jobs')) {
-    ref.invalidate(availableJobsProvider);
-    ref.invalidate(activeJobsProvider);
-    ref.invalidate(jobDetailProvider);
+    invalidate(availableJobsProvider);
+    invalidate(activeJobsProvider);
+    invalidate(jobDetailProvider);
   }
   if (scopes.contains('execution')) {
-    ref.invalidate(phaseExecutionProvider);
-    ref.invalidate(activePhasesProvider);
+    invalidate(phaseExecutionProvider);
+    invalidate(activePhasesProvider);
   }
   if (scopes.contains('payments')) {
-    ref.invalidate(paymentsProvider);
-    ref.invalidate(totalReceivedProvider);
-    ref.invalidate(connectStatusProvider);
+    invalidate(paymentsProvider);
+    invalidate(totalReceivedProvider);
+    invalidate(connectStatusProvider);
   }
   if (scopes.contains('profile')) {
-    ref.invalidate(workerProfileProvider);
-    ref.invalidate(predefinedSkillsProvider);
+    invalidate(workerProfileProvider);
+    invalidate(predefinedSkillsProvider);
   }
 }
 
 /// FCM `data.scopes` (comma-separated) — alinhado ao Realtime `invalidate`.
-void applyWorkerRealtimeScopesFromFcm(WidgetRef ref, String? scopesCsv) {
+void applyWorkerRealtimeScopesFromFcm(
+  void Function(ProviderOrFamily) invalidate,
+  String? scopesCsv,
+) {
   if (scopesCsv == null || scopesCsv.isEmpty) {
-    ref.invalidate(notificationsListProvider);
-    ref.invalidate(unreadNotificationsCountProvider);
+    invalidate(notificationsListProvider);
+    invalidate(unreadNotificationsCountProvider);
     return;
   }
   final scopes = scopesCsv
@@ -64,5 +82,5 @@ void applyWorkerRealtimeScopesFromFcm(WidgetRef ref, String? scopesCsv) {
       .map((s) => s.trim())
       .where((s) => s.isNotEmpty)
       .toSet();
-  applyWorkerRealtimeScopes(ref, scopes);
+  applyWorkerRealtimeScopes(invalidate, scopes);
 }

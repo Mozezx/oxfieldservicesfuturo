@@ -35,6 +35,7 @@ export interface ToolCheckoutActive {
   toolId: string
   workerId: string
   checkedOutAt: string
+  returnRequestedAt?: string | null
   returnedAt?: string | null
   status: string
   tool: Tool & { category: ToolCategory }
@@ -185,6 +186,18 @@ export function useToolCheckoutHistory(toolId: string) {
       return data
     },
     enabled: !!toolId,
+  })
+}
+
+export function useConfirmReturnCheckout() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (checkoutId: string) =>
+      api.patch(`/tools/checkouts/${checkoutId}/confirm-return`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['toolCheckouts'] })
+      qc.invalidateQueries({ queryKey: ['tools'] })
+    },
   })
 }
 

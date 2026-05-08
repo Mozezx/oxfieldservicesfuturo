@@ -7,26 +7,64 @@ class ApiEndpoints {
     defaultValue: 'http://192.168.1.18:3000',
   ); // Android físico via Wi‑Fi local
 
-  static const authSync = '/auth/sync';
-  static const authMe   = '/auth/me';
+  /// Corrige URLs de mídia salvas com localhost (vídeo local no backend) para o host da API do app.
+  static String resolvePublicMediaUrl(String url) {
+    try {
+      final u = Uri.parse(url);
+      if (u.host == 'localhost' || u.host == '127.0.0.1') {
+        final b = Uri.parse(baseUrl);
+        final targetPort = u.hasPort ? u.port : b.port;
+        return u
+            .replace(scheme: b.scheme, host: b.host, port: targetPort)
+            .toString();
+      }
+    } catch (_) {}
+    return url;
+  }
 
-  static const projects      = '/projects';
+  static const authSync = '/auth/sync';
+  static const authMe = '/auth/me';
+
+  static const projects = '/projects';
+  static const projectsRecentWorkImages = '/projects/recent-work-images';
+
+  /// Token assinado (`projectId.sig`), igual ao da URL `/p/:token` do portal web.
+  static String publicProject(String token) =>
+      '/projects/public/${Uri.encodeComponent(token)}';
   static String projectById(String id) => '/projects/$id';
   static String projectStatus(String id) => '/projects/$id/status';
   static String projectPhases(String id) => '/projects/$id/phases';
+  static String projectEvidences(String id) => '/projects/$id/evidences';
+  static String projectChecklist(String id) => '/projects/$id/checklist';
   static String projectRating(String id) => '/projects/$id/rating';
+  static String projectTimeline(String id) => '/projects/$id/timeline';
+  static String projectGalleryLinks(String projectId) =>
+      '/projects/$projectId/gallery-links';
+  static String galleryLinkById(String linkId) => '/gallery-links/$linkId';
 
   static String phaseById(String id) => '/phases/$id';
-  static String phaseValidate(String id) => '/phases/$id/validate';
+  static const signatures = '/signatures';
+  static String entitySignatures(String entityType, String entityId) =>
+      '/signatures/$entityType/$entityId';
   static String phaseEvidence(String id) => '/phases/$id/evidence';
   static String phaseEvidenceList(String id) => '/phases/$id/evidence';
+  static String phaseEvidenceComments(String evidenceId) =>
+      '/phase-evidence/$evidenceId/comments';
+  static String phaseEvidenceCommentById(String commentId) =>
+      '/phase-evidence/comments/$commentId';
+  static String projectEvidenceComments(String projectId, String evidenceId) =>
+      '/projects/$projectId/evidences/$evidenceId/comments';
+  static String projectEvidenceCommentById(String projectId, String commentId) =>
+      '/projects/$projectId/evidences/comments/$commentId';
 
-  static String contractByProject(String projectId) => '/contracts/project/$projectId';
+  static String contractByProject(String projectId) =>
+      '/contracts/project/$projectId';
   static const contracts = '/contracts';
 
   static const payments = '/payments';
   static const paymentsConfig = '/payments/config';
-  static String paymentEscrow(String contractId) => '/payments/escrow/$contractId';
+  static String paymentEscrow(String contractId) =>
+      '/payments/escrow/$contractId';
   static String paymentEscrowByContract(String contractId) =>
       '/payments/escrow/contract/$contractId';
 

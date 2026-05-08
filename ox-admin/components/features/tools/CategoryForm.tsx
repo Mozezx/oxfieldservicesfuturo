@@ -39,7 +39,7 @@ export function CategoryForm({ initial, onSubmit, onCancel, isPending }: Props) 
         <button
           type="submit"
           disabled={isPending || !name.trim()}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-accent text-primary text-sm font-semibold disabled:opacity-40"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-btn bg-accent text-white text-sm font-semibold disabled:opacity-40 hover:bg-accent-hover transition-colors"
         >
           {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
           {initial ? t('save') : t('addCategory')}
@@ -48,7 +48,7 @@ export function CategoryForm({ initial, onSubmit, onCancel, isPending }: Props) 
           <button
             type="button"
             onClick={onCancel}
-            className="px-3 py-1.5 rounded-lg border border-divider text-text-secondary text-sm"
+            className="px-3 py-1.5 rounded-btn border border-border text-text-secondary text-sm hover:bg-surface-hover transition-colors"
           >
             {t('back')}
           </button>

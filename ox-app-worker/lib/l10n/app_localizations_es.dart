@@ -21,6 +21,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errorFieldRequired => 'Campo obligatorio';
 
   @override
+  String get errorOffline =>
+      'Sin internet. Verifica tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get errorTimeout => 'La conexión tardó demasiado. Inténtalo de nuevo.';
+
+  @override
+  String get errorServerUnavailable =>
+      'Servicio temporalmente no disponible. Inténtalo de nuevo.';
+
+  @override
+  String get errorApiFailed =>
+      'No pudimos completar esta acción ahora. Inténtalo de nuevo.';
+
+  @override
+  String get errorUnauthorized => 'Tu sesión expiró. Inicia sesión nuevamente.';
+
+  @override
+  String get errorForbidden => 'No tienes permiso para realizar esta acción.';
+
+  @override
+  String get errorNotFound => 'No encontramos el recurso solicitado.';
+
+  @override
+  String get errorTryAgain => 'Intentar de nuevo';
+
+  @override
   String get errorInvalidEmail => 'E-mail inválido';
 
   @override
@@ -158,7 +185,86 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navPayments => 'Pagos';
 
   @override
+  String get navTools => 'Herramientas';
+
+  @override
   String get navProfile => 'Perfil';
+
+  @override
+  String get toolsTitle => 'Herramientas';
+
+  @override
+  String get toolsTabAll => 'Todas';
+
+  @override
+  String get toolsAvailable => 'Disponible';
+
+  @override
+  String get toolsInUse => 'En uso';
+
+  @override
+  String toolsInUseBy(String name) {
+    return 'En uso por $name';
+  }
+
+  @override
+  String get toolsYouHave => 'La tienes';
+
+  @override
+  String get toolsLoadError => 'Error al cargar herramientas';
+
+  @override
+  String get toolsEmpty => 'Sin herramientas en esta categoría';
+
+  @override
+  String get toolsEmptySubtitle =>
+      'Las herramientas aparecerán aquí cuando estén disponibles para retiro';
+
+  @override
+  String get toolsRequest => 'Solicitar';
+
+  @override
+  String get toolsReturn => 'Devolver';
+
+  @override
+  String get toolsUnavailable => 'No disponible';
+
+  @override
+  String get toolsCategory => 'Categoría';
+
+  @override
+  String get toolsDetailTitle => 'Herramienta';
+
+  @override
+  String get toolsSearchHint => 'Buscar herramientas';
+
+  @override
+  String get toolsBadgeAwaitingAdmin => 'Esperando al admin';
+
+  @override
+  String toolsPendingHandoff(String name) {
+    return 'Devolución pendiente · $name';
+  }
+
+  @override
+  String get toolsRequestReturn => 'Solicitar devolución';
+
+  @override
+  String get toolsAdminConfirmsReturnBody =>
+      'Un administrador confirma cuando la herramienta vuelva al almacén.';
+
+  @override
+  String get toolsReturnAlreadyPendingTitle => 'Solicitud ya enviada';
+
+  @override
+  String get toolsReturnAlreadyPendingBody =>
+      'Espera a que un administrador confirme la recepción.';
+
+  @override
+  String get toolsReturnRequestRecorded => 'Solicitud de devolución registrada';
+
+  @override
+  String get toolsEmptySearch => 'Ninguna herramienta coincide con la búsqueda';
 
   @override
   String get pushChannelName => 'OX Notificaciones';
@@ -187,11 +293,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get jobsAvailableSection => 'TRABAJOS DISPONIBLES PARA TI';
 
   @override
-  String get jobsNoActive => 'Sin trabajos activos';
+  String get jobsNoActive => 'Tus trabajos aparecerán aquí';
 
   @override
   String get jobsNoActiveSubtitle =>
-      'Acepta un trabajo disponible para comenzar.';
+      'Cuando tengas obras asignadas, aparecerán en esta lista.';
 
   @override
   String get jobsNoAvailable => 'Tu trabajo aparecerá aquí';
@@ -244,6 +350,51 @@ class AppLocalizationsEs extends AppLocalizations {
   String get jobTotal => 'Total';
 
   @override
+  String get jobTimelineSection => 'ACTIVIDAD';
+
+  @override
+  String get jobTimelineLoadMore => 'Cargar más';
+
+  @override
+  String get jobTimelineEmpty => 'Sin actividad todavía.';
+
+  @override
+  String get jobTimelineFilter => 'Filtrar';
+
+  @override
+  String get jobTimelineFilterTitle => 'Tipos de evento';
+
+  @override
+  String get jobTimelineFilterHint =>
+      'Deja todos sin marcar para ver todos los tipos.';
+
+  @override
+  String get jobTimelineApply => 'Aplicar';
+
+  @override
+  String jobTimelinePaymentAmount(String amount) {
+    return '€ $amount';
+  }
+
+  @override
+  String get jobTimelineTypeEvidenceUploaded => 'Evidencia subida';
+
+  @override
+  String get jobTimelineTypeWorkerComment => 'Comentario';
+
+  @override
+  String get jobTimelineTypePhaseStarted => 'Fase iniciada';
+
+  @override
+  String get jobTimelineTypePhaseValidated => 'Fase validada';
+
+  @override
+  String get jobTimelineTypePhaseRejected => 'Fase rechazada';
+
+  @override
+  String get jobTimelineTypePaymentReleased => 'Pago liberado';
+
+  @override
   String get jobAcceptedSuccess => '¡Trabajo aceptado con éxito!';
 
   @override
@@ -287,11 +438,49 @@ class AppLocalizationsEs extends AppLocalizations {
   String get executionTitle => 'En ejecución';
 
   @override
-  String get executionNoPhases => 'Sin fases en ejecución';
+  String executionYourPhases(int count) {
+    return 'TUS FASES ($count)';
+  }
+
+  @override
+  String executionFullProjectPhases(int count) {
+    return 'Proyecto completo: $count fases';
+  }
+
+  @override
+  String get executionViewAllPhases => 'Ver todas las fases';
+
+  @override
+  String get jobRoleLeadWorker => 'Lead worker';
+
+  @override
+  String get jobRoleFieldWorker => 'Field worker';
+
+  @override
+  String get jobRoleSupervisor => 'Supervisor';
+
+  @override
+  String get jobMyRoleSection => 'TU FUNCIÓN';
+
+  @override
+  String jobTeamSizeLabel(int count) {
+    return 'Equipo: $count trabajadores en este proyecto';
+  }
+
+  @override
+  String get jobsEmptyAssignedTitle =>
+      'No tienes proyectos asignados en este momento.';
+
+  @override
+  String get jobsEmptyAssignedSubtitle =>
+      'Contacta al administrador para que te asigne a un proyecto.';
+
+  @override
+  String get executionNoPhases => 'Aún no hay trabajo';
 
   @override
   String get executionNoPhasesSubtitle =>
-      'Cuando aceptes un trabajo y el cliente pague, tus fases aparecerán aquí para ejecutar.';
+      'Cuando haya fases en curso, aparecerán aquí.';
 
   @override
   String executionLoadError(String error) {
@@ -350,7 +539,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get phaseAddMedia => 'Agregar foto / video';
 
   @override
-  String get phaseSubmitButton => 'Enviar para revisión';
+  String get phaseSubmitButton => 'Marcar fase como completada';
 
   @override
   String get phaseAddMinPhotos => 'Agrega al menos 3 fotos/videos para enviar';
@@ -360,23 +549,91 @@ class AppLocalizationsEs extends AppLocalizations {
       'Debes enviar 1 foto y 1 video (30s a 1m30s).';
 
   @override
+  String get phaseUploadQueueing => 'Preparando envío offline';
+
+  @override
+  String get phaseUploadPhoto => 'Enviando foto';
+
+  @override
+  String get phaseUploadVideo => 'Enviando video';
+
+  @override
+  String get phaseUploadFinishing => 'Finalizando envío';
+
+  @override
+  String get phaseOutboxSyncing => 'Sincronizando evidencias...';
+
+  @override
+  String get phaseOutboxFailed =>
+      'Error al sincronizar evidencias. Inténtalo de nuevo.';
+
+  @override
+  String get phaseOutboxPending =>
+      'Evidencias guardadas offline y pendientes de envío.';
+
+  @override
+  String get phaseOutboxSendNow => 'Enviar ahora';
+
+  @override
+  String get phaseReworkRequested => 'Retrabajo solicitado';
+
+  @override
+  String get phaseReworkHint =>
+      'Agrega nuevas evidencias y vuelve a enviar para revisión.';
+
+  @override
+  String get phaseAiChecklistTitle => 'CHECKLIST IA DE LA FASE';
+
+  @override
+  String get phaseAiChecklistRequiresPhoto => 'foto recomendada';
+
+  @override
+  String get phaseAiWalkthroughButton => 'Walkthrough IA de la fase';
+
+  @override
+  String get phaseAiWalkthroughProcessing =>
+      'Procesando con IA... esto puede tardar unos segundos';
+
+  @override
+  String get phaseAiWalkthroughError =>
+      'No fue posible procesar el walkthrough con IA. Continúa la fase normalmente.';
+
+  @override
+  String get phaseAiWalkthroughEmpty => 'La IA no devolvió elementos esta vez.';
+
+  @override
+  String get phaseAiWalkthroughSheetTitle => 'Checklist generado por IA';
+
+  @override
+  String get phaseAiWalkthroughRequiresPhoto =>
+      'Se recomienda registrar con foto';
+
+  @override
+  String get phaseAiWalkthroughDiscard => 'Descartar';
+
+  @override
+  String get phaseAiWalkthroughSaved => 'Checklist IA preparado para la fase.';
+
+  @override
+  String get phaseAiWalkthroughSave => 'Guardar checklist';
+
+  @override
   String get phaseAwaitingReview =>
       'Esperando que el cliente revise y valide la fase.';
 
   @override
-  String get phaseSubmittedSuccess =>
-      '¡Fase enviada para revisión del cliente!';
+  String get phaseSubmittedSuccess => '¡Fase marcada como completada!';
 
   @override
   String get phaseStartedSuccess =>
       '¡Fase iniciada! Ya puedes subir las evidencias.';
 
   @override
-  String get phaseSubmitDialogTitle => 'Enviar para revisión';
+  String get phaseSubmitDialogTitle => 'Completar fase';
 
   @override
   String get phaseSubmitDialogContent =>
-      'El cliente será notificado para revisar las evidencias enviadas. Al aprobar, el pago de esta fase será liberado para ti.';
+      'Las evidencias quedan disponibles para que el cliente las vea. El gestor del proyecto solicitará el pago.';
 
   @override
   String get dialogSend => 'Enviar';
@@ -398,7 +655,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get phaseStatusEvidenceUploaded => 'Evidencias enviadas';
 
   @override
-  String get phaseStatusValidated => 'Validada';
+  String get phaseStatusValidated => 'Completada';
 
   @override
   String get phaseStatusRejected => 'Rechazada';
@@ -480,6 +737,48 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get evidenceAiCaptionTitle => 'Leyenda IA';
+
+  @override
+  String get evidenceAiCaptionLoading => 'Generando leyenda...';
+
+  @override
+  String get evidenceAiCaptionUnavailable => 'Leyenda no disponible';
+
+  @override
+  String get evidenceAiCaptionGenerate => 'Generar con IA';
+
+  @override
+  String get evidenceAiCaptionGenerateError =>
+      'No fue posible generar la leyenda IA.';
+
+  @override
+  String get evidenceAiCaptionEditTitle => 'Editar leyenda';
+
+  @override
+  String get evidenceAiCaptionEditHint => 'Describe brevemente la evidencia';
+
+  @override
+  String get voiceRecorderMicPermissionRequired =>
+      'Se requiere permiso de micrófono para grabar.';
+
+  @override
+  String get voiceRecorderMicUnavailable => 'Micrófono no disponible.';
+
+  @override
+  String get voiceRecorderTitle => 'Comentario de audio';
+
+  @override
+  String get voiceRecorderHint =>
+      'Graba un mensaje corto. Se enviará junto con el comentario.';
+
+  @override
+  String get voiceRecorderStopAndSend => 'Detener y enviar';
+
+  @override
+  String get voiceRecorderStartRecording => 'Iniciar grabación';
+
+  @override
   String get notificationsTitle => 'Notificaciones';
 
   @override
@@ -503,7 +802,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get paymentsTotalReceived => 'TOTAL RECIBIDO';
 
   @override
-  String get paymentsReleasedLabel => 'Pagos liberados';
+  String get paymentsReleasedLabel =>
+      'Acuerdo directo con el contratista (fuera de OX)';
 
   @override
   String get paymentsLoadError => 'Error al cargar pagos';
@@ -513,7 +813,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get paymentsEmptySubtitle =>
-      'Los pagos aparecerán aquí conforme se validen tus fases.';
+      'Los pagos de obra se acuerdan directamente con el contratista.';
 
   @override
   String get paymentsConnectSetupMessage =>
@@ -618,7 +918,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bankNotStartedDesc =>
-      'Configura tu cuenta Stripe para recibir pagos por los trabajos completados.';
+      'Toca Configurar para crear tu cuenta Connect e introducir datos bancarios en el formulario seguro de Stripe.';
 
   @override
   String get bankConfigureButton => 'Configurar ahora';
@@ -1005,4 +1305,469 @@ class AppLocalizationsEs extends AppLocalizations {
   String notifPaymentFailedAdminBody(String projectTitle) {
     return 'Proyecto \"$projectTitle\" — pago fallido.';
   }
+
+  @override
+  String get offlineBanner => 'Modo sin conexión';
+
+  @override
+  String pendingActions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count acciones pendientes',
+      one: '1 acción pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String failedActions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fallos',
+      one: '1 fallo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String staleDataAt(String time) {
+    return 'Caché sin conexión de $time';
+  }
+
+  @override
+  String get outboxTrayTitle => 'Sincronización';
+
+  @override
+  String get outboxRetry => 'Reintentar ahora';
+
+  @override
+  String get outboxDiscard => 'Descartar';
+
+  @override
+  String get outboxFailedPermanent => 'Fallo permanente';
+
+  @override
+  String get actionEnqueuedOffline => 'Acción encolada para sincronizar';
+
+  @override
+  String get navProjects => 'Proyectos';
+
+  @override
+  String get commonClear => 'Limpiar';
+
+  @override
+  String get commonSeeAll => 'Ver todo';
+
+  @override
+  String get loginWelcomeBack => 'Bienvenido de nuevo';
+
+  @override
+  String get registerSubtitle => 'Crea tu cuenta de trabajador';
+
+  @override
+  String get languageSelectorTitle => 'Idioma';
+
+  @override
+  String get homeGreetingMorning => 'Buenos días';
+
+  @override
+  String get homeGreetingAfternoon => 'Buenas tardes';
+
+  @override
+  String get homeGreetingEvening => 'Buenas noches';
+
+  @override
+  String get homeHeaderSubtitle => 'Mira tus proyectos de hoy';
+
+  @override
+  String get homeQuickActionMyProjects => 'Mis Proyectos';
+
+  @override
+  String get homeQuickActionMap => 'Mapa';
+
+  @override
+  String get homeRecentActivity => 'Actividad reciente';
+
+  @override
+  String get homeNoRecentActivity => 'No hay actividad reciente';
+
+  @override
+  String get homeNoRecentPhotos =>
+      'Aún no hay fotos recientes en tus proyectos.';
+
+  @override
+  String homeActivityDaysShort(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String get homeMyWork => 'Mi trabajo';
+
+  @override
+  String get homeFilterRecent => 'Recientes';
+
+  @override
+  String get homeFilterActive => 'Activos';
+
+  @override
+  String get homeFilterFavorites => 'Favoritos';
+
+  @override
+  String get homeNoAssignedProjectTitle => 'Aún no tienes proyectos asignados';
+
+  @override
+  String get homeNoAssignedProjectSubtitle =>
+      'Cuando te asignen un proyecto, aparecerá aquí.';
+
+  @override
+  String get homeNoProjectFound => 'No se encontraron proyectos';
+
+  @override
+  String get homeNoProjectFoundSubtitle =>
+      'Los proyectos asignados a ti aparecerán aquí';
+
+  @override
+  String get homeSeeAll => 'Ver todo';
+
+  @override
+  String get projectsTitle => 'Proyectos';
+
+  @override
+  String get projectsSearchHint => 'Buscar proyectos...';
+
+  @override
+  String get projectsFilterAll => 'Todos';
+
+  @override
+  String get projectsFilterActive => 'Activos';
+
+  @override
+  String get projectsFilterCompleted => 'Completados';
+
+  @override
+  String get projectsUnavailableTitle => 'No hay proyectos disponibles ahora';
+
+  @override
+  String get projectsUnavailableSubtitle =>
+      'Cuando haya proyectos para ti, aparecerán aquí.';
+
+  @override
+  String get projectsLoadFailedTitle => 'No se pudieron cargar los proyectos';
+
+  @override
+  String get projectsEmptyTitle => 'Sin proyectos';
+
+  @override
+  String get projectsEmptySubtitle => 'Tus proyectos asignados aparecen aquí';
+
+  @override
+  String projectsNoResults(String query) {
+    return 'No hay resultados para \"$query\"';
+  }
+
+  @override
+  String get projectsStatusSign => 'Firmar';
+
+  @override
+  String get projectsStatusActive => 'Activo';
+
+  @override
+  String get projectsRoleLead => 'Líder';
+
+  @override
+  String get projectsRoleField => 'Campo';
+
+  @override
+  String get projectsTeamLabel => 'Equipo';
+
+  @override
+  String projectsPhasesProgress(int done, int total) {
+    return '$done/$total fases';
+  }
+
+  @override
+  String get projectStatusAwaiting => 'En espera';
+
+  @override
+  String get projectStatusClosing => 'Cerrando';
+
+  @override
+  String get projectStatusClosed => 'Cerrado';
+
+  @override
+  String get cameraTitle => 'Cámara';
+
+  @override
+  String get cameraChooseModeHint => 'Elige un modo abajo para abrir la cámara';
+
+  @override
+  String get cameraVideoMode => 'Video';
+
+  @override
+  String cameraCaptureError(String error) {
+    return 'Error al capturar: $error';
+  }
+
+  @override
+  String get cameraNoActivePhase =>
+      'No se encontró una fase activa. Abre un proyecto primero.';
+
+  @override
+  String get cameraNoActivePhaseShort => 'Sin fase activa';
+
+  @override
+  String cameraAddedToPhase(String phaseName) {
+    return 'Añadido a la fase \"$phaseName\"';
+  }
+
+  @override
+  String get cameraPreviewTitle => 'Vista previa';
+
+  @override
+  String get cameraCapturedVideo => 'Video capturado';
+
+  @override
+  String get cameraAiCaptionHint =>
+      'La leyenda IA se genera automáticamente después de enviarla a revisión.';
+
+  @override
+  String get cameraPhaseLoading => 'Cargando fase…';
+
+  @override
+  String get cameraTargetPhaseLabel => 'Enviar a la fase';
+
+  @override
+  String get phaseStartingAutomatically => 'Iniciando la fase automáticamente…';
+
+  @override
+  String cameraActivePhase(String phaseName) {
+    return 'Fase activa: $phaseName';
+  }
+
+  @override
+  String get cameraDiscard => 'Descartar';
+
+  @override
+  String get cameraAddToPhase => 'Añadir a la fase';
+
+  @override
+  String get evidenceCommentsTitle => 'Evidencia';
+
+  @override
+  String get evidenceCommentsSaveError => 'No se pudo guardar el comentario.';
+
+  @override
+  String get evidenceCommentsSendAudioError => 'No se pudo enviar el audio.';
+
+  @override
+  String get evidenceCommentsDeleteError =>
+      'No se pudo eliminar el comentario.';
+
+  @override
+  String get evidenceCommentsNow => 'ahora';
+
+  @override
+  String evidenceCommentsMinutesAgo(int minutes) {
+    return 'hace $minutes min';
+  }
+
+  @override
+  String evidenceCommentsHoursAgo(int hours) {
+    return 'hace $hours h';
+  }
+
+  @override
+  String evidenceCommentsLoadError(String error) {
+    return 'Error al cargar comentarios: $error';
+  }
+
+  @override
+  String evidenceCommentsCount(int count) {
+    return 'Comentarios ($count)';
+  }
+
+  @override
+  String get evidenceCommentsEmpty => 'Aún no hay comentarios.';
+
+  @override
+  String get evidenceCommentsDeleteAction => 'Eliminar comentario';
+
+  @override
+  String get evidenceCommentsListenAudio => 'Escuchar audio';
+
+  @override
+  String get evidenceCommentsInputHint => 'Añadir comentario...';
+
+  @override
+  String get uploadOpenSettings => 'Configuración';
+
+  @override
+  String get uploadEnableLocationHint =>
+      'Activa la ubicación en configuración para registrar dónde se tomó la foto.';
+
+  @override
+  String get uploadGpsFetching => 'Obteniendo ubicación';
+
+  @override
+  String get uploadGpsCaptured => 'Ubicación capturada';
+
+  @override
+  String get uploadGpsUnavailable => 'Sin ubicación';
+
+  @override
+  String get uploadOfflineSavedHint =>
+      'Al confirmar, las evidencias se guardan en el dispositivo y se enviarán cuando haya internet.';
+
+  @override
+  String phaseDraftReady(int photos, int videos) {
+    return 'Borrador listo: $photos foto(s) y $videos video(s).';
+  }
+
+  @override
+  String get phaseSelectAtLeastPhotoAndVideo =>
+      'Selecciona al menos 1 foto y 1 video.';
+
+  @override
+  String get phaseAddPhotoOrVideo => 'Añadir Foto / Video';
+
+  @override
+  String phaseLocalQueueSummary(int total, int photos, int videos) {
+    return 'Cola local: $total archivo(s) • $photos foto(s) • $videos video(s)';
+  }
+
+  @override
+  String get phaseSignatureDoneTitle => 'Conclusión firmada';
+
+  @override
+  String get phaseSignatureTitle => 'Firma de conclusión';
+
+  @override
+  String get phaseSignatureDoneSubtitle => 'Firma registrada con éxito.';
+
+  @override
+  String get phaseSignaturePendingSubtitle =>
+      'Completa todo el checklist para habilitar la firma.';
+
+  @override
+  String get phaseSignConclusionAction => 'Firmar conclusión';
+
+  @override
+  String get phaseSignSheetTitle => 'Firmar conclusión de la fase';
+
+  @override
+  String get phaseSignAboveHint => 'Firma arriba';
+
+  @override
+  String get phaseResponsibleRole => 'Función: Responsable técnico';
+
+  @override
+  String get phaseEmptySignatureError => 'Firma vacía. Firma para continuar.';
+
+  @override
+  String get phaseSignatureSavedSuccess => 'Firma registrada con éxito';
+
+  @override
+  String get phaseConfirmSignatureAction => 'Confirmar firma';
+
+  @override
+  String get phaseAddContentTitle => 'Añadir contenido';
+
+  @override
+  String get phaseAddContentSubtitle =>
+      'Elige capturar con cámara o seleccionar varios archivos de la galería.';
+
+  @override
+  String get phaseCaptureMediaAction => 'Capturar (foto o video)';
+
+  @override
+  String get phaseGalleryMultiSelectAction => 'Galería (multiselección)';
+
+  @override
+  String phaseQueueUpdated(int total, int photos, int videos) {
+    return 'Cola actualizada: +$total archivo(s) ($photos foto(s), $videos video(s)).';
+  }
+
+  @override
+  String get cameraSendToProject => 'Enviar al proyecto';
+
+  @override
+  String get projectOverviewTabProject => 'Proyecto';
+
+  @override
+  String get projectOverviewSelectPhaseForMedia =>
+      'Toca una fase abajo: la cámara envía a la fase seleccionada.';
+
+  @override
+  String get projectOverviewPhaseCompletedNoMedia =>
+      'Esta fase ya está completada. Elige otra fase.';
+
+  @override
+  String get projectOverviewPhaseNoMediaStatus =>
+      'No se puede adjuntar multimedia en este estado de la fase.';
+
+  @override
+  String get projectOverviewPhaseInvalid =>
+      'Esta fase no pertenece a este proyecto.';
+
+  @override
+  String get jobTabPhases => 'Fases';
+
+  @override
+  String get jobTabActivity => 'Actividad';
+
+  @override
+  String get jobTabDocs => 'Docs';
+
+  @override
+  String get jobNoPhasesRegistered => 'No hay fases registradas';
+
+  @override
+  String get jobProjectPhasesSection => 'FASES DEL PROYECTO';
+
+  @override
+  String get jobDocumentsSection => 'DOCUMENTOS';
+
+  @override
+  String get jobAddDocument => 'Añadir documento';
+
+  @override
+  String get jobNoDocuments => 'No hay documentos enviados';
+
+  @override
+  String get jobDocumentUploadedSuccess => 'Documento enviado con éxito';
+
+  @override
+  String get jobDocumentTypeContract => 'Contrato';
+
+  @override
+  String get jobDocumentTypeInspection => 'Informe';
+
+  @override
+  String get jobDocumentTypeWorkOrder => 'Orden de servicio';
+
+  @override
+  String get jobDocumentTypeOther => 'Otro';
+
+  @override
+  String get jobDocumentPreviewTitle => 'Vista previa';
+
+  @override
+  String get nativeCameraNoCameraFound => 'No se encontró ninguna cámara.';
+
+  @override
+  String get nativeCameraOpenFailed => 'No se pudo abrir la cámara.';
+
+  @override
+  String get nativeCameraInitFailed => 'Error al inicializar la cámara.';
+
+  @override
+  String get nativeCameraCapturePhotoError => 'Error al capturar la foto.';
+
+  @override
+  String get nativeCameraDone => 'Listo';
+
+  @override
+  String get nativeCameraBack => 'Volver';
 }

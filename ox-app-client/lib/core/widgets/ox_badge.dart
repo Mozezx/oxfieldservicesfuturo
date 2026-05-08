@@ -57,7 +57,7 @@ class OxBadge extends StatelessWidget {
       case OxBadgeStatus.neutral:
         return AppColors.secondary.withValues(alpha: 0.08);
       case OxBadgeStatus.inProgress:
-        return const Color(0xFF03FC30).withValues(alpha: 0.08);
+        return const Color(0xFF2563EB).withValues(alpha: 0.12);
     }
   }
 
@@ -72,7 +72,7 @@ class OxBadge extends StatelessWidget {
       case OxBadgeStatus.neutral:
         return AppColors.textSecondary;
       case OxBadgeStatus.inProgress:
-        return AppColors.textSecondary;
+        return const Color(0xFF2563EB);
     }
   }
 }

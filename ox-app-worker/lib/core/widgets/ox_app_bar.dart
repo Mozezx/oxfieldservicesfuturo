@@ -9,6 +9,7 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.leading,
     this.centerTitle = false,
+    this.bottom,
   });
 
   final String? title;
@@ -16,14 +17,17 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final Widget? leading;
   final bool centerTitle;
+  final PreferredSizeWidget? bottom;
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.navBackground,
+      foregroundColor: AppColors.textPrimary,
       elevation: 0,
       centerTitle: centerTitle,
       leading: leading,
+      bottom: bottom,
       title: showLogo
           ? Image.asset('assets/logo.webp', height: 40)
           : title != null
@@ -38,13 +42,11 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
                 )
               : null,
       actions: actions,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(height: 1, color: AppColors.divider),
-      ),
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0),
+      );
 }

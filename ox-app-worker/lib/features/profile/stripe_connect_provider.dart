@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
@@ -94,15 +95,19 @@ class ConnectActionNotifier extends AsyncNotifier<String?> {
       // Garantir que a conta existe (idempotente: backend retorna 400 se já existe)
       try {
         await api.dio.post(ApiEndpoints.paymentsConnectAccount);
-      } catch (_) {
-        // Já existia, segue
+      } on DioException catch (e) {
+        final code = e.response?.statusCode;
+        if (code != 400) rethrow;
       }
 
       final res = await api.dio.get(ApiEndpoints.paymentsConnectOnboarding);
       return (res.data as Map<String, dynamic>)['url'] as String?;
     });
     state = result;
-    return result.value;
+    return result.maybeWhen(
+      data: (url) => url,
+      orElse: () => null,
+    );
   }
 
   /// Apenas reabre o link de onboarding (worker já tem conta).
@@ -114,7 +119,10 @@ class ConnectActionNotifier extends AsyncNotifier<String?> {
       return (res.data as Map<String, dynamic>)['url'] as String?;
     });
     state = result;
-    return result.value;
+    return result.maybeWhen(
+      data: (url) => url,
+      orElse: () => null,
+    );
   }
 
   void refreshStatus() {

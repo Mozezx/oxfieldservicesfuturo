@@ -40,7 +40,7 @@ export function LanguageSwitcher() {
           }
           router.replace(pathname, { locale: next })
         }}
-        className="rounded-lg border border-divider bg-surface2 px-2 py-1.5 text-sm text-white focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+        className="rounded-md border border-border bg-surface-hover px-2 py-1.5 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
       >
         {routing.locales.map((loc) => (
           <option key={loc} value={loc}>

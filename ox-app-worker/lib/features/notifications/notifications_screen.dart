@@ -7,15 +7,83 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/router/notification_route_helper.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
+import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
 import 'notifications_provider.dart';
 
-/// Unread indicator on dark surfaces — blue dot only (icons stay visible at all times).
 const _kUnreadDotColor = Color(0xFF42A5F5);
+
+// ── Icon & color by notification type ──────────────────────────────────────
+
+IconData _notificationIcon(String type) {
+  switch (type) {
+    case 'user_welcome':
+      return LucideIcons.sparkles;
+    case 'project_created':
+      return LucideIcons.folderPlus;
+    case 'invite_redeemed':
+      return LucideIcons.link;
+    case 'project_matched':
+      return LucideIcons.userCheck;
+    case 'project_activated':
+      return LucideIcons.zap;
+    case 'project_closing':
+      return LucideIcons.doorOpen;
+    case 'project_closed':
+      return LucideIcons.checkCheck;
+    case 'project_rejected':
+      return LucideIcons.xCircle;
+    case 'phase_started':
+      return LucideIcons.play;
+    case 'phase_evidence_uploaded':
+      return LucideIcons.upload;
+    case 'phase_under_review':
+      return LucideIcons.searchCheck;
+    case 'phase_validated':
+      return LucideIcons.checkCircle2;
+    case 'phase_rejected':
+      return LucideIcons.xCircle;
+    case 'contract_created':
+      return LucideIcons.fileText;
+    case 'worker_invited':
+      return LucideIcons.mail;
+    case 'worker_assigned':
+      return LucideIcons.userPlus;
+    case 'contract_signed':
+      return LucideIcons.filePen;
+    case 'escrow_held':
+      return LucideIcons.lock;
+    case 'payment_transferred':
+      return LucideIcons.banknote;
+    case 'escrow_released':
+      return LucideIcons.unlock;
+    case 'payment_failed':
+      return LucideIcons.circleAlert;
+    case 'worker_rated':
+      return LucideIcons.star;
+    default:
+      return LucideIcons.bell;
+  }
+}
+
+Color _notificationColor(String type) {
+  if (type.startsWith('payment') || type.startsWith('escrow') || type.startsWith('contract')) {
+    return AppColors.success;
+  }
+  if (type.startsWith('phase')) {
+    return AppColors.primary;
+  }
+  if (type == 'project_rejected' || type == 'phase_rejected' || type == 'payment_failed') {
+    return AppColors.error;
+  }
+  if (type == 'worker_rated') return AppColors.warning;
+  return AppColors.primary;
+}
+
+// ── Localised strings ───────────────────────────────────────────────────────
 
 String _resolveTitle(AppLocalizations l, NotificationItem n) {
   final variant = n.metadata?['variant'] as String?;
-
   switch (n.type) {
     case 'user_welcome':
       return l.notifUserWelcomeTitle;
@@ -138,56 +206,49 @@ String _resolveBody(AppLocalizations l, NotificationItem n) {
   }
 }
 
-IconData _notificationIcon(String type) {
-  switch (type) {
-    case 'user_welcome':
-      return LucideIcons.sparkles;
-    case 'project_created':
-      return LucideIcons.folderPlus;
-    case 'invite_redeemed':
-      return LucideIcons.link;
-    case 'project_matched':
-      return LucideIcons.userCheck;
-    case 'project_activated':
-      return LucideIcons.zap;
-    case 'project_closing':
-      return LucideIcons.doorOpen;
-    case 'project_closed':
-      return LucideIcons.checkCheck;
-    case 'project_rejected':
-      return LucideIcons.xCircle;
-    case 'phase_started':
-      return LucideIcons.play;
-    case 'phase_evidence_uploaded':
-      return LucideIcons.upload;
-    case 'phase_under_review':
-      return LucideIcons.searchCheck;
-    case 'phase_validated':
-      return LucideIcons.checkCircle2;
-    case 'phase_rejected':
-      return LucideIcons.xCircle;
-    case 'contract_created':
-      return LucideIcons.fileText;
-    case 'worker_invited':
-      return LucideIcons.mail;
-    case 'worker_assigned':
-      return LucideIcons.userPlus;
-    case 'contract_signed':
-      return LucideIcons.filePen;
-    case 'escrow_held':
-      return LucideIcons.lock;
-    case 'payment_transferred':
-      return LucideIcons.banknote;
-    case 'escrow_released':
-      return LucideIcons.unlock;
-    case 'payment_failed':
-      return LucideIcons.circleAlert;
-    case 'worker_rated':
-      return LucideIcons.star;
-    default:
-      return LucideIcons.bell;
+// ── Date grouping helpers ────────────────────────────────────────────────────
+
+String _dateGroupKey(String iso) {
+  try {
+    return iso.substring(0, 10); // YYYY-MM-DD
+  } catch (_) {
+    return iso;
   }
 }
+
+String _dateGroupLabel(BuildContext context, String key) {
+  try {
+    final dt = DateTime.parse(key);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(dt.year, dt.month, dt.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return 'Hoje';
+    if (diff == 1) return 'Ontem';
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat('d MMM yyyy', locale).format(dt);
+  } catch (_) {
+    return key;
+  }
+}
+
+// Groups items into [{key, items}] preserving order.
+List<({String key, List<NotificationItem> items})> _groupByDate(
+    List<NotificationItem> all) {
+  final map = <String, List<NotificationItem>>{};
+  final order = <String>[];
+  for (final n in all) {
+    final k = _dateGroupKey(n.createdAt);
+    if (!map.containsKey(k)) {
+      map[k] = [];
+      order.add(k);
+    }
+    map[k]!.add(n);
+  }
+  return order.map((k) => (key: k, items: map[k]!)).toList();
+}
+
+// ── Screen ───────────────────────────────────────────────────────────────────
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -196,7 +257,7 @@ class NotificationsScreen extends ConsumerWidget {
     try {
       final dt = DateTime.parse(iso).toLocal();
       final locale = Localizations.localeOf(context).toString();
-      return DateFormat.yMd(locale).add_Hm().format(dt);
+      return DateFormat.Hm(locale).format(dt);
     } catch (_) {
       return iso;
     }
@@ -207,24 +268,26 @@ class NotificationsScreen extends ConsumerWidget {
     WidgetRef ref,
     NotificationItem n,
   ) {
+    final router = GoRouter.of(context);
+    if (handleWorkerNotificationListTap(
+      router,
+      type: n.type,
+      entityId: n.entityId,
+      metadata: n.metadata,
+    )) {
+      if (n.isUnread) markNotificationRead(ref, n.id);
+      return;
+    }
+
     final id = n.entityId;
     if (id == null || id.isEmpty) return;
 
-    final router = GoRouter.of(context);
     switch (n.entityType) {
       case 'project':
-        goThenPushDetail(
-          router,
-          basePath: '/home',
-          detailPath: '/jobs/$id',
-        );
+        goThenPushDetail(router, basePath: '/home', detailPath: '/jobs/$id');
         break;
       case 'phase':
-        goThenPushDetail(
-          router,
-          basePath: '/execution',
-          detailPath: '/execution/$id',
-        );
+        goThenPushDetail(router, basePath: '/home', detailPath: '/execution/$id');
         break;
       case 'contract':
       case 'escrow':
@@ -233,9 +296,7 @@ class NotificationsScreen extends ConsumerWidget {
       default:
         break;
     }
-    if (n.isUnread) {
-      markNotificationRead(ref, n.id);
-    }
+    if (n.isUnread) markNotificationRead(ref, n.id);
   }
 
   @override
@@ -248,19 +309,21 @@ class NotificationsScreen extends ConsumerWidget {
         title: l.notificationsTitle,
         actions: [
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.textPrimary),
-            onPressed: () async {
-              await markAllNotificationsRead(ref);
-            },
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            onPressed: () async => markAllNotificationsRead(ref),
             child: Text(
               l.notificationsMarkAllRead,
-              style: const TextStyle(fontFamily: 'Inter'),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 13),
             ),
           ),
         ],
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 6,
+          itemBuilder: (_, __) => const OxListTileSkeleton(),
+        ),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -292,75 +355,167 @@ class NotificationsScreen extends ConsumerWidget {
             );
           }
 
+          final groups = _groupByDate(items);
+
+          // Flatten into a list of section headers + items for the ListView.
+          final rows = <_Row>[];
+          for (final g in groups) {
+            rows.add(_RowHeader(g.key));
+            for (final n in g.items) {
+              rows.add(_RowItem(n));
+            }
+          }
+
           return RefreshIndicator(
+            color: AppColors.primary,
             onRefresh: () async {
               ref.invalidate(notificationsListProvider);
               ref.invalidate(unreadNotificationsCountProvider);
               await ref.read(notificationsListProvider.future);
             },
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              itemCount: rows.length,
               itemBuilder: (context, index) {
-                final n = items[index];
+                final row = rows[index];
+                if (row is _RowHeader) {
+                  return _DateHeader(label: _dateGroupLabel(context, row.key));
+                }
+                final n = (row as _RowItem).item;
                 final title = _resolveTitle(l, n);
                 final body = _resolveBody(l, n);
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/logo.webp',
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  title: Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                final color = _notificationColor(n.type);
+                return _NotificationTile(
+                  title: title,
+                  body: body,
+                  time: _formatTime(context, n.createdAt),
+                  icon: _notificationIcon(n.type),
+                  color: color,
+                  isUnread: n.isUnread,
+                  onTap: () => _openFromNotification(context, ref, n),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ── Row types ────────────────────────────────────────────────────────────────
+
+sealed class _Row {}
+
+final class _RowHeader extends _Row {
+  _RowHeader(this.key);
+  final String key;
+}
+
+final class _RowItem extends _Row {
+  _RowItem(this.item);
+  final NotificationItem item;
+}
+
+// ── Sub-widgets ──────────────────────────────────────────────────────────────
+
+class _DateHeader extends StatelessWidget {
+  const _DateHeader({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Text(
+        label.toUpperCase(),
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.4,
+          fontFamily: 'Inter',
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({
+    required this.title,
+    required this.body,
+    required this.time,
+    required this.icon,
+    required this.color,
+    required this.isUnread,
+    required this.onTap,
+  });
+
+  final String title;
+  final String body;
+  final String time;
+  final IconData icon;
+  final Color color;
+  final bool isUnread;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: isUnread
+            ? AppColors.primary.withValues(alpha: 0.04)
+            : Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      const SizedBox(height: 4),
-                      Text(
-                        body,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontFamily: 'Inter',
-                          fontSize: 13,
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: isUnread
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontSize: 14,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(width: 8),
                       Text(
-                        _formatTime(context, n.createdAt),
+                        time,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 11,
                           fontFamily: 'Inter',
                         ),
                       ),
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _notificationIcon(n.type),
-                        color: AppColors.textSecondary,
-                        size: 22,
-                      ),
-                      if (n.isUnread) ...[
-                        const SizedBox(width: 10),
+                      if (isUnread) ...[
+                        const SizedBox(width: 6),
                         Container(
-                          width: 8,
-                          height: 8,
+                          width: 7,
+                          height: 7,
                           decoration: const BoxDecoration(
                             color: _kUnreadDotColor,
                             shape: BoxShape.circle,
@@ -369,12 +524,23 @@ class NotificationsScreen extends ConsumerWidget {
                       ],
                     ],
                   ),
-                  onTap: () => _openFromNotification(context, ref, n),
-                );
-              },
+                  const SizedBox(height: 3),
+                  Text(
+                    body,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

@@ -188,6 +188,37 @@ class AppLocalizationsNl extends AppLocalizations {
   String get projectsLoadError => 'Fout bij laden van projecten';
 
   @override
+  String get projectsRecentActivityTitle => 'Recente activiteit';
+
+  @override
+  String get projectsRecentPhotosEmpty =>
+      'Nog geen recente foto\'s van je projecten.';
+
+  @override
+  String get projectsActivitySeeAll => 'Alles bekijken';
+
+  @override
+  String get projectsActivityUploaderFallback => 'Werknemer';
+
+  @override
+  String get activityRelativeNow => 'nu';
+
+  @override
+  String activityRelativeMinutesAgo(int minutes) {
+    return '$minutes min geleden';
+  }
+
+  @override
+  String activityRelativeHoursAgo(int hours) {
+    return '$hours u geleden';
+  }
+
+  @override
+  String activityRelativeDaysShort(int days) {
+    return '${days}d';
+  }
+
+  @override
   String get projectDetailTitle => 'Projectdetails';
 
   @override
@@ -216,6 +247,129 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get projectDetailLocation => 'Locatie';
+
+  @override
+  String get projectDetailTeamSection => 'TEAM';
+
+  @override
+  String projectTeamSingleMember(String name) {
+    return 'Team: $name';
+  }
+
+  @override
+  String projectTeamLeadAndOthers(String name, int others) {
+    return 'Team: $name (verantwoordelijke) + $others anderen';
+  }
+
+  @override
+  String projectTeamWorkersOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count medewerkers op dit project',
+      one: '1 medewerker op dit project',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get phaseDetailResponsibleTitle => 'Verantwoordelijke voor deze fase';
+
+  @override
+  String get phaseDetailPhaseAssignee => 'Toegewezen';
+
+  @override
+  String get projectTimelineSection => 'TIJDLIJN';
+
+  @override
+  String get projectTimelineLoadMore => 'Meer laden';
+
+  @override
+  String get projectTimelineFilter => 'Filter';
+
+  @override
+  String get projectTimelineFilterTitle => 'Gebeurtenistypen';
+
+  @override
+  String get projectTimelineFilterHint =>
+      'Laat alles uit om elk type te tonen.';
+
+  @override
+  String get projectTimelineApply => 'Toepassen';
+
+  @override
+  String get projectTimelineEmpty => 'Nog geen activiteit geregistreerd.';
+
+  @override
+  String projectTimelineEventPhase(String name) {
+    return 'Fase: $name';
+  }
+
+  @override
+  String projectTimelinePaymentAmount(String amount) {
+    return '€ $amount';
+  }
+
+  @override
+  String get projectTimelineTypeEvidenceUploaded => 'Bewijs geüpload';
+
+  @override
+  String get projectTimelineTypeWorkerComment => 'Opmerking';
+
+  @override
+  String get projectTimelineTypePhaseStarted => 'Fase gestart';
+
+  @override
+  String get projectTimelineTypePhaseValidated => 'Fase gevalideerd';
+
+  @override
+  String get projectTimelineTypePhaseRejected => 'Fase afgewezen';
+
+  @override
+  String get projectTimelineTypePaymentReleased => 'Betaling vrijgegeven';
+
+  @override
+  String get projectGalleryShareTitle => 'Project delen';
+
+  @override
+  String get projectGalleryShareSubtitle =>
+      'Maak een openbare link om foto’s van afgeronde fasen te tonen.';
+
+  @override
+  String get projectGalleryGenerate => 'Galerijlink genereren';
+
+  @override
+  String get projectGalleryCopy => 'Link kopiëren';
+
+  @override
+  String get projectGalleryRevoke => 'Link intrekken';
+
+  @override
+  String get projectGalleryRevokeTitle => 'Galerijlink intrekken?';
+
+  @override
+  String get projectGalleryRevokeBody =>
+      'De link werkt niet meer voor wie hem heeft.';
+
+  @override
+  String get projectGalleryRevokeCancel => 'Annuleren';
+
+  @override
+  String get projectGalleryRevokeConfirm => 'Intrekken';
+
+  @override
+  String get projectGalleryCopied => 'Link gekopieerd naar het klembord.';
+
+  @override
+  String get projectGalleryRevoked => 'Link ingetrokken.';
+
+  @override
+  String get projectGalleryLinkReady => 'Galerijlink aangemaakt.';
+
+  @override
+  String projectGalleryViews(int count) {
+    return '$count weergaven';
+  }
 
   @override
   String get projectRateWorkerSection => 'BEOORDELING';
@@ -268,11 +422,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Onderteken het contract om je deelname aan dit project te bevestigen.';
 
   @override
-  String get projectPaymentRequired => 'Betaling vereist';
+  String get projectPaymentRequired => 'Projectbetalingen';
 
   @override
   String get projectPaymentRequiredDescription =>
-      'De werknemer is aangewezen en wacht op de start. Betaal om de uitvoering van de fases te ontgrendelen.';
+      'Je ontvangt een veilige betaallink per e-mail voor elke factuur van je opdrachtgever. Je hoeft geen kaarten op te slaan in deze app.';
 
   @override
   String get projectPayButton => 'Betalen en Project starten';
@@ -300,9 +454,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String projectCardPhase(int validated, int total) {
     return 'Fase $validated/$total';
   }
-
-  @override
-  String get phaseValidateButton => 'Valideren';
 
   @override
   String get phaseStatusValidated => 'Gevalideerd';
@@ -392,67 +543,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createProjectReviewTitle => 'Beoordeling';
 
   @override
-  String get validatePhaseTitle => 'Fase valideren';
-
-  @override
-  String get validatePhaseEvidence => 'Bewijs van werknemer';
-
-  @override
-  String get validatePhaseApprove => 'Fase goedkeuren';
-
-  @override
-  String get validatePhaseReject => 'Fase afwijzen';
-
-  @override
-  String get validatePhaseWarning =>
-      'Na goedkeuring wordt het bedrag vrijgegeven aan de werknemer.';
-
-  @override
-  String get validatePhaseEvidenceSection => 'BEWIJS VAN WERKNEMER';
-
-  @override
-  String get validatePhaseNoEvidence => 'Geen bewijs geüpload';
-
-  @override
-  String get validatePhaseSuccess => 'Fase succesvol gevalideerd!';
-
-  @override
-  String get validatePhaseApproveConfirmTitle => 'Fase goedkeuren?';
-
-  @override
-  String get validatePhaseRejectConfirmTitle => 'Fase afwijzen?';
-
-  @override
-  String get validatePhaseApproveConfirmBody =>
-      'De fasebetaling wordt vrijgegeven aan de werknemer.';
-
-  @override
-  String get validatePhaseRejectConfirmBody =>
-      'De werknemer moet het bewijs opnieuw indienen.';
-
-  @override
-  String get validatePhaseApproveButton => 'Goedkeuren';
-
-  @override
-  String get validatePhaseRejectButton => 'Afwijzen';
-
-  @override
-  String get validatePhaseApproveAction => '✓ Fase goedkeuren';
-
-  @override
-  String get validatePhaseRejectAction => '✕ Fase afwijzen';
-
-  @override
-  String validatePhaseAmountWarning(String amount) {
-    return 'Na goedkeuring wordt € $amount vrijgegeven aan de werknemer.';
-  }
-
-  @override
-  String validatePhaseDetailTitle(int order, String name) {
-    return 'Valideren — Fase $order: $name';
-  }
-
-  @override
   String get onboardingSkip => 'Overslaan';
 
   @override
@@ -523,6 +613,34 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get errorGeneric => 'Er is een fout opgetreden. Probeer opnieuw.';
+
+  @override
+  String get errorOffline =>
+      'Geen internetverbinding. Controleer je netwerk en probeer opnieuw.';
+
+  @override
+  String get errorTimeout => 'De verbinding duurde te lang. Probeer opnieuw.';
+
+  @override
+  String get errorServerUnavailable =>
+      'De service is tijdelijk niet beschikbaar. Probeer opnieuw.';
+
+  @override
+  String get errorApiFailed =>
+      'We konden deze actie nu niet voltooien. Probeer opnieuw.';
+
+  @override
+  String get errorUnauthorized => 'Je sessie is verlopen. Log opnieuw in.';
+
+  @override
+  String get errorForbidden =>
+      'Je hebt geen toestemming om deze actie uit te voeren.';
+
+  @override
+  String get errorNotFound => 'We konden de gevraagde gegevens niet vinden.';
+
+  @override
+  String get errorTryAgain => 'Opnieuw proberen';
 
   @override
   String get errorFieldRequired => 'Verplicht veld';
@@ -950,4 +1068,36 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get redeemErrorRoleMustBeClient =>
       'Alleen klantaccounts kunnen uitnodigingen inwisselen. Controleer je rol via POST /auth/sync.';
+
+  @override
+  String get publicProjectProgressTitle => 'Totale voortgang';
+
+  @override
+  String publicProjectProgressCounts(int done, int total) {
+    return '$done van $total fases afgerond';
+  }
+
+  @override
+  String get publicProjectCommentButton => 'Reageren';
+
+  @override
+  String get publicProjectCommentSheetTitle => 'Reageer op deze fase';
+
+  @override
+  String get publicProjectCommentNameLabel => 'Uw naam';
+
+  @override
+  String get publicProjectCommentBodyLabel => 'Bericht';
+
+  @override
+  String get publicProjectCommentSubmit => 'Verzenden';
+
+  @override
+  String get publicProjectRegisterCta => 'Maak een account voor meer functies';
+
+  @override
+  String get publicProjectInvalidLink => 'Ongeldige of verlopen link';
+
+  @override
+  String get publicProjectPendingInvoices => 'Openstaande facturen';
 }

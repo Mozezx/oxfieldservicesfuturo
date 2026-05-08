@@ -1,6 +1,74 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/cache/cached_remote.dart';
+import '../../core/storage/local_db.dart';
+
+const _cacheKeyJobsAvailable = 'worker:jobs:available';
+const _cacheKeyJobsActive = 'worker:jobs:active';
+String _cacheKeyJobDetail(String id) => 'worker:jobs:detail:$id';
+
+Future<void> _evictJobCachesAfterMutation(
+  LocalDb db,
+  String projectId, {
+  bool includeAvailable = false,
+}) async {
+  await db.evictApiCacheKey(_cacheKeyJobDetail(projectId));
+  await db.evictApiCacheKey(_cacheKeyJobsActive);
+  if (includeAvailable) {
+    await db.evictApiCacheKey(_cacheKeyJobsAvailable);
+  }
+}
+
+List<String> _workerLabelIdsFromJson(dynamic raw) {
+  if (raw == null) return const [];
+  if (raw is List) {
+    return raw
+        .map((e) => e.toString())
+        .where((s) => s.isNotEmpty)
+        .toList();
+  }
+  if (raw is String && raw.trim().isNotEmpty) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+  }
+  return const [];
+}
+
+Future<void> patchProjectWorkerVisibleLabels(
+  WidgetRef ref,
+  String projectId,
+  List<String> labelIds,
+) async {
+  final api = ref.read(apiClientProvider);
+  await api.dio.patch(
+    ApiEndpoints.projectWorkerVisibleLabels(projectId),
+    data: {'labelIds': labelIds},
+  );
+  await _evictJobCachesAfterMutation(ref.read(localDbProvider), projectId);
+  ref.invalidate(jobDetailProvider(projectId));
+  ref.invalidate(activeJobsProvider);
+}
+
+/// Invalida cache local de jobs para o próximo load ir ao servidor (pull-to-refresh).
+Future<void> evictWorkerJobsListCaches(WidgetRef ref) async {
+  final db = ref.read(localDbProvider);
+  await db.evictApiCacheKey(_cacheKeyJobsActive);
+  await db.evictApiCacheKey(_cacheKeyJobsAvailable);
+}
+
+Future<void> evictWorkerJobDetailCache(WidgetRef ref, String projectId) async {
+  await ref.read(localDbProvider).evictApiCacheKey(_cacheKeyJobDetail(projectId));
+}
 
 /// Accept job was called but the admin has not created a contract for this project yet.
 class NoContractForProjectException implements Exception {
@@ -47,6 +115,9 @@ class JobModel {
     this.contractId,
     this.contractSignedAt,
     this.escrowStatus,
+    this.assignmentRole,
+    this.teamSize = 0,
+    this.workerVisibleLabelIds = const [],
   });
 
   final String id;
@@ -61,6 +132,15 @@ class JobModel {
   final String? contractId;
   final DateTime? contractSignedAt;
   final String? escrowStatus;
+
+  /// `lead_worker` | `field_worker` | `supervisor` — papel deste worker no projeto.
+  final String? assignmentRole;
+
+  /// Workers únicos no projeto (assignments + contrato lead).
+  final int teamSize;
+
+  /// Etiquetas escolhidas pelo worker, persistidas no servidor (visíveis ao cliente).
+  final List<String> workerVisibleLabelIds;
 
   factory JobModel.fromJson(Map<String, dynamic> json) {
     final contract = json['contract'] as Map<String, dynamic>?;
@@ -84,6 +164,11 @@ class JobModel {
           ? DateTime.tryParse(contract!['signedAt'].toString())
           : null,
       escrowStatus: escrow?['status'] as String?,
+      assignmentRole: json['assignmentRole'] as String?,
+      teamSize: (json['teamSize'] as num?)?.toInt() ?? 0,
+      workerVisibleLabelIds: _workerLabelIdsFromJson(
+        json['workerVisibleLabelIds'],
+      ),
     );
   }
 
@@ -91,21 +176,28 @@ class JobModel {
       phases.fold(0.0, (sum, p) => sum + p.amount);
 
   int get completedPhases =>
-      phases.where((p) => p.status == 'validated').length;
+      phases.where((p) => p.status == 'completed').length;
 
   /// Worker já assinou o contrato?
   bool get isSigned => contractSignedAt != null;
 
+  bool get _isLeadAssignment =>
+      assignmentRole == null || assignmentRole == 'lead_worker';
+
   /// Pode aceitar (assinar) o contrato?
   /// Inclui `active_escrow`: o cliente pode pagar antes do worker assinar; o
   /// backend então fica em escrow ativo até a assinatura disparar `in_execution`.
+  /// Field/supervisor não assinam — admin já atribuiu via ProjectAssignment.
   bool get canAccept =>
       contractId != null &&
       !isSigned &&
-      ['contract_signed', 'matched', 'active_escrow'].contains(status);
+      ['contract_signed', 'matched', 'active_escrow'].contains(status) &&
+      _isLeadAssignment;
 
-  /// Projeto em execução ativa — worker pode executar fases.
-  bool get isExecuting => isSigned && status == 'in_execution';
+  /// Worker pode executar fases — basta estar atribuído ao projeto.
+  bool get isExecuting =>
+      !['draft', 'closed', 'rejected'].contains(status) &&
+      assignmentRole != null;
 
   /// Contrato assinado + escrow confirmado, aguardando ativação do projeto.
   bool get awaitingStart => isSigned && status == 'active_escrow';
@@ -117,7 +209,7 @@ class JobModel {
   JobPhaseModel? get activePhase {
     try {
       return phases.firstWhere(
-        (p) => ['in_progress', 'evidence_uploaded', 'under_review'].contains(p.status),
+        (p) => p.status == 'in_progress',
       );
     } catch (_) {
       return null;
@@ -140,14 +232,50 @@ List<dynamic> _extractList(dynamic body) {
 
 final availableJobsProvider = FutureProvider<List<JobModel>>((ref) async {
   final api = ref.watch(apiClientProvider);
-  // Busca projetos em status 'matched' sem contrato ainda (disponíveis)
-  final res = await api.dio.get(
-    ApiEndpoints.projects,
-    queryParameters: {'status': 'matched', 'noContract': true},
+  final result = await cachedRemote<List<JobModel>>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: _cacheKeyJobsAvailable,
+    freshness: const Duration(minutes: 5),
+    fetch: () async {
+      final res = await api.dio.get(
+        ApiEndpoints.projects,
+        queryParameters: {'status': 'matched', 'noContract': true},
+      );
+      return _extractList(res.data)
+          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    },
+    decode: (json) => (json as List<dynamic>)
+        .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    encode: (jobs) => jobs
+        .map(
+          (j) => {
+            'id': j.id,
+            'title': j.title,
+            'status': j.status,
+            'budget': j.budget,
+            'location': j.location,
+            'deadline': j.deadline?.toIso8601String(),
+            'description': j.description,
+            'matchScore': j.matchScore,
+            'workerVisibleLabelIds': j.workerVisibleLabelIds,
+            'phases': j.phases
+                .map(
+                  (p) => {
+                    'id': p.id,
+                    'name': p.name,
+                    'status': p.status,
+                    'order': p.order,
+                    'amount': p.amount,
+                  },
+                )
+                .toList(),
+          },
+        )
+        .toList(),
   );
-  return _extractList(res.data)
-      .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-      .toList();
+  return result.data;
 });
 
 // --- Active worker jobs ---
@@ -155,15 +283,63 @@ final availableJobsProvider = FutureProvider<List<JobModel>>((ref) async {
 
 final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
   final api = ref.watch(apiClientProvider);
-  final res = await api.dio.get(
-    ApiEndpoints.projects,
-    queryParameters: {'workerJobs': true},
+  final result = await cachedRemote<List<JobModel>>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: _cacheKeyJobsActive,
+    freshness: const Duration(minutes: 2),
+    fetch: () async {
+      final res = await api.dio.get(
+        ApiEndpoints.projects,
+        queryParameters: {'workerJobs': true},
+      );
+      return _extractList(res.data)
+          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
+          .where((j) {
+            const active = [
+              'contract_signed',
+              'active_escrow',
+              'in_execution',
+            ];
+            if (active.contains(j.status)) return true;
+            return j.status == 'matched' &&
+                j.assignmentRole != null &&
+                j.contractId == null;
+          })
+          .toList();
+    },
+    decode: (json) => (json as List<dynamic>)
+        .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    encode: (jobs) => jobs
+        .map(
+          (j) => {
+            'id': j.id,
+            'title': j.title,
+            'status': j.status,
+            'budget': j.budget,
+            'location': j.location,
+            'deadline': j.deadline?.toIso8601String(),
+            'description': j.description,
+            'matchScore': j.matchScore,
+            'assignmentRole': j.assignmentRole,
+            'teamSize': j.teamSize,
+            'workerVisibleLabelIds': j.workerVisibleLabelIds,
+            'phases': j.phases
+                .map(
+                  (p) => {
+                    'id': p.id,
+                    'name': p.name,
+                    'status': p.status,
+                    'order': p.order,
+                    'amount': p.amount,
+                  },
+                )
+                .toList(),
+          },
+        )
+        .toList(),
   );
-  return _extractList(res.data)
-      .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-      .where((j) => ['contract_signed', 'active_escrow', 'in_execution']
-          .contains(j.status))
-      .toList();
+  return result.data;
 });
 
 // --- Job detail ---
@@ -171,8 +347,41 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
 final jobDetailProvider =
     FutureProvider.family<JobModel, String>((ref, id) async {
   final api = ref.watch(apiClientProvider);
-  final res = await api.dio.get(ApiEndpoints.projectById(id));
-  return JobModel.fromJson(res.data as Map<String, dynamic>);
+  final result = await cachedRemote<JobModel>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: _cacheKeyJobDetail(id),
+    freshness: const Duration(minutes: 3),
+    fetch: () async {
+      final res = await api.dio.get(ApiEndpoints.projectById(id));
+      return JobModel.fromJson(res.data as Map<String, dynamic>);
+    },
+    decode: (json) => JobModel.fromJson(json as Map<String, dynamic>),
+    encode: (job) => {
+      'id': job.id,
+      'title': job.title,
+      'status': job.status,
+      'budget': job.budget,
+      'location': job.location,
+      'deadline': job.deadline?.toIso8601String(),
+      'description': job.description,
+      'matchScore': job.matchScore,
+      'assignmentRole': job.assignmentRole,
+      'teamSize': job.teamSize,
+      'workerVisibleLabelIds': job.workerVisibleLabelIds,
+      'phases': job.phases
+          .map(
+            (p) => {
+              'id': p.id,
+              'name': p.name,
+              'status': p.status,
+              'order': p.order,
+              'amount': p.amount,
+            },
+          )
+          .toList(),
+    },
+  );
+  return result.data;
 });
 
 // --- Accept / decline job ---
@@ -181,28 +390,30 @@ class JobActionNotifier extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  /// Aceita um job: busca o contrato pré-criado pelo admin e o assina.
-  /// Após assinar, se o cliente já pagou (escrow held), o backend
-  /// avança automaticamente para in_execution e marca a primeira fase
-  /// como in_progress.
+  /// Lead worker assina o contrato quando existir. Field/supervisor já entram
+  /// pelo assignment — sem assinatura; só atualiza caches.
   Future<void> acceptJob(String projectId) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final api = ref.read(apiClientProvider);
 
-      // Busca o contrato vinculado a este projeto (foi criado pelo admin no matching)
-      final contractRes =
-          await api.dio.get(ApiEndpoints.contractByProject(projectId));
-      final contract = contractRes.data as Map<String, dynamic>?;
-      if (contract == null || contract['id'] == null) {
+      final detailRes = await api.dio.get(ApiEndpoints.projectById(projectId));
+      final job = JobModel.fromJson(detailRes.data as Map<String, dynamic>);
+
+      final isLead =
+          job.assignmentRole == null || job.assignmentRole == 'lead_worker';
+
+      if (job.contractId != null && !job.isSigned && isLead) {
+        await api.dio.post(ApiEndpoints.contractSign(job.contractId!));
+      } else if (job.contractId == null && isLead) {
         throw const NoContractForProjectException();
       }
 
-      final contractId = contract['id'] as String;
-
-      // Assina o contrato (idempotente: se já assinou, retorna ok)
-      await api.dio.post(ApiEndpoints.contractSign(contractId));
-
+      await _evictJobCachesAfterMutation(
+        ref.read(localDbProvider),
+        projectId,
+        includeAvailable: true,
+      );
       ref.invalidate(availableJobsProvider);
       ref.invalidate(activeJobsProvider);
       ref.invalidate(jobDetailProvider(projectId));

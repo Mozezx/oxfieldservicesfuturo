@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_gradients.dart';
 
 enum OxButtonVariant { primary, secondary, danger }
 
@@ -64,13 +63,13 @@ class OxButton extends StatelessWidget {
           width: fullWidth ? double.infinity : null,
           height: 52,
           decoration: BoxDecoration(
-            gradient: AppGradients.accent,
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(12),
             boxShadow: disabled
                 ? null
-                : [
-                    const BoxShadow(
-                      color: Color(0x4003FC30),
+                : const [
+                    BoxShadow(
+                      color: Color(0x280F4C81),
                       blurRadius: 16,
                       offset: Offset(0, 4),
                     ),
@@ -114,8 +113,8 @@ class OxButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: disabled ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.secondary,
-          side: const BorderSide(color: AppColors.secondary, width: 1.5),
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: child,
@@ -126,12 +125,11 @@ class OxButton extends StatelessWidget {
   Color get _textColor {
     switch (variant) {
       case OxButtonVariant.primary:
-        // Light text on green gradient (primary is dark teal and has poor contrast)
-        return AppColors.textPrimary;
+        return Colors.white;
       case OxButtonVariant.danger:
         return AppColors.error;
       case OxButtonVariant.secondary:
-        return AppColors.secondary;
+        return AppColors.primary;
     }
   }
 }

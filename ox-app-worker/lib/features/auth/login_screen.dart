@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import '../../core/errors/error_ui.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_gradients.dart';
+
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import '../../l10n/app_localizations.dart';
@@ -37,12 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     ref.listen(authControllerProvider, (_, next) {
       if (next is AsyncError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorUi.showAppErrorSnackBar(context, next.error);
       } else if (next is AsyncData && next.value == null) {
         // Triggered after initial build — ignore
       } else if (next is AsyncData) {
@@ -51,40 +47,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     if (_showRegister) {
-      return RegisterScreen(onBack: () => setState(() => _showRegister = false));
+      return RegisterScreen(
+          onBack: () => setState(() => _showRegister = false));
     }
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.hero),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    Image.asset('assets/logo.webp', width: 100, height: 100),
-                    const SizedBox(height: 32),
-                    Text(
-                      t.appTitle,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        fontFamily: 'Inter',
+      backgroundColor: AppColors.surface,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  const SizedBox(height: 24),
+                  // Logo with primary circle background
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/logo.webp',
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t.loginSubtitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontFamily: 'Inter',
-                      ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    t.loginWelcomeBack,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      fontFamily: 'Inter',
                     ),
-                    const SizedBox(height: 40),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    t.loginSubtitle,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 36),
                     OxInput(
                       label: t.emailLabel,
                       controller: _emailCtrl,
@@ -140,7 +154,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 20),
                     Row(
                       children: [
-                        const Expanded(child: Divider(color: AppColors.divider)),
+                        const Expanded(
+                            child: Divider(color: AppColors.divider)),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
@@ -152,7 +167,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                         ),
-                        const Expanded(child: Divider(color: AppColors.divider)),
+                        const Expanded(
+                            child: Divider(color: AppColors.divider)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -182,30 +198,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 28),
-                    GestureDetector(
-                      onTap: () => setState(() => _showRegister = true),
-                      child: Text.rich(
-                        TextSpan(
-                          text: t.loginNoAccount,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontFamily: 'Inter',
-                          ),
-                          children: [
-                            TextSpan(
-                              text: t.loginRegisterLink,
-                              style: const TextStyle(
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                  const SizedBox(height: 28),
+                  GestureDetector(
+                    onTap: () => setState(() => _showRegister = true),
+                    child: Text.rich(
+                      TextSpan(
+                        text: t.loginNoAccount,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontFamily: 'Inter',
+                          fontSize: 14,
                         ),
+                        children: [
+                          TextSpan(
+                            text: t.loginRegisterLink,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
               ),
             ),
           ),
@@ -235,7 +252,8 @@ class _SocialButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
           side: const BorderSide(color: AppColors.divider, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           backgroundColor: AppColors.surface,
         ),
         child: Row(

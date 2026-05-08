@@ -64,6 +64,17 @@
   "projectsEmptySubtitle": "Cuando se cree una obra para ti o añadas una con un enlace de invitación, aparecerá en esta lista.",
   "projectsCreateButton": "Crear proyecto",
   "projectsLoadError": "Error al cargar proyectos",
+  "projectsRecentActivityTitle": "Actividad reciente",
+  "projectsRecentPhotosEmpty": "Aún no hay fotos recientes de tus proyectos.",
+  "projectsActivitySeeAll": "Ver todo",
+  "projectsActivityUploaderFallback": "Trabajador",
+  "activityRelativeNow": "ahora",
+  "activityRelativeMinutesAgo": "hace {minutes} min",
+  "@activityRelativeMinutesAgo": { "placeholders": { "minutes": { "type": "int" } } },
+  "activityRelativeHoursAgo": "hace {hours} h",
+  "@activityRelativeHoursAgo": { "placeholders": { "hours": { "type": "int" } } },
+  "activityRelativeDaysShort": "{days}d",
+  "@activityRelativeDaysShort": { "placeholders": { "days": { "type": "int" } } },
 
   "projectDetailTitle": "Detalles del Proyecto",
   "projectDetailWorker": "Trabajador",
@@ -75,6 +86,61 @@
   "projectDetailPhasesSection": "FASES",
   "projectDetailPaymentSection": "PAGO",
   "projectDetailLocation": "Lugar",
+  "projectDetailTeamSection": "EQUIPO",
+  "projectTeamSingleMember": "Equipo: {name}",
+  "@projectTeamSingleMember": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "projectTeamLeadAndOthers": "Equipo: {name} (responsable) + {others} más",
+  "@projectTeamLeadAndOthers": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "others": { "type": "int" }
+    }
+  },
+  "projectTeamWorkersOnly": "{count, plural, one{1 trabajador en este proyecto} other{{count} trabajadores en este proyecto}}",
+  "@projectTeamWorkersOnly": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "phaseDetailResponsibleTitle": "Responsable de la fase",
+  "phaseDetailPhaseAssignee": "Asignado",
+  "projectTimelineSection": "CRONOLOGÍA",
+  "projectTimelineLoadMore": "Cargar más",
+  "projectTimelineFilter": "Filtrar",
+  "projectTimelineFilterTitle": "Tipos de evento",
+  "projectTimelineFilterHint": "Deja todos sin marcar para ver todos los tipos.",
+  "projectTimelineApply": "Aplicar",
+  "projectTimelineEmpty": "Aún no hay actividad registrada.",
+  "projectTimelineEventPhase": "Fase: {name}",
+  "@projectTimelineEventPhase": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "projectTimelinePaymentAmount": "€ {amount}",
+  "@projectTimelinePaymentAmount": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "projectTimelineTypeEvidenceUploaded": "Evidencia subida",
+  "projectTimelineTypeWorkerComment": "Comentario",
+  "projectTimelineTypePhaseStarted": "Fase iniciada",
+  "projectTimelineTypePhaseValidated": "Fase validada",
+  "projectTimelineTypePhaseRejected": "Fase rechazada",
+  "projectTimelineTypePaymentReleased": "Pago liberado",
+  "projectGalleryShareTitle": "Compartir proyecto",
+  "projectGalleryShareSubtitle": "Cree un enlace público para mostrar las fotos de las fases completadas.",
+  "projectGalleryGenerate": "Generar enlace de galería",
+  "projectGalleryCopy": "Copiar enlace",
+  "projectGalleryRevoke": "Revocar enlace",
+  "projectGalleryRevokeTitle": "¿Revocar el enlace de la galería?",
+  "projectGalleryRevokeBody": "El enlace dejará de funcionar para quien lo tenga.",
+  "projectGalleryRevokeCancel": "Cancelar",
+  "projectGalleryRevokeConfirm": "Revocar",
+  "projectGalleryCopied": "Enlace copiado al portapapeles.",
+  "projectGalleryRevoked": "Enlace revocado.",
+  "projectGalleryLinkReady": "Enlace de galería creado.",
+  "projectGalleryViews": "{count} vistas",
+  "@projectGalleryViews": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "projectRateWorkerSection": "VALORACIÓN",
   "projectRateWorkerSubtitle": "¿Cómo fue el trabajo en este proyecto?",
   "projectRateWorkerFeedbackLabel": "Comentario (opcional)",
@@ -90,8 +156,8 @@
   "projectSubmitError": "Error al enviar: {error}",
   "projectSignContract": "Firmar Contrato",
   "projectSignContractDescription": "Firma el contrato para confirmar tu participación en este proyecto.",
-  "projectPaymentRequired": "Pago requerido",
-  "projectPaymentRequiredDescription": "El trabajador ha sido asignado y está esperando comenzar. Paga para desbloquear la ejecución de las fases.",
+  "projectPaymentRequired": "Pagos del proyecto",
+  "projectPaymentRequiredDescription": "Recibirás un enlace seguro por correo por cada cobro emitido por tu contratista. No necesitas guardar tarjetas en esta app.",
   "projectPayButton": "Pagar e Iniciar Proyecto",
   "projectViewFinancials": "Ver detalles financieros →",
   "projectPhaseLabel": "Fase {order} — {name}",
@@ -100,7 +166,6 @@
   "projectEscrowValue": "€ {amount} bloqueado",
   "projectCardPhase": "Fase {validated}/{total}",
 
-  "phaseValidateButton": "Validar",
   "phaseStatusValidated": "Validada",
   "phaseStatusUnderReview": "En revisión",
   "phaseStatusEvidenceUploaded": "Evidencias enviadas",
@@ -131,25 +196,6 @@
   "createProjectInvalidAmount": "Importe inválido",
   "createProjectReviewTitle": "Revisión",
 
-  "validatePhaseTitle": "Validar Fase",
-  "validatePhaseEvidence": "Evidencia del Trabajador",
-  "validatePhaseApprove": "Aprobar Fase",
-  "validatePhaseReject": "Rechazar Fase",
-  "validatePhaseWarning": "Al aprobar, el importe será liberado al trabajador.",
-  "validatePhaseEvidenceSection": "EVIDENCIAS DEL TRABAJADOR",
-  "validatePhaseNoEvidence": "Sin evidencias enviadas",
-  "validatePhaseSuccess": "¡Fase validada con éxito!",
-  "validatePhaseApproveConfirmTitle": "¿Aprobar Fase?",
-  "validatePhaseRejectConfirmTitle": "¿Rechazar Fase?",
-  "validatePhaseApproveConfirmBody": "El pago de la fase será liberado al trabajador.",
-  "validatePhaseRejectConfirmBody": "El trabajador deberá reenviar las evidencias.",
-  "validatePhaseApproveButton": "Aprobar",
-  "validatePhaseRejectButton": "Rechazar",
-  "validatePhaseApproveAction": "✓ Aprobar Fase",
-  "validatePhaseRejectAction": "✕ Rechazar Fase",
-  "validatePhaseAmountWarning": "Al aprobar, € {amount} será liberado al trabajador.",
-  "validatePhaseDetailTitle": "Validar — Fase {order}: {name}",
-
   "onboardingSkip": "Omitir",
   "onboardingStart": "Comenzar",
   "onboardingPage1Title": "Crea tu proyecto",
@@ -176,6 +222,14 @@
   "statusAwaitingMatch": "Esperando emparejamiento",
 
   "errorGeneric": "Ocurrió un error. Inténtalo de nuevo.",
+  "errorOffline": "Sin internet. Verifica tu conexión e inténtalo de nuevo.",
+  "errorTimeout": "La conexión tardó demasiado. Inténtalo de nuevo.",
+  "errorServerUnavailable": "Servicio temporalmente no disponible. Inténtalo de nuevo.",
+  "errorApiFailed": "No pudimos completar esta acción ahora. Inténtalo de nuevo.",
+  "errorUnauthorized": "Tu sesión expiró. Inicia sesión nuevamente.",
+  "errorForbidden": "No tienes permiso para realizar esta acción.",
+  "errorNotFound": "No encontramos el recurso solicitado.",
+  "errorTryAgain": "Intentar de nuevo",
   "errorFieldRequired": "Campo obligatorio",
   "errorInvalidEmail": "Correo electrónico inválido",
   "errorPasswordShort": "Mínimo 6 caracteres",
@@ -336,5 +390,31 @@
   "redeemErrorNetwork": "No se pudo contactar con el servidor. Comprueba la red y la URL de la API.",
   "@redeemErrorNetwork": {},
   "redeemErrorRoleMustBeClient": "Solo cuentas cliente pueden canjear invitaciones. Revisa tu rol con POST /auth/sync.",
-  "@redeemErrorRoleMustBeClient": {}
+  "@redeemErrorRoleMustBeClient": {},
+
+  "publicProjectProgressTitle": "Progreso general",
+  "@publicProjectProgressTitle": {},
+  "publicProjectProgressCounts": "{done} de {total} fases completadas",
+  "@publicProjectProgressCounts": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "publicProjectCommentButton": "Comentar",
+  "@publicProjectCommentButton": {},
+  "publicProjectCommentSheetTitle": "Comentar esta fase",
+  "@publicProjectCommentSheetTitle": {},
+  "publicProjectCommentNameLabel": "Tu nombre",
+  "@publicProjectCommentNameLabel": {},
+  "publicProjectCommentBodyLabel": "Mensaje",
+  "@publicProjectCommentBodyLabel": {},
+  "publicProjectCommentSubmit": "Enviar",
+  "@publicProjectCommentSubmit": {},
+  "publicProjectRegisterCta": "Crea una cuenta para más funciones",
+  "@publicProjectRegisterCta": {},
+  "publicProjectInvalidLink": "Enlace inválido o caducado",
+  "@publicProjectInvalidLink": {},
+  "publicProjectPendingInvoices": "Facturas pendientes",
+  "@publicProjectPendingInvoices": {}
 }

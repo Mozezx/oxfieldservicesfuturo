@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/cache/cached_remote.dart';
+import '../../core/storage/local_db.dart';
 
 class NotificationItem {
   NotificationItem({
@@ -46,22 +48,58 @@ class NotificationItem {
 final notificationsListProvider =
     FutureProvider<List<NotificationItem>>((ref) async {
   final dio = ref.watch(apiClientProvider).dio;
-  final res = await dio.get<Map<String, dynamic>>(
-    ApiEndpoints.notifications,
-    queryParameters: const {'limit': 50},
+  final result = await cachedRemote<List<NotificationItem>>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: 'worker:notifications:list',
+    freshness: const Duration(minutes: 1),
+    fetch: () async {
+      final res = await dio.get<Map<String, dynamic>>(
+        ApiEndpoints.notifications,
+        queryParameters: const {'limit': 50},
+      );
+      final items = res.data?['items'] as List<dynamic>? ?? [];
+      return items
+          .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    },
+    decode: (json) => (json as List<dynamic>)
+        .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    encode: (items) => items
+        .map(
+          (e) => {
+            'id': e.id,
+            'type': e.type,
+            'title': e.title,
+            'body': e.body,
+            'entityType': e.entityType,
+            'entityId': e.entityId,
+            'readAt': e.readAt,
+            'createdAt': e.createdAt,
+            'data': e.metadata,
+          },
+        )
+        .toList(),
   );
-  final items = res.data?['items'] as List<dynamic>? ?? [];
-  return items
-      .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
-      .toList();
+  return result.data;
 });
 
 final unreadNotificationsCountProvider = FutureProvider<int>((ref) async {
   final dio = ref.watch(apiClientProvider).dio;
-  final res = await dio.get<Map<String, dynamic>>(
-    ApiEndpoints.notificationsUnreadCount,
+  final result = await cachedRemote<int>(
+    localDb: ref.read(localDbProvider),
+    cacheKey: 'worker:notifications:unreadCount',
+    freshness: const Duration(minutes: 1),
+    fetch: () async {
+      final res = await dio.get<Map<String, dynamic>>(
+        ApiEndpoints.notificationsUnreadCount,
+      );
+      return (res.data?['count'] as num?)?.toInt() ?? 0;
+    },
+    decode: (json) => (json as num).toInt(),
+    encode: (count) => count,
   );
-  return (res.data?['count'] as num?)?.toInt() ?? 0;
+  return result.data;
 });
 
 Future<void> markNotificationRead(WidgetRef ref, String id) async {
