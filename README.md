@@ -14,7 +14,7 @@ ox-field-services/
   ├── docs/diagrams/     # Diagramas HTML
   ├── docs/assets/       # Imagens de documentação
   ├── dev/ngrok/         # Scripts e configs ngrok (túneis, APK de teste)
-  └── deploy/            # Ex.: nginx para VPS
+  └── deploy/            # nginx (VPS) + env.compose.example para Docker Compose
 ```
 
 ## Tecnologias

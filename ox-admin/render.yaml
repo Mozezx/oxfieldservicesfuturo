@@ -18,7 +18,19 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
         sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
       - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_OX_PLATFORM_FEE_PERCENT
+        sync: false
+      - key: NEXT_PUBLIC_OX_FEE_MODEL
+        sync: false
+      - key: NEXT_PUBLIC_STRIPE_DISPLAY_CURRENCY
         sync: false
       - key: NEXT_PUBLIC_FIREBASE_API_KEY
         sync: false

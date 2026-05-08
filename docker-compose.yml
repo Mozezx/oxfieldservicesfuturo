@@ -28,6 +28,8 @@ services:
     environment:
       NODE_ENV: production
       REDIS_URL: redis://:${REDIS_PASSWORD:-redis_pass}@redis:6379
+    volumes:
+      - ox_uploads:/app/uploads
     ports:
       - "3000:3000"
     networks:
@@ -44,9 +46,16 @@ services:
       context: ./ox-admin
       dockerfile: Dockerfile
       args:
+        # URL público da API (HTTPS + domínio). O browser do cliente não resolve o hostname Docker.
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://ox-backend:3000}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
+        NEXT_PUBLIC_OX_PLATFORM_FEE_PERCENT: ${NEXT_PUBLIC_OX_PLATFORM_FEE_PERCENT}
+        NEXT_PUBLIC_OX_FEE_MODEL: ${NEXT_PUBLIC_OX_FEE_MODEL}
+        NEXT_PUBLIC_STRIPE_DISPLAY_CURRENCY: ${NEXT_PUBLIC_STRIPE_DISPLAY_CURRENCY}
         NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY}
         NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}
         NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID}
@@ -67,6 +76,7 @@ services:
 
 volumes:
   redis_data:
+  ox_uploads:
 
 networks:
   ox-network:
