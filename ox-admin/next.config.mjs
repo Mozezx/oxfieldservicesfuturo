@@ -17,7 +17,11 @@ const supabaseHost = supabaseStorageHostname()
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'recharts'],
+  },
   images: {
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       ...(supabaseHost
         ? [{ protocol: 'https', hostname: supabaseHost, pathname: '/**' }]

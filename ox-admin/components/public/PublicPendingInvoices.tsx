@@ -30,9 +30,11 @@ export function PublicPendingInvoices({
   if (invoices.length === 0) return null
 
   return (
-    <section className="mt-10 border-t border-border pt-8">
-      <h2 className="text-lg font-semibold text-text-primary">{portalCopy.invoiceSection}</h2>
-      <ul className="mt-4 space-y-3">
+    <>
+      <hr className="mt-16 border-t border-slate-100" aria-hidden />
+      <section className="rounded-xl bg-slate-50 p-5">
+        <h2 className="text-lg font-semibold text-text-primary">{portalCopy.invoiceSection}</h2>
+        <ul className="mt-4 space-y-3">
         {invoices.map((inv) => {
           const href = `/pay/${inv.id}?token=${encodeURIComponent(inv.payToken)}`
           const due =
@@ -72,6 +74,7 @@ export function PublicPendingInvoices({
           )
         })}
       </ul>
-    </section>
+      </section>
+    </>
   )
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { ClientProjectPortal } from '@/components/public/ClientProjectPortal'
+import { PublicProjectShell } from '@/components/public/PublicProjectShell'
 import { portalCopy } from '@/components/public/labels'
-import { AppDownloadBanner } from '@/components/features/projects/AppDownloadBanner'
 import {
   fetchPublicProjectView,
   isLikelyMobileUserAgent,
@@ -43,7 +43,7 @@ export default async function PublicProjectShortUrlPage({ params }: Props) {
 
   if (!data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-content-bg px-4">
+      <div className="flex min-h-screen items-center justify-center bg-white px-4">
         <p className="max-w-md text-center text-text-secondary">{portalCopy.invalidLink}</p>
       </div>
     )
@@ -54,13 +54,13 @@ export default async function PublicProjectShortUrlPage({ params }: Props) {
   const iosUrl = process.env.NEXT_PUBLIC_IOS_APP_URL?.trim()
 
   return (
-    <div className="min-h-screen bg-content-bg">
-      {showMobileBanner ? (
-        <div className="md:hidden">
-          <AppDownloadBanner deepLink={deepLink} androidUrl={androidUrl} iosUrl={iosUrl} />
-        </div>
-      ) : null}
+    <PublicProjectShell
+      showBanner={showMobileBanner}
+      deepLink={deepLink}
+      androidUrl={androidUrl}
+      iosUrl={iosUrl}
+    >
       <ClientProjectPortal token={token} initial={data} />
-    </div>
+    </PublicProjectShell>
   )
 }

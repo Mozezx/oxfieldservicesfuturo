@@ -27,16 +27,18 @@ export type NotificationRow = {
   createdAt: string
 }
 
+export async function fetchNotificationsListPage() {
+  const { data } = await api.get<{
+    items: NotificationRow[]
+    nextCursor: string | null
+  }>('/notifications', { params: { limit: 50 } })
+  return data
+}
+
 export function useNotificationsList() {
   return useQuery({
     queryKey: ['notifications', 'list'],
-    queryFn: async () => {
-      const { data } = await api.get<{
-        items: NotificationRow[]
-        nextCursor: string | null
-      }>('/notifications', { params: { limit: 50 } })
-      return data
-    },
+    queryFn: fetchNotificationsListPage,
   })
 }
 
@@ -46,7 +48,34 @@ export function useMarkNotificationRead() {
     mutationFn: async (id: string) => {
       await api.patch(`/notifications/${id}/read`)
     },
-    onSuccess: () => {
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: ['notifications'] })
+      const prevList = qc.getQueryData<{
+        items: NotificationRow[]
+        nextCursor: string | null
+      }>(['notifications', 'list'])
+      const prevUnread = qc.getQueryData<number>(['notifications', 'unread-count'])
+      const readIso = new Date().toISOString()
+      if (prevList) {
+        qc.setQueryData(['notifications', 'list'], {
+          ...prevList,
+          items: prevList.items.map((n) =>
+            n.id === id ? { ...n, readAt: readIso } : n,
+          ),
+        })
+      }
+      if (typeof prevUnread === 'number') {
+        qc.setQueryData(['notifications', 'unread-count'], Math.max(0, prevUnread - 1))
+      }
+      return { prevList, prevUnread }
+    },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(['notifications', 'list'], ctx.prevList)
+      if (ctx?.prevUnread !== undefined) {
+        qc.setQueryData(['notifications', 'unread-count'], ctx.prevUnread)
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['notifications'] })
     },
   })
@@ -58,7 +87,30 @@ export function useMarkAllNotificationsRead() {
     mutationFn: async () => {
       await api.patch('/notifications/read-all')
     },
-    onSuccess: () => {
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ['notifications'] })
+      const prevList = qc.getQueryData<{
+        items: NotificationRow[]
+        nextCursor: string | null
+      }>(['notifications', 'list'])
+      const prevUnread = qc.getQueryData<number>(['notifications', 'unread-count'])
+      const readIso = new Date().toISOString()
+      if (prevList) {
+        qc.setQueryData(['notifications', 'list'], {
+          ...prevList,
+          items: prevList.items.map((n) => ({ ...n, readAt: n.readAt ?? readIso })),
+        })
+      }
+      qc.setQueryData(['notifications', 'unread-count'], 0)
+      return { prevList, prevUnread }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(['notifications', 'list'], ctx.prevList)
+      if (ctx?.prevUnread !== undefined) {
+        qc.setQueryData(['notifications', 'unread-count'], ctx.prevUnread)
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['notifications'] })
     },
   })

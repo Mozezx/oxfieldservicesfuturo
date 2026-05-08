@@ -16,7 +16,7 @@ type FlatItem = {
 type DayGroup = {
   /** YYYY-MM-DD */
   key: string
-  /** Display label, e.g. "May 8, 2026" */
+  /** Display label */
   label: string
   items: FlatItem[]
 }
@@ -37,10 +37,24 @@ function dayKey(iso: string): string {
 function dayLabel(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10)
+  const now = new Date()
+  const sameYear = d.getFullYear() === now.getFullYear()
   return d.toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+}
+
+function formatPhotoCaptionDate(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const now = new Date()
+  const sameYear = d.getFullYear() === now.getFullYear()
+  return d.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
   })
 }
 
@@ -88,6 +102,7 @@ export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[]
   const close = useCallback(() => setActiveIndex(null), [])
   const total = allImages.length
   const active = activeIndex !== null ? allImages[activeIndex] : null
+  const activeCaptionDate = active ? formatPhotoCaptionDate(active.uploadedAt) : ''
 
   useEffect(() => {
     if (activeIndex === null) return
@@ -111,16 +126,14 @@ export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[]
 
   let runningIndex = 0
   return (
-    <div className="space-y-12">
+    <div className="space-y-16">
       {groups.map((g) => {
         const offset = runningIndex
         runningIndex += g.items.length
         return (
           <section key={g.key}>
-            <h2 className="text-sm font-medium uppercase tracking-wide text-text-secondary">
-              {g.label}
-            </h2>
-            <div className="mt-3">
+            <h2 className="mb-3 text-sm font-normal text-slate-400">{g.label}</h2>
+            <div>
               <CollageGrid
                 items={g.items}
                 onOpen={(localIdx) => setActiveIndex(offset + localIdx)}
@@ -132,7 +145,7 @@ export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[]
 
       {active && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
           role="dialog"
           aria-label={active.phaseName}
           onClick={close}
@@ -175,12 +188,13 @@ export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[]
           <img
             src={active.url}
             alt=""
-            className="max-h-[88vh] max-w-full rounded-lg object-contain"
+            className="max-h-[88vh] max-w-full rounded-lg object-contain sm:max-w-5xl"
             onClick={(e) => e.stopPropagation()}
           />
-          <div className="absolute bottom-4 left-0 right-0 px-4 text-center text-xs text-white/80">
+          <div className="absolute bottom-4 left-0 right-0 px-4 text-center text-xs text-white/90">
             <p className="font-medium">{active.phaseName}</p>
-            <p className="mt-1">
+            {activeCaptionDate && <p className="mt-1 text-white/70">{activeCaptionDate}</p>}
+            <p className="mt-1 text-white/60">
               {(activeIndex ?? 0) + 1} / {total}
             </p>
           </div>
@@ -203,13 +217,13 @@ function CollageGrid({
       <Tile
         item={items[0]!}
         onClick={() => onOpen(0)}
-        className="aspect-[16/10] w-full"
+        className="aspect-square w-full"
       />
     )
   }
   if (items.length === 2) {
     return (
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         {items.map((it, i) => (
           <Tile key={it.id} item={it} onClick={() => onOpen(i)} className="aspect-square" />
         ))}
@@ -218,7 +232,7 @@ function CollageGrid({
   }
   if (items.length === 3) {
     return (
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         {items.map((it, i) => (
           <Tile key={it.id} item={it} onClick={() => onOpen(i)} className="aspect-square" />
         ))}
@@ -226,19 +240,17 @@ function CollageGrid({
     )
   }
 
-  // 4+ items: hero on top (full width) + 3-column grid of small tiles below
-  // Up to 5 small tiles are shown; remainder gets a "+N" overlay on the last visible tile.
   const [hero, ...rest] = items
   const gridItems = rest.slice(0, 5)
   const overflow = items.length - 1 - gridItems.length
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Tile
         item={hero!}
         onClick={() => onOpen(0)}
-        className="aspect-[16/10] w-full"
+        className="aspect-[4/3] w-full"
       />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         {gridItems.map((it, i) => {
           const isLast = i === gridItems.length - 1
           const showOverflow = isLast && overflow > 0
@@ -272,7 +284,7 @@ function Tile({
     <button
       type="button"
       onClick={onClick}
-      className={`group relative overflow-hidden rounded-lg bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent ${className ?? ''}`}
+      className={`group relative overflow-hidden rounded-xl bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent ${className ?? ''}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

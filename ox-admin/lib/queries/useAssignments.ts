@@ -58,7 +58,7 @@ export function useAssignProjectWorker(projectId: string) {
       const { data } = await api.post(`/projects/${projectId}/assignments`, input)
       return data
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['assignments', 'project', projectId] })
       qc.invalidateQueries({ queryKey: ['assignments', 'worker'] })
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
@@ -76,7 +76,30 @@ export function useUnassignProjectWorker(projectId: string) {
       )
       return data
     },
-    onSuccess: () => {
+    onMutate: async (workerId) => {
+      await qc.cancelQueries({ queryKey: ['assignments', 'project', projectId] })
+      const prevAssignments = qc.getQueryData<ProjectAssignmentRow[]>([
+        'assignments',
+        'project',
+        projectId,
+      ])
+      if (prevAssignments) {
+        qc.setQueryData(
+          ['assignments', 'project', projectId],
+          prevAssignments.filter((a) => a.workerId !== workerId),
+        )
+      }
+      return { prevAssignments }
+    },
+    onError: (_e, _w, ctx) => {
+      if (ctx?.prevAssignments) {
+        qc.setQueryData(
+          ['assignments', 'project', projectId],
+          ctx.prevAssignments,
+        )
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['assignments', 'project', projectId] })
       qc.invalidateQueries({ queryKey: ['assignments', 'worker'] })
       qc.invalidateQueries({ queryKey: ['projects', projectId] })

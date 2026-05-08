@@ -51,6 +51,8 @@ export const portalCopy = {
   progressOverall: 'Overall progress',
   phaseProgressCounts: '{done} of {total} phases completed',
   identifyTitle: 'Get updates',
+  /** Collapsed CTA — expands the identify form */
+  identifyExpandCta: 'Get updates on this project →',
   identifySubtitle: 'Optional — share your name and email if you would like the team to reach you with updates.',
   identifyName: 'Name',
   identifyEmail: 'Email',

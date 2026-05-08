@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Smartphone, X } from 'lucide-react'
 import { portalCopy } from '@/components/public/labels'
 
@@ -11,31 +11,58 @@ export interface AppDownloadBannerProps {
   deepLink: string
   androidUrl?: string
   iosUrl?: string
+  /** Height of the banner in px while visible (for layout padding below fixed banner). */
+  onInsetChange?: (topInsetPx: number) => void
 }
 
-export function AppDownloadBanner({ deepLink, androidUrl, iosUrl }: AppDownloadBannerProps) {
+export function AppDownloadBanner({
+  deepLink,
+  androidUrl,
+  iosUrl,
+  onInsetChange,
+}: AppDownloadBannerProps) {
   const [dismissed, setDismissed] = useState(true)
+  const rootRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
-      if (typeof sessionStorage === 'undefined') {
-        setDismissed(false)
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) === '1') {
+        onInsetChange?.(0)
         return
       }
-      setDismissed(sessionStorage.getItem(STORAGE_KEY) === '1')
+      setDismissed(false)
     } catch {
       setDismissed(false)
     }
-  }, [])
+  }, [onInsetChange])
 
   const dismiss = useCallback(() => {
     try {
-      sessionStorage.setItem(STORAGE_KEY, '1')
+      localStorage.setItem(STORAGE_KEY, '1')
     } catch {
       /* ignore */
     }
     setDismissed(true)
-  }, [])
+    onInsetChange?.(0)
+  }, [onInsetChange])
+
+  useLayoutEffect(() => {
+    if (dismissed) {
+      onInsetChange?.(0)
+      return
+    }
+    const el = rootRef.current
+    if (!el) return
+
+    const ro = new ResizeObserver(() => {
+      const h = Math.ceil(el.getBoundingClientRect().height)
+      onInsetChange?.(h)
+    })
+    ro.observe(el)
+    const h0 = Math.ceil(el.getBoundingClientRect().height)
+    onInsetChange?.(h0)
+    return () => ro.disconnect()
+  }, [dismissed, onInsetChange])
 
   const openStore = useCallback(() => {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
@@ -58,7 +85,10 @@ export function AppDownloadBanner({ deepLink, androidUrl, iosUrl }: AppDownloadB
   const hasStore = Boolean(androidUrl || iosUrl)
 
   return (
-    <div className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm">
+    <div
+      ref={rootRef}
+      className="fixed inset-x-0 top-0 z-40 border-b border-border bg-surface shadow-sm"
+    >
       <div className="mx-auto flex max-w-2xl items-start gap-3 px-4 py-3">
         <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0 flex-1">

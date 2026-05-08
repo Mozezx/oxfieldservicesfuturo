@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../api'
+import type { Project } from './useProjects'
 
 export type WorkerAccessTier = 'standard' | 'restricted'
 
@@ -20,13 +21,15 @@ export interface Candidate extends Worker {
   missingSkills: string[]
 }
 
+export async function fetchWorkersList(): Promise<Worker[]> {
+  const { data } = await api.get('/workers')
+  return (Array.isArray(data) ? data : data?.data ?? data?.items ?? []) as Worker[]
+}
+
 export function useWorkers() {
   return useQuery({
     queryKey: ['workers'],
-    queryFn: async () => {
-      const { data } = await api.get('/workers')
-      return (Array.isArray(data) ? data : data?.data ?? data?.items ?? []) as Worker[]
-    },
+    queryFn: fetchWorkersList,
   })
 }
 
@@ -61,12 +64,29 @@ export function useAssignWorker() {
   return useMutation({
     mutationFn: ({ projectId, workerId }: { projectId: string; workerId: string }) =>
       api.post(`/matching/${projectId}/assign`, { workerId }),
-    onSuccess: (_data, variables) => {
+    onMutate: async ({ projectId }) => {
+      await qc.cancelQueries({ queryKey: ['projects', projectId] })
+      const previous = qc.getQueryData<Project>(['projects', projectId])
+      if (previous) {
+        qc.setQueryData<Project>(['projects', projectId], {
+          ...previous,
+          status: 'contract_signed',
+        })
+      }
+      return { previous }
+    },
+    onError: (_e, { projectId }, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(['projects', projectId], ctx.previous)
+      }
+    },
+    onSettled: (_d, _e, { projectId }) => {
       qc.invalidateQueries({ queryKey: ['projects'] })
       qc.invalidateQueries({ queryKey: ['candidates'] })
       qc.invalidateQueries({
-        queryKey: ['assignments', 'project', variables.projectId],
+        queryKey: ['assignments', 'project', projectId],
       })
+      qc.invalidateQueries({ queryKey: ['projects', projectId] })
     },
   })
 }
@@ -85,9 +105,35 @@ export function useUpdateWorker(workerId: string) {
       const { data } = await api.patch(`/workers/${workerId}`, input)
       return data as Worker
     },
-    onSuccess: (data) => {
-      qc.setQueryData(['workers', workerId], data)
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: ['workers'] })
+      await qc.cancelQueries({ queryKey: ['workers', workerId] })
+      const previousRow = qc.getQueryData<Worker>(['workers', workerId])
+      const previousList = qc.getQueryData<Worker[]>(['workers'])
+      if (previousRow) {
+        qc.setQueryData<Worker>(['workers', workerId], {
+          ...previousRow,
+          ...input,
+          user: previousRow.user,
+        })
+      }
+      if (previousList?.length) {
+        qc.setQueryData<Worker[]>(
+          ['workers'],
+          previousList.map((w) =>
+            w.id === workerId ? { ...w, ...input, user: w.user } : w,
+          ),
+        )
+      }
+      return { previousRow, previousList }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.previousRow) qc.setQueryData(['workers', workerId], ctx.previousRow)
+      if (ctx?.previousList) qc.setQueryData(['workers'], ctx.previousList)
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['workers'] })
+      qc.invalidateQueries({ queryKey: ['workers', workerId] })
       qc.invalidateQueries({ queryKey: ['candidates'] })
     },
   })

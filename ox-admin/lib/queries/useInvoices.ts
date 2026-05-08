@@ -95,14 +95,16 @@ function mapInvoice(raw: Record<string, unknown>): InvoiceListRow {
   }
 }
 
+export async function fetchInvoicesList(): Promise<InvoiceListRow[]> {
+  const { data } = await api.get('/invoices')
+  const list = Array.isArray(data) ? data : []
+  return list.map((row) => mapInvoice(row as Record<string, unknown>))
+}
+
 export function useInvoices() {
   return useQuery({
     queryKey: ['invoices'],
-    queryFn: async () => {
-      const { data } = await api.get('/invoices')
-      const list = Array.isArray(data) ? data : []
-      return list.map((row) => mapInvoice(row as Record<string, unknown>))
-    },
+    queryFn: fetchInvoicesList,
   })
 }
 
@@ -128,13 +130,15 @@ export function useInvoice(id: string) {
   })
 }
 
+export async function fetchInvoiceStats(): Promise<InvoiceStats> {
+  const { data } = await api.get('/invoices/stats')
+  return data as InvoiceStats
+}
+
 export function useInvoiceStats() {
   return useQuery({
     queryKey: ['invoice-stats'],
-    queryFn: async () => {
-      const { data } = await api.get('/invoices/stats')
-      return data as InvoiceStats
-    },
+    queryFn: fetchInvoiceStats,
   })
 }
 
@@ -145,7 +149,7 @@ export function useCreateInvoice() {
       const { data } = await api.post<Record<string, unknown>>('/invoices', payload)
       return { id: String(data.id) }
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['invoice-stats'] })
     },
@@ -165,7 +169,49 @@ export function useUpdateInvoiceDraft() {
       const { data } = await api.patch(`/invoices/${id}`, payload)
       return data
     },
-    onSuccess: (_d, { id }) => {
+    onMutate: async ({ id, payload }) => {
+      await qc.cancelQueries({ queryKey: ['invoices'] })
+      const prevList = qc.getQueryData<InvoiceListRow[]>(['invoices'])
+      const prevDetail = qc.getQueryData<InvoiceDetail>(['invoices', id])
+      const mergeList = (row: InvoiceListRow): InvoiceListRow => ({
+        ...row,
+        ...(payload.projectId !== undefined ? { projectId: payload.projectId } : {}),
+        ...(payload.phaseId !== undefined ? { phaseId: payload.phaseId } : {}),
+        ...(payload.clientName !== undefined ? { clientName: payload.clientName } : {}),
+        ...(payload.clientEmail !== undefined ? { clientEmail: payload.clientEmail } : {}),
+        ...(payload.clientPhone !== undefined ? { clientPhone: payload.clientPhone } : {}),
+        ...(payload.dueDate !== undefined ? { dueDate: payload.dueDate } : {}),
+        ...(payload.notes !== undefined ? { notes: payload.notes } : {}),
+        ...(payload.feePercent !== undefined ? { feePercent: payload.feePercent } : {}),
+        ...(payload.feeModel !== undefined ? { feeModel: payload.feeModel } : {}),
+      })
+      if (prevList) {
+        qc.setQueryData<InvoiceListRow[]>(
+          ['invoices'],
+          prevList.map((r) => (r.id === id ? mergeList(r) : r)),
+        )
+      }
+      if (prevDetail) {
+        qc.setQueryData<InvoiceDetail>(['invoices', id], {
+          ...prevDetail,
+          ...(payload.projectId !== undefined ? { projectId: payload.projectId } : {}),
+          ...(payload.phaseId !== undefined ? { phaseId: payload.phaseId } : {}),
+          ...(payload.clientName !== undefined ? { clientName: payload.clientName } : {}),
+          ...(payload.clientEmail !== undefined ? { clientEmail: payload.clientEmail } : {}),
+          ...(payload.clientPhone !== undefined ? { clientPhone: payload.clientPhone } : {}),
+          ...(payload.dueDate !== undefined ? { dueDate: payload.dueDate } : {}),
+          ...(payload.notes !== undefined ? { notes: payload.notes } : {}),
+          ...(payload.feePercent !== undefined ? { feePercent: payload.feePercent } : {}),
+          ...(payload.feeModel !== undefined ? { feeModel: payload.feeModel } : {}),
+        })
+      }
+      return { prevList, prevDetail }
+    },
+    onError: (_e, { id }, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(['invoices'], ctx.prevList)
+      if (ctx?.prevDetail) qc.setQueryData(['invoices', id], ctx.prevDetail)
+    },
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['invoices', id] })
       qc.invalidateQueries({ queryKey: ['invoice-stats'] })
@@ -188,7 +234,27 @@ export function useSendInvoice() {
       })
       return data as { url: string; publicToken: string }
     },
-    onSuccess: (_d, { id }) => {
+    onMutate: async ({ id }) => {
+      await qc.cancelQueries({ queryKey: ['invoices'] })
+      const prevList = qc.getQueryData<InvoiceListRow[]>(['invoices'])
+      const prevDetail = qc.getQueryData<InvoiceDetail>(['invoices', id])
+      const patch = { status: 'sent' as InvoiceStatus }
+      if (prevList) {
+        qc.setQueryData<InvoiceListRow[]>(
+          ['invoices'],
+          prevList.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+        )
+      }
+      if (prevDetail) {
+        qc.setQueryData<InvoiceDetail>(['invoices', id], { ...prevDetail, ...patch })
+      }
+      return { prevList, prevDetail }
+    },
+    onError: (_e, { id }, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(['invoices'], ctx.prevList)
+      if (ctx?.prevDetail) qc.setQueryData(['invoices', id], ctx.prevDetail)
+    },
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['invoices', id] })
       qc.invalidateQueries({ queryKey: ['invoice-stats'] })
@@ -202,8 +268,29 @@ export function useCancelInvoice() {
     mutationFn: async (id: string) => {
       await api.post(`/invoices/${id}/cancel`)
     },
-    onSuccess: () => {
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: ['invoices'] })
+      const prevList = qc.getQueryData<InvoiceListRow[]>(['invoices'])
+      const prevDetail = qc.getQueryData<InvoiceDetail>(['invoices', id])
+      const patch = { status: 'cancelled' as InvoiceStatus }
+      if (prevList) {
+        qc.setQueryData<InvoiceListRow[]>(
+          ['invoices'],
+          prevList.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+        )
+      }
+      if (prevDetail) {
+        qc.setQueryData<InvoiceDetail>(['invoices', id], { ...prevDetail, ...patch })
+      }
+      return { prevList, prevDetail }
+    },
+    onError: (e, id, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(['invoices'], ctx.prevList)
+      if (ctx?.prevDetail) qc.setQueryData(['invoices', id], ctx.prevDetail)
+    },
+    onSettled: (_d, _e, id) => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
+      qc.invalidateQueries({ queryKey: ['invoices', id] })
       qc.invalidateQueries({ queryKey: ['invoice-stats'] })
     },
   })
@@ -215,7 +302,21 @@ export function useDeleteDraftInvoice() {
     mutationFn: async (id: string) => {
       await api.delete(`/invoices/${id}`)
     },
-    onSuccess: () => {
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: ['invoices'] })
+      const prevList = qc.getQueryData<InvoiceListRow[]>(['invoices'])
+      if (prevList) {
+        qc.setQueryData<InvoiceListRow[]>(
+          ['invoices'],
+          prevList.filter((r) => r.id !== id),
+        )
+      }
+      return { prevList }
+    },
+    onError: (_e, id, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(['invoices'], ctx.prevList)
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['invoice-stats'] })
     },

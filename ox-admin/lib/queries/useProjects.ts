@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../api'
+import { getNextProjectStatus } from '../project-status-machine'
+import { useAdminProjectPostgresRealtime } from '../realtime/useAdminProjectPostgresRealtime'
 
 export interface CreateProjectPayload {
   title: string
@@ -111,19 +113,26 @@ export interface ProjectReport {
   errorMessage?: string | null
 }
 
+export async function fetchProjectsList(
+  status?: string,
+  opts?: { cursor?: string },
+): Promise<Project[]> {
+  const params: Record<string, string | number> = { take: 100 }
+  if (status) params.status = status
+  if (opts?.cursor) params.cursor = opts.cursor
+  const { data } = await api.get('/projects', { params })
+  return (Array.isArray(data) ? data : data?.data ?? data?.items ?? []) as Project[]
+}
+
 export function useProjects(status?: string) {
   return useQuery({
     queryKey: ['projects', status],
-    queryFn: async () => {
-      const params: Record<string, string | number> = { take: 100 }
-      if (status) params.status = status
-      const { data } = await api.get('/projects', { params })
-      return (Array.isArray(data) ? data : data?.data ?? data?.items ?? []) as Project[]
-    },
+    queryFn: () => fetchProjectsList(status),
   })
 }
 
 export function useProject(id: string) {
+  useAdminProjectPostgresRealtime(id || undefined)
   return useQuery({
     queryKey: ['projects', id],
     queryFn: async () => {
@@ -141,7 +150,7 @@ export function useCreateProject() {
       const { data } = await api.post<Project>('/projects', payload)
       return data
     },
-    onSuccess: (data) => {
+    onSettled: (data) => {
       qc.invalidateQueries({ queryKey: ['projects'] })
       if (data?.id) {
         qc.invalidateQueries({ queryKey: ['projects', data.id] })
@@ -155,7 +164,35 @@ export function useUpdateProjectStatus() {
   return useMutation({
     mutationFn: ({ id, event }: { id: string; event: string }) =>
       api.patch(`/projects/${id}/status`, { event }),
-    onSuccess: (_data, { id }) => {
+    onMutate: async ({ id, event }) => {
+      await qc.cancelQueries({ queryKey: ['projects'] })
+      const previousDetail = qc.getQueryData<Project>(['projects', id])
+      const next =
+        previousDetail && getNextProjectStatus(previousDetail.status, event)
+      if (next && previousDetail) {
+        qc.setQueryData<Project>(['projects', id], {
+          ...previousDetail,
+          status: next,
+        })
+        qc.setQueriesData<Project[]>(
+          {
+            predicate: (q) =>
+              q.queryKey[0] === 'projects' &&
+              q.queryKey.length === 2 &&
+              Array.isArray(q.state.data),
+          },
+          (old) =>
+            old?.map((p) => (p.id === id ? { ...p, status: next } : p)) ?? old,
+        )
+      }
+      return { previousDetail }
+    },
+    onError: (_e, { id }, ctx) => {
+      if (ctx?.previousDetail) {
+        qc.setQueryData(['projects', id], ctx.previousDetail)
+      }
+    },
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['projects'] })
       qc.invalidateQueries({ queryKey: ['projects', id] })
     },
@@ -167,7 +204,33 @@ export function useAdvanceProjectStatusManual() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'closing' | 'closed' }) =>
       api.patch(`/projects/${id}/advance-status`, { status }),
-    onSuccess: (_data, { id }) => {
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: ['projects'] })
+      const previousDetail = qc.getQueryData<Project>(['projects', id])
+      if (previousDetail) {
+        qc.setQueryData<Project>(['projects', id], {
+          ...previousDetail,
+          status,
+        })
+        qc.setQueriesData<Project[]>(
+          {
+            predicate: (q) =>
+              q.queryKey[0] === 'projects' &&
+              q.queryKey.length === 2 &&
+              Array.isArray(q.state.data),
+          },
+          (old) =>
+            old?.map((p) => (p.id === id ? { ...p, status } : p)) ?? old,
+        )
+      }
+      return { previousDetail }
+    },
+    onError: (_e, { id }, ctx) => {
+      if (ctx?.previousDetail) {
+        qc.setQueryData(['projects', id], ctx.previousDetail)
+      }
+    },
+    onSettled: (_d, _e, { id }) => {
       qc.invalidateQueries({ queryKey: ['projects'] })
       qc.invalidateQueries({ queryKey: ['projects', id] })
     },
@@ -203,7 +266,7 @@ export function useGenerateProjectReport(projectId: string) {
       const { data } = await api.post(`/projects/${projectId}/reports`, { type })
       return data as ProjectReport
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects', projectId, 'reports'] })
     },
   })
@@ -230,7 +293,27 @@ export function usePatchProjectPhase(projectId: string) {
       )
       return data
     },
-    onSuccess: () => {
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: ['projects', projectId] })
+      const previous = qc.getQueryData<Project>(['projects', projectId])
+      if (previous?.phases?.length) {
+        qc.setQueryData<Project>(['projects', projectId], {
+          ...previous,
+          phases: previous.phases.map((ph) =>
+            ph.id === input.phaseId
+              ? { ...ph, assignedWorkerId: input.assignedWorkerId }
+              : ph,
+          ),
+        })
+      }
+      return { previous }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(['projects', projectId], ctx.previous)
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
     },
   })
@@ -243,7 +326,7 @@ export function useAddProjectPhase(projectId: string) {
       const { data } = await api.post<Phase>(`/projects/${projectId}/phases`, payload)
       return data
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
     },
   })
@@ -271,7 +354,7 @@ export function useRegenerateProjectPublicToken(projectId: string) {
       )
       return data
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects', projectId, 'public-token'] })
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
     },

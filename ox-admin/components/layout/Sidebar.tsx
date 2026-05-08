@@ -7,9 +7,11 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils/cn'
 import { signOut } from '@/lib/auth'
 import { useAuthMe } from '@/lib/queries/useAuthMe'
+import { usePrefetchDashboardNav } from '@/lib/navigation/prefetch-dashboard-route'
 import { DASHBOARD_NAV_SECTIONS } from './dashboard-nav'
 
 export function Sidebar() {
+  const prefetchNav = usePrefetchDashboardNav()
   const t = useTranslations('nav')
   const tRoles = useTranslations('roles')
   const pathname = usePathname()
@@ -47,6 +49,7 @@ export function Sidebar() {
                   <li key={href}>
                     <Link
                       href={href}
+                      onMouseEnter={() => prefetchNav(href)}
                       className={cn(
                         'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                         active
