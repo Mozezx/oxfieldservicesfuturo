@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { useWorkerLocations } from '@/lib/queries/useWorkerLocations'
 import { loadGoogleMapsApi } from '@/lib/utils/googleMaps'
+import { buildWorkerMapMarkerIcon } from '@/lib/utils/workerMapMarkerIcon'
 
 export default function MapPageClient() {
   const t = useTranslations('map')
@@ -53,17 +54,34 @@ export default function MapPageClient() {
     const map = mapRef.current
     if (!map || !window.google?.maps) return
 
+    let cancelled = false
+
     markersRef.current.forEach((m) => m.setMap(null))
     markersRef.current = []
 
-    const bounds = new window.google.maps.LatLngBounds()
-    workers
-      .filter((w) => !!w.location)
-      .forEach((w) => {
+    const placed: google.maps.Marker[] = []
+
+    const run = async () => {
+      const withLoc = workers.filter((w) => !!w.location)
+      const bounds = new window.google.maps.LatLngBounds()
+
+      for (const w of withLoc) {
+        const iconUrl = await buildWorkerMapMarkerIcon(
+          w.user.avatarUrl,
+          w.user.name,
+          44,
+        )
+        if (cancelled) return
+
         const marker = new window.google!.maps.Marker({
           map,
           position: { lat: w.location!.latitude, lng: w.location!.longitude },
           title: w.user.name,
+          icon: {
+            url: iconUrl,
+            scaledSize: new window.google.maps.Size(44, 44),
+            anchor: new window.google.maps.Point(22, 22),
+          },
         })
         const info = new window.google!.maps.InfoWindow({
           content: `
@@ -76,12 +94,23 @@ export default function MapPageClient() {
           `,
         })
         marker.addListener('click', () => info.open(map, marker))
-        markersRef.current.push(marker)
+        placed.push(marker)
         bounds.extend(marker.getPosition()!)
-      })
+      }
 
-    if (!bounds.isEmpty()) {
-      map.fitBounds(bounds, 64)
+      if (cancelled) return
+
+      markersRef.current = placed
+
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, 64)
+      }
+    }
+
+    void run()
+
+    return () => {
+      cancelled = true
     }
   }, [t, workers])
 

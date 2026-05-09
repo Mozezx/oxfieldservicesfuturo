@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +15,7 @@ import '../execution/execution_provider.dart';
 import '../jobs/jobs_provider.dart';
 import '../notifications/notifications_provider.dart';
 import '../profile/profile_provider.dart';
+import 'crew_context_provider.dart';
 import '../projects/project_labels_store.dart';
 import 'recent_work_images_provider.dart';
 
@@ -35,6 +36,7 @@ class HomeTab extends ConsumerWidget {
           await evictWorkerJobsListCaches(ref);
           ref.invalidate(activeJobsProvider);
           ref.invalidate(recentWorkImagesProvider);
+          ref.invalidate(crewContextProvider);
           ref.invalidate(notificationsListProvider);
           ref.invalidate(unreadNotificationsCountProvider);
         },
@@ -47,6 +49,8 @@ class HomeTab extends ConsumerWidget {
 
             // Quick Actions
             const SliverToBoxAdapter(child: _QuickActionsRow()),
+
+            const SliverToBoxAdapter(child: _MyTeamSection()),
 
             // Recent photo updates (all workers on shared projects)
             const SliverToBoxAdapter(
@@ -156,33 +160,57 @@ class _AvatarCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: 20,
-      backgroundColor: Colors.white,
-      backgroundImage: (url != null && url!.isNotEmpty)
-          ? CachedNetworkImageProvider(url!)
-          : null,
-      child: (url == null || url!.isEmpty)
-          ? Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+    final u = url?.trim();
+    if (u == null || u.isEmpty) {
+      return CircleAvatar(
+        radius: 20,
+        backgroundColor: Colors.white,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            name.isNotEmpty ? name[0].toUpperCase() : 'W',
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              fontFamily: 'Inter',
+            ),
+          ),
+        ),
+      );
+    }
+    return ClipOval(
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: OxCachedNetworkImage(
+          imageUrl: u,
+          width: 40,
+          height: 40,
+          fit: BoxFit.cover,
+          placeholderBorderRadius: 20,
+          errorWidget: (_, __, ___) => CircleAvatar(
+            radius: 20,
+            backgroundColor: Colors.white,
+            child: Text(
+              name.isNotEmpty ? name[0].toUpperCase() : 'W',
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                fontFamily: 'Inter',
               ),
-              alignment: Alignment.center,
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : 'W',
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  fontFamily: 'Inter',
-                ),
-              ),
-            )
-          : null,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -266,6 +294,387 @@ class _QuickActionCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MyTeamSection extends ConsumerWidget {
+  const _MyTeamSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context)!;
+    final async = ref.watch(crewContextProvider);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeader(title: t.homeTeamSectionTitle),
+          const SizedBox(height: 12),
+          async.when(
+            loading: () => Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.divider),
+              ),
+              child: Shimmer.fromColors(
+                baseColor: AppColors.surface2,
+                highlightColor: AppColors.surface3,
+                child: Container(
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface2,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+            error: (_, __) => _teamEmptyCard(t.homeTeamEmpty),
+            data: (payload) {
+              final hasProjects = payload.projectTeams.isNotEmpty;
+              final hasCrews = payload.crews.isNotEmpty;
+              if (!hasProjects && !hasCrews) {
+                return _teamEmptyCard(t.homeTeamEmpty);
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (hasProjects) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        t.homeProjectPeersTitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ),
+                    ...payload.projectTeams.map(
+                      (pt) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ProjectTeamCard(team: pt),
+                      ),
+                    ),
+                  ],
+                  if (hasCrews) ...[
+                    if (hasProjects) const SizedBox(height: 6),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 8, top: hasProjects ? 4 : 0),
+                      child: Text(
+                        t.homeCrewGroupsTitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ),
+                    ...payload.crews.map(
+                      (c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _CrewCard(crew: c),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _teamEmptyCard(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(LucideIcons.users, size: 18, color: AppColors.textSecondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                fontFamily: 'Inter',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProjectTeamCard extends StatelessWidget {
+  const _ProjectTeamCard({required this.team});
+  final ProjectTeamContext team;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final p = team.project;
+    return InkWell(
+      onTap: () => context.push('/jobs/${p.id}'),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  LucideIcons.folderKanban,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        p.location,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              t.homeTeamMembersLabel,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+                fontFamily: 'Inter',
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: team.members.map((m) {
+                final label = m.isMe ? '${m.name} (${t.homeTeamYou})' : m.name;
+                return Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface2,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.divider),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: m.isMe ? AppColors.primary : AppColors.textPrimary,
+                      fontWeight: m.isMe ? FontWeight.w600 : FontWeight.w500,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CrewCard extends StatelessWidget {
+  const _CrewCard({required this.crew});
+  final CrewContextCrew crew;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            crew.name,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+              fontFamily: 'Inter',
+            ),
+          ),
+          if (crew.description != null && crew.description!.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              crew.description!,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+                fontFamily: 'Inter',
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(
+            t.homeTeamMembersLabel,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              fontFamily: 'Inter',
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: crew.members.map((m) {
+              final label = m.isMe ? '${m.name} (${t.homeTeamYou})' : m.name;
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface2,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.divider),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: m.isMe ? AppColors.primary : AppColors.textPrimary,
+                    fontWeight: m.isMe ? FontWeight.w600 : FontWeight.w500,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            t.homeTeamProjectsLabel,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              fontFamily: 'Inter',
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (crew.projects.isEmpty)
+            Text(
+              t.homeTeamNoSharedProjects,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textTertiary,
+                fontFamily: 'Inter',
+              ),
+            )
+          else
+            Column(
+              children: crew.projects.map((p) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: InkWell(
+                    onTap: () => context.push('/jobs/${p.id}'),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            LucideIcons.folderKanban,
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.title,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  p.location,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
       ),
     );
   }
@@ -398,12 +807,12 @@ class _RecentImageTile extends StatelessWidget {
                   child: SizedBox(
                     width: 104,
                     height: 104,
-                    child: CachedNetworkImage(
+                    child: OxCachedNetworkImage(
                       imageUrl: imageUrl,
+                      width: 104,
+                      height: 104,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: AppColors.surface2,
-                      ),
+                      placeholderBorderRadius: 14,
                       errorWidget: (_, __, ___) => Container(
                         color: AppColors.surface2,
                         alignment: Alignment.center,
@@ -725,9 +1134,12 @@ class _ProjectCard extends ConsumerWidget {
                     height: 180,
                     width: double.infinity,
                     child: coverUrl != null && coverUrl.isNotEmpty
-                        ? CachedNetworkImage(
+                        ? OxCachedNetworkImage(
                             imageUrl: coverUrl,
+                            width: double.infinity,
+                            height: 180,
                             fit: BoxFit.cover,
+                            placeholderBorderRadius: 13,
                             errorWidget: (_, __, ___) =>
                                 _CardFallback(color: _statusColor),
                           )

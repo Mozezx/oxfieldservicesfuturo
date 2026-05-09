@@ -26,6 +26,7 @@ class ApiEndpoints {
 
   // Worker profile
   static const workerMe = '/workers/me';
+  static const workerMyCrewContext = '/workers/me/crew-context';
   static const workerRatings = '/workers/me/ratings';
   static const workerMyLocation = '/workers/me/location';
   static const projectsRecentWorkImages = '/projects/recent-work-images';

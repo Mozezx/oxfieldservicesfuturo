@@ -1433,6 +1433,32 @@ class AppLocalizationsNl extends AppLocalizations {
   String get homeSeeAll => 'Alles bekijken';
 
   @override
+  String get homeTeamSectionTitle => 'Mijn ploeg';
+
+  @override
+  String get homeTeamMembersLabel => 'Leden';
+
+  @override
+  String get homeTeamProjectsLabel => 'Projecten';
+
+  @override
+  String get homeTeamEmpty =>
+      'Je zit nog niet in een ploeg of deelt nog geen project met collega\'s.';
+
+  @override
+  String get homeTeamYou => 'Jij';
+
+  @override
+  String get homeTeamNoSharedProjects =>
+      'Nog geen projecten gekoppeld aan dit team.';
+
+  @override
+  String get homeProjectPeersTitle => 'Collega\'s op je projecten';
+
+  @override
+  String get homeCrewGroupsTitle => 'Teams (crew)';
+
+  @override
   String get projectsTitle => 'Projecten';
 
   @override

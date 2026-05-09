@@ -2558,6 +2558,54 @@ abstract class AppLocalizations {
   /// **'Ver tudo'**
   String get homeSeeAll;
 
+  /// No description provided for @homeTeamSectionTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minha equipe'**
+  String get homeTeamSectionTitle;
+
+  /// No description provided for @homeTeamMembersLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Membros'**
+  String get homeTeamMembersLabel;
+
+  /// No description provided for @homeTeamProjectsLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projetos'**
+  String get homeTeamProjectsLabel;
+
+  /// No description provided for @homeTeamEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem equipe ou ainda sem projeto em comum com os colegas.'**
+  String get homeTeamEmpty;
+
+  /// No description provided for @homeTeamYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você'**
+  String get homeTeamYou;
+
+  /// No description provided for @homeTeamNoSharedProjects.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não há projetos com atribuição desta equipa.'**
+  String get homeTeamNoSharedProjects;
+
+  /// No description provided for @homeProjectPeersTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colegas nos teus projetos'**
+  String get homeProjectPeersTitle;
+
+  /// No description provided for @homeCrewGroupsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grupos (crew)'**
+  String get homeCrewGroupsTitle;
+
   /// No description provided for @projectsTitle.
   ///
   /// In pt, this message translates to:

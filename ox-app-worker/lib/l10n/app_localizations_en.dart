@@ -1426,6 +1426,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSeeAll => 'See all';
 
   @override
+  String get homeTeamSectionTitle => 'My crew';
+
+  @override
+  String get homeTeamMembersLabel => 'Members';
+
+  @override
+  String get homeTeamProjectsLabel => 'Projects';
+
+  @override
+  String get homeTeamEmpty =>
+      'You are not in a crew yet. Your admin can add workers to a crew.';
+
+  @override
+  String get homeTeamYou => 'You';
+
+  @override
+  String get homeTeamNoSharedProjects => 'No projects linked to this crew yet.';
+
+  @override
+  String get homeProjectPeersTitle => 'People on your projects';
+
+  @override
+  String get homeCrewGroupsTitle => 'Crews';
+
+  @override
   String get projectsTitle => 'Projects';
 
   @override

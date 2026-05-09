@@ -1435,6 +1435,32 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeSeeAll => 'Ver tudo';
 
   @override
+  String get homeTeamSectionTitle => 'Minha equipe';
+
+  @override
+  String get homeTeamMembersLabel => 'Membros';
+
+  @override
+  String get homeTeamProjectsLabel => 'Projetos';
+
+  @override
+  String get homeTeamEmpty =>
+      'Sem equipe ou ainda sem projeto em comum com os colegas.';
+
+  @override
+  String get homeTeamYou => 'Você';
+
+  @override
+  String get homeTeamNoSharedProjects =>
+      'Ainda não há projetos com atribuição desta equipa.';
+
+  @override
+  String get homeProjectPeersTitle => 'Colegas nos teus projetos';
+
+  @override
+  String get homeCrewGroupsTitle => 'Grupos (crew)';
+
+  @override
   String get projectsTitle => 'Projetos';
 
   @override
