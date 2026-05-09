@@ -231,7 +231,7 @@ export function ProjectReports({ projectId }: { projectId: string }) {
                 <div>
                   <Badge status={reportTypeBadge(report.type)} />
                 </div>
-                <p className="text-sm text-text-secondary">{formatDate(report.createdAt)}</p>
+                <p className="text-sm text-text-secondary">{formatDate(report.generatedAt)}</p>
                 <p className="text-sm text-text-primary">
                   {report.generatedBy?.name || report.generatedBy?.email || t('generatedByFallback')}
                 </p>

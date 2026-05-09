@@ -87,7 +87,10 @@ export function ProjectStatusSelect({ projectId, currentStatus, allowManualAdvan
         title={t('confirmTitle')}
       >
         <p className="text-text-secondary mb-6">
-          {t('confirmPrompt', { action: selected ? labelFor(selected) : '' })}
+          {t.rich('confirmPrompt', {
+            action: selected ? labelFor(selected) : '',
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </p>
         <div className="flex gap-3 justify-end">
           <Button variant="ghost" onClick={() => setSelected(null)}>

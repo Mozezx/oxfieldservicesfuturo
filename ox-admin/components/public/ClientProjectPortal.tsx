@@ -7,20 +7,10 @@ import { PublicTimelineGallery } from './PublicTimelineGallery'
 import { PublicCommentForm } from './PublicCommentForm'
 import { PublicPendingInvoices } from './PublicPendingInvoices'
 import { PublicIdentifyForm } from './PublicIdentifyForm'
+import { portalProjectCreatedLabel } from './portalDates'
 
 const OX_FOOTER_URL =
   'https://oxfieldservices.com?utm_source=public_timeline&utm_medium=footer'
-
-function formatCreatedDate(iso?: string | null): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
 
 export function ClientProjectPortal({
   token,
@@ -35,7 +25,7 @@ export function ClientProjectPortal({
 
   const orgName = initial.organizationName?.trim() || portalCopy.sharedSubtitleFallback
   const orgLogo = initial.organizationLogo?.trim()
-  const createdLabel = formatCreatedDate(initial.createdAt)
+  const createdLabel = portalProjectCreatedLabel(initial.createdAt ?? null)
   const location = initial.location?.trim()
 
   const firstPhase = initial.phases.find((p) => p.evidences.length > 0) ?? initial.phases[0]
@@ -110,7 +100,10 @@ export function ClientProjectPortal({
 
         {/* ───── Photo timeline ───── */}
         <main className="mt-10">
-          <PublicTimelineGallery phases={initial.phases} />
+          <PublicTimelineGallery
+            phases={initial.phases}
+            directEvidences={initial.directEvidences ?? []}
+          />
         </main>
 
         <PublicPendingInvoices invoices={initial.pendingInvoices} />

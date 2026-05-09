@@ -103,7 +103,8 @@ export interface ProjectReport {
   type: ProjectReportType
   status: ProjectReportStatus
   fileUrl?: string | null
-  createdAt: string
+  /** API field (`generatedAt` from Nest). */
+  generatedAt: string
   generatedBy?: {
     id?: string
     name?: string | null
@@ -264,7 +265,10 @@ export function useGenerateProjectReport(projectId: string) {
   return useMutation({
     mutationFn: async (type: ProjectReportType) => {
       const { data } = await api.post(`/projects/${projectId}/reports`, { type })
-      return data as ProjectReport
+      const body = data as { reportId?: string; id?: string }
+      const id = body.reportId ?? body.id
+      if (!id) throw new Error('Missing report id')
+      return { id } as Pick<ProjectReport, 'id'>
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects', projectId, 'reports'] })

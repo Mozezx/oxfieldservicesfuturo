@@ -1,9 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import type { PublicProjectPhase } from './types'
 import { portalCopy } from './labels'
+import {
+  portalDayHeading,
+  portalDayKey,
+  portalPhotoCaptionDate,
+} from './portalDates'
 
 type FlatItem = {
   id: string
@@ -11,6 +16,7 @@ type FlatItem = {
   type: string
   uploadedAt: string
   phaseName: string
+  kind: 'image' | 'video'
 }
 
 type DayGroup = {
@@ -22,87 +28,106 @@ type DayGroup = {
 }
 
 function isImage(t: string, url: string) {
-  return t.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp)(\?|$)/i.test(url)
+  const mime = (t || '').toLowerCase()
+  if (mime.startsWith('video/')) return false
+  if (mime.startsWith('image/')) return true
+  if (/\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)(\?|#|$)/i.test(url)) return true
+  try {
+    const path = decodeURIComponent(new URL(url).pathname)
+    if (/\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)$/i.test(path)) return true
+  } catch {
+    /* ignore */
+  }
+  return false
 }
 
-function dayKey(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+function isVideo(t: string, url: string) {
+  const mime = (t || '').toLowerCase()
+  if (mime.startsWith('video/')) return true
+  if (/\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(url)) return true
+  try {
+    const path = decodeURIComponent(new URL(url).pathname)
+    if (/\.(mp4|webm|m4v|mov)$/i.test(path)) return true
+  } catch {
+    /* ignore */
+  }
+  return false
 }
 
-function dayLabel(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10)
-  const now = new Date()
-  const sameYear = d.getFullYear() === now.getFullYear()
-  return d.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'long',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  })
+function mediaKind(type: string, url: string): 'image' | 'video' | null {
+  if (isVideo(type, url)) return 'video'
+  if (isImage(type, url)) return 'image'
+  return null
 }
 
-function formatPhotoCaptionDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const now = new Date()
-  const sameYear = d.getFullYear() === now.getFullYear()
-  return d.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  })
+/** Nudge first frame for grid thumbnails (ignored by many CDNs; harmless if ignored). */
+function videoThumbSrc(url: string) {
+  const base = url.replace(/#.*$/, '')
+  return `${base}#t=0.05`
 }
 
 /**
- * Photo timeline grouped by day, CompanyCam-inspired:
+ * Photo + video timeline grouped by day:
  *  - Date header per group
- *  - Asymmetric 3-column collage (1 hero + smaller tiles)
- *  - Unified lightbox with prev/next across the entire timeline
+ *  - Collage tiles (images + video thumbs with play icon)
+ *  - Lightbox: <img> or <video controls>
  */
-export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[] }) {
-  const allImages = useMemo<FlatItem[]>(() => {
+export function PublicTimelineGallery({
+  phases,
+  directEvidences = [],
+}: {
+  phases: PublicProjectPhase[]
+  directEvidences?: Array<{ id: string; url: string; type: string; uploadedAt: string }>
+}) {
+  const allItems = useMemo<FlatItem[]>(() => {
     const flat: FlatItem[] = []
+    const push = (
+      ev: { id: string; url: string; type: string; uploadedAt: string },
+      phaseName: string,
+    ) => {
+      const kind = mediaKind(ev.type, ev.url)
+      if (!kind) return
+      flat.push({
+        id: ev.id,
+        url: ev.url,
+        type: ev.type,
+        uploadedAt: ev.uploadedAt,
+        phaseName,
+        kind,
+      })
+    }
+    for (const ev of directEvidences) {
+      push(ev, portalCopy.directEvidencePhaseLabel)
+    }
     for (const ph of phases) {
       for (const ev of ph.evidences) {
-        if (!isImage(ev.type, ev.url)) continue
-        flat.push({
-          id: ev.id,
-          url: ev.url,
-          type: ev.type,
-          uploadedAt: ev.uploadedAt,
-          phaseName: ph.name,
-        })
+        push(ev, ph.name)
       }
     }
     flat.sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : a.uploadedAt > b.uploadedAt ? -1 : 0))
     return flat
-  }, [phases])
+  }, [phases, directEvidences])
 
   const groups = useMemo<DayGroup[]>(() => {
     const map = new Map<string, FlatItem[]>()
-    for (const item of allImages) {
-      const k = dayKey(item.uploadedAt)
+    for (const item of allItems) {
+      const k = portalDayKey(item.uploadedAt)
       const arr = map.get(k)
       if (arr) arr.push(item)
       else map.set(k, [item])
     }
     return Array.from(map.entries()).map(([key, items]) => ({
       key,
-      label: items[0] ? dayLabel(items[0].uploadedAt) : key,
+      label: items[0] ? portalDayHeading(items[0].uploadedAt) : key,
       items,
     }))
-  }, [allImages])
+  }, [allItems])
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const close = useCallback(() => setActiveIndex(null), [])
-  const total = allImages.length
-  const active = activeIndex !== null ? allImages[activeIndex] : null
-  const activeCaptionDate = active ? formatPhotoCaptionDate(active.uploadedAt) : ''
+  const total = allItems.length
+  const active = activeIndex !== null ? allItems[activeIndex] : null
+  const activeCaptionDate = active ? portalPhotoCaptionDate(active.uploadedAt) : ''
 
   useEffect(() => {
     if (activeIndex === null) return
@@ -115,7 +140,7 @@ export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[]
     return () => window.removeEventListener('keydown', onKey)
   }, [activeIndex, close, total])
 
-  if (allImages.length === 0) {
+  if (allItems.length === 0) {
     return (
       <div className="rounded-card border border-dashed border-border bg-surface px-6 py-12 text-center">
         <p className="text-base font-medium text-text-primary">{portalCopy.emptyTimelineTitle}</p>
@@ -184,13 +209,25 @@ export function PublicTimelineGallery({ phases }: { phases: PublicProjectPhase[]
           >
             <X className="h-5 w-5" />
           </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={active.url}
-            alt=""
-            className="max-h-[88vh] max-w-full rounded-lg object-contain sm:max-w-5xl"
-            onClick={(e) => e.stopPropagation()}
-          />
+          {active.kind === 'video' ? (
+            // eslint-disable-next-line jsx-a11y/media-has-caption
+            <video
+              key={active.url}
+              src={active.url}
+              controls
+              playsInline
+              className="max-h-[88vh] max-w-full rounded-lg sm:max-w-5xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={active.url}
+              alt=""
+              className="max-h-[88vh] max-w-full rounded-lg object-contain sm:max-w-5xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          )}
           <div className="absolute bottom-4 left-0 right-0 px-4 text-center text-xs text-white/90">
             <p className="font-medium">{active.phaseName}</p>
             {activeCaptionDate && <p className="mt-1 text-white/70">{activeCaptionDate}</p>}
@@ -286,13 +323,29 @@ function Tile({
       onClick={onClick}
       className={`group relative overflow-hidden rounded-xl bg-surface-hover focus:outline-none focus:ring-2 focus:ring-accent ${className ?? ''}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={item.url}
-        alt=""
-        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-        loading="lazy"
-      />
+      {item.kind === 'video' ? (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+          <video
+            src={videoThumbSrc(item.url)}
+            muted
+            playsInline
+            preload="metadata"
+            className="pointer-events-none h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/35">
+            <Play className="h-10 w-10 text-white drop-shadow-md" strokeWidth={1.25} aria-hidden />
+          </div>
+        </>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={item.url}
+          alt=""
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          loading="lazy"
+        />
+      )}
       {overlay && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg font-semibold text-white">
           {overlay}

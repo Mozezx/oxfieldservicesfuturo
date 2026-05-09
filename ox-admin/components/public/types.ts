@@ -16,6 +16,14 @@ export type PublicProjectPendingInvoice = {
   payToken: string
 }
 
+/** Evidence rows attached to the project (not to a phase); same shape as phase evidence. */
+export type PublicDirectEvidence = {
+  id: string
+  url: string
+  type: string
+  uploadedAt: string
+}
+
 export type PublicProjectView = {
   title: string
   status: string
@@ -28,5 +36,7 @@ export type PublicProjectView = {
   organizationName?: string | null
   organizationLogo?: string | null
   phases: PublicProjectPhase[]
+  /** Photos/videos uploaded at project level (worker app); shown on the public timeline */
+  directEvidences?: PublicDirectEvidence[]
   pendingInvoices: PublicProjectPendingInvoice[]
 }

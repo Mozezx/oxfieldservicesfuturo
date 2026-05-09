@@ -10,8 +10,10 @@ export const portalCopy = {
   /** "powered by" label in the footer (logo follows) */
   poweredBy: 'Project timeline powered by',
   /** Empty state for a project with no photos yet */
-  emptyTimelineTitle: 'No photos yet',
-  emptyTimelineSubtitle: 'Photos will appear here as the team makes progress.',
+  emptyTimelineTitle: 'No photos or videos yet',
+  emptyTimelineSubtitle: 'Photos and videos will appear here as the team makes progress.',
+  /** Label for media uploaded to the project without a specific phase */
+  directEvidencePhaseLabel: 'Project',
   /** "Send a message" call-to-action collapsed below timeline */
   sendMessageCta: 'Send a message to the team',
   closeMessage: 'Close',

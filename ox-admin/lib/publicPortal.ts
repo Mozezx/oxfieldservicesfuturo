@@ -50,6 +50,10 @@ function normalizePublicProjectView(data: PublicProjectView): PublicProjectView 
         url: resolvePublicMediaUrl(evidence.url),
       })),
     })),
+    directEvidences: (data.directEvidences ?? []).map((evidence) => ({
+      ...evidence,
+      url: resolvePublicMediaUrl(evidence.url),
+    })),
   }
 }
 
