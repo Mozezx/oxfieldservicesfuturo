@@ -76,9 +76,9 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const isAuthPage = pathWithoutLocale === '/login' || pathWithoutLocale.startsWith('/login')
+  // '/' aqui é o dashboard em /{locale}/ (única page em [locale]); não é landing pública — exige login.
   const isPublic =
     isAuthPage ||
-    pathWithoutLocale === '/' ||
     pathWithoutLocale === '/gallery' ||
     pathWithoutLocale.startsWith('/gallery/') ||
     pathWithoutLocale === '/pay' ||
