@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/token_storage.dart';
 import '../../core/theme/app_colors.dart';
+import '../auth/auth_controller.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnim;
@@ -41,6 +43,14 @@ class _SplashScreenState extends State<SplashScreen>
 
     final session = Supabase.instance.client.auth.currentSession;
     if (session != null) {
+      try {
+        await ref
+            .read(authControllerProvider.notifier)
+            .ensureWorkerProfileFromSession();
+      } catch (_) {
+        // Falhas de rede ou papel inválido; signOut já pode ter ocorrido em [_ensureWorkerApiProfile].
+      }
+      if (!mounted) return;
       context.go('/home');
     } else {
       final onboarded = await TokenStorage.isOnboarded();

@@ -10,11 +10,12 @@ import 'core/notifications/push_notifications_service.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
-  defaultValue: 'https://pmsccdvhhhokormlvxww.supabase.co',
+  defaultValue: 'https://wobqqoqovtevhosvdxxb.supabase.co',
 );
 const _supabaseAnonKey = String.fromEnvironment(
   'SUPABASE_ANON_KEY',
-  defaultValue: 'YOUR_SUPABASE_ANON_KEY',
+  defaultValue:
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndvYnFxb3FvdnRldmhvc3ZkeHhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNDk0NjEsImV4cCI6MjA5MzkyNTQ2MX0.5i7BqO2j3lTauUGZLtNfc4ZfMwCmiDsT6loTZ9EwvOM',
 );
 
 Future<void> main() async {

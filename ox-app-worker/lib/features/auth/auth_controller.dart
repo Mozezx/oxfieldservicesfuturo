@@ -15,28 +15,84 @@ class AuthController extends AsyncNotifier<void> {
 
   SupabaseClient get _supabase => Supabase.instance.client;
 
+  /// Nome para POST /auth/sync (min. 2 caracteres no backend).
+  String _syncProfileDisplayName(User u) {
+    final meta = (u.userMetadata?['full_name'] as String?)?.trim() ??
+        (u.userMetadata?['name'] as String?)?.trim();
+    if (meta != null && meta.length >= 2) return meta;
+    final local = u.email?.split('@').first ?? '';
+    if (local.length >= 2) return local;
+    return 'Worker';
+  }
+
+  /// JWT válido no Supabase mas sem utilizador na API → 403 em rotas com papel.
+  /// Cria/atualiza perfil com [POST /auth/sync] quando `/auth/me` vem `_unsynced` ou sem `id`.
+  Future<void> _ensureWorkerApiProfile(User supabaseUser) async {
+    final api = ref.read(apiClientProvider);
+
+    Future<Map<String, dynamic>> fetchMe() async {
+      final res = await api.dio.get(ApiEndpoints.authMe);
+      return Map<String, dynamic>.from(res.data as Map<dynamic, dynamic>);
+    }
+
+    Map<String, dynamic> data = await fetchMe();
+
+    final needsSync = data['_unsynced'] == true || data['id'] == null;
+    if (needsSync) {
+      await api.dio.post(
+        ApiEndpoints.authSync,
+        data: {
+          'name': _syncProfileDisplayName(supabaseUser),
+          'role': 'worker',
+        },
+      );
+      data = await fetchMe();
+    }
+
+    final role = data['role'] as String?;
+    if (role == 'client') {
+      await _supabase.auth.signOut();
+      throw Exception('Esta conta é de um cliente. Use o app OX Cliente.');
+    }
+    if (role != null && role != 'worker') {
+      await _supabase.auth.signOut();
+      throw Exception(
+        'Esta conta não é de trabalhador (papel: $role).',
+      );
+    }
+    if (role != 'worker') {
+      await _supabase.auth.signOut();
+      throw Exception(
+        'Perfil de trabalhador não disponível na API. Se este email já foi usado '
+        'como cliente na plataforma, utilize outro email para trabalhador.',
+      );
+    }
+  }
+
+  /// Arranque com sessão guardada: garante POST /auth/sync quando necessário.
+  Future<void> ensureWorkerProfileFromSession() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
+    await _ensureWorkerApiProfile(user);
+  }
+
   Future<void> login(String email, String password) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _supabase.auth.signInWithPassword(email: email, password: password);
 
+      final user = _supabase.auth.currentUser;
+      if (user == null) throw Exception('Sessão inválida após login.');
+
+      await _ensureWorkerApiProfile(user);
+
       final api = ref.read(apiClientProvider);
-      try {
-        final res = await api.dio.get(ApiEndpoints.authMe);
-        final role = res.data['role'] as String?;
-        if (role != null && role != 'worker') {
-          await _supabase.auth.signOut();
-          throw Exception('Esta conta é de um cliente. Use o app OX Cliente.');
-        }
-        await patchPreferredLocale(
-          api.dio,
-          ref.read(localeProvider).languageCode,
-        );
-        ref.invalidate(workerProfileProvider);
-        await syncFcmTokenAfterAuthSync(api.dio);
-      } catch (e) {
-        if (e is Exception && e.toString().contains('cliente')) rethrow;
-      }
+      await patchPreferredLocale(
+        api.dio,
+        ref.read(localeProvider).languageCode,
+      );
+      ref.invalidate(workerProfileProvider);
+      await syncFcmTokenAfterAuthSync(api.dio);
     });
   }
 
@@ -66,37 +122,13 @@ class AuthController extends AsyncNotifier<void> {
 
   Future<void> syncOAuthProfile(User user) async {
     final api = ref.read(apiClientProvider);
-    try {
-      final res = await api.dio.get(ApiEndpoints.authMe);
-      final role = res.data['role'] as String?;
-      if (role != null && role != 'worker') {
-        await _supabase.auth.signOut();
-        state = AsyncError(
-          Exception('Esta conta é de um cliente. Use o app OX Cliente.'),
-          StackTrace.current,
-        );
-        return;
-      }
-      await patchPreferredLocale(
-        api.dio,
-        ref.read(localeProvider).languageCode,
-      );
-      ref.invalidate(workerProfileProvider);
-      await syncFcmTokenAfterAuthSync(api.dio);
-    } catch (_) {
-      // Novo usuário OAuth — cria perfil com role worker
-      final name = (user.userMetadata?['full_name'] as String?) ??
-          (user.userMetadata?['name'] as String?) ??
-          user.email ??
-          'Usuário';
-      await api.dio.post(ApiEndpoints.authSync, data: {'name': name, 'role': 'worker'});
-      await patchPreferredLocale(
-        api.dio,
-        ref.read(localeProvider).languageCode,
-      );
-      ref.invalidate(workerProfileProvider);
-      await syncFcmTokenAfterAuthSync(api.dio);
-    }
+    await _ensureWorkerApiProfile(user);
+    await patchPreferredLocale(
+      api.dio,
+      ref.read(localeProvider).languageCode,
+    );
+    ref.invalidate(workerProfileProvider);
+    await syncFcmTokenAfterAuthSync(api.dio);
   }
 
   Future<void> register({
@@ -110,6 +142,7 @@ class AuthController extends AsyncNotifier<void> {
         email: email,
         password: password,
         data: {'full_name': name},
+        emailRedirectTo: 'io.oxapp.worker://login-callback/',
       );
       if (res.user == null) throw Exception('Falha ao criar conta');
 

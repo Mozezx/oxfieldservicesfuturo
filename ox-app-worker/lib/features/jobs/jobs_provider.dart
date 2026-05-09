@@ -77,6 +77,72 @@ class NoContractForProjectException implements Exception {
 
 // --- Models ---
 
+/// Evidência mínima para capa do cartão (lista de projetos inclui isto por fase + diretas).
+class JobCoverEvidence {
+  const JobCoverEvidence({
+    required this.id,
+    required this.url,
+    required this.type,
+    this.uploadedAt,
+    this.capturedAt,
+  });
+
+  final String id;
+  final String url;
+  final String type;
+  final DateTime? uploadedAt;
+  final DateTime? capturedAt;
+
+  bool get isImage => type.startsWith('image/');
+  bool get isVideo => type.startsWith('video/');
+
+  factory JobCoverEvidence.fromJson(Map<String, dynamic> json) {
+    final rawUrl = json['url'];
+    return JobCoverEvidence(
+      id: json['id'] as String,
+      url: rawUrl is String ? ApiEndpoints.resolvePublicMediaUrl(rawUrl) : '',
+      type: json['type'] as String? ?? 'image/jpeg',
+      uploadedAt: json['uploadedAt'] == null
+          ? null
+          : DateTime.tryParse(json['uploadedAt'].toString()),
+      capturedAt: json['capturedAt'] == null
+          ? null
+          : DateTime.tryParse(json['capturedAt'].toString()),
+    );
+  }
+}
+
+Map<String, dynamic> _jobCoverEvidenceToJson(JobCoverEvidence e) => {
+      'id': e.id,
+      'url': e.url,
+      'type': e.type,
+      if (e.uploadedAt != null) 'uploadedAt': e.uploadedAt!.toIso8601String(),
+      if (e.capturedAt != null) 'capturedAt': e.capturedAt!.toIso8601String(),
+    };
+
+/// Mais recente primeiro; prefere imagem, senão vídeo (igual ao app cliente).
+JobCoverEvidence? firstCoverEvidenceForJob(JobModel job) {
+  final candidates = <JobCoverEvidence>[
+    ...job.phases.expand((p) => p.evidences),
+    ...job.directEvidences,
+  ];
+  if (candidates.isEmpty) return null;
+
+  DateTime stamp(JobCoverEvidence e) =>
+      e.uploadedAt ??
+      e.capturedAt ??
+      DateTime.fromMillisecondsSinceEpoch(0);
+
+  candidates.sort((a, b) => stamp(b).compareTo(stamp(a)));
+  for (final e in candidates) {
+    if (e.isImage) return e;
+  }
+  for (final e in candidates) {
+    if (e.isVideo) return e;
+  }
+  return null;
+}
+
 class JobPhaseModel {
   const JobPhaseModel({
     required this.id,
@@ -84,6 +150,7 @@ class JobPhaseModel {
     required this.status,
     required this.order,
     required this.amount,
+    this.evidences = const [],
   });
 
   final String id;
@@ -91,6 +158,7 @@ class JobPhaseModel {
   final String status;
   final int order;
   final double amount;
+  final List<JobCoverEvidence> evidences;
 
   factory JobPhaseModel.fromJson(Map<String, dynamic> json) => JobPhaseModel(
         id: json['id'] as String,
@@ -98,6 +166,11 @@ class JobPhaseModel {
         status: json['status'] as String,
         order: json['order'] as int,
         amount: double.tryParse(json['amount'].toString()) ?? 0.0,
+        evidences: (json['evidences'] as List<dynamic>? ?? [])
+            .map(
+              (e) => JobCoverEvidence.fromJson(e as Map<String, dynamic>),
+            )
+            .toList(),
       );
 }
 
@@ -118,6 +191,7 @@ class JobModel {
     this.assignmentRole,
     this.teamSize = 0,
     this.workerVisibleLabelIds = const [],
+    this.directEvidences = const [],
   });
 
   final String id;
@@ -141,6 +215,9 @@ class JobModel {
 
   /// Etiquetas escolhidas pelo worker, persistidas no servidor (visíveis ao cliente).
   final List<String> workerVisibleLabelIds;
+
+  /// Evidências ligadas ao projeto (não à fase); na UI de capa misturam-se com [phases].evidences.
+  final List<JobCoverEvidence> directEvidences;
 
   factory JobModel.fromJson(Map<String, dynamic> json) {
     final contract = json['contract'] as Map<String, dynamic>?;
@@ -169,6 +246,11 @@ class JobModel {
       workerVisibleLabelIds: _workerLabelIdsFromJson(
         json['workerVisibleLabelIds'],
       ),
+      directEvidences: (json['directEvidences'] as List<dynamic>? ?? [])
+          .map(
+            (e) => JobCoverEvidence.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
     );
   }
 
@@ -260,6 +342,8 @@ final availableJobsProvider = FutureProvider<List<JobModel>>((ref) async {
             'description': j.description,
             'matchScore': j.matchScore,
             'workerVisibleLabelIds': j.workerVisibleLabelIds,
+            'directEvidences':
+                j.directEvidences.map(_jobCoverEvidenceToJson).toList(),
             'phases': j.phases
                 .map(
                   (p) => {
@@ -268,6 +352,7 @@ final availableJobsProvider = FutureProvider<List<JobModel>>((ref) async {
                     'status': p.status,
                     'order': p.order,
                     'amount': p.amount,
+                    'evidences': p.evidences.map(_jobCoverEvidenceToJson).toList(),
                   },
                 )
                 .toList(),
@@ -324,6 +409,8 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
             'assignmentRole': j.assignmentRole,
             'teamSize': j.teamSize,
             'workerVisibleLabelIds': j.workerVisibleLabelIds,
+            'directEvidences':
+                j.directEvidences.map(_jobCoverEvidenceToJson).toList(),
             'phases': j.phases
                 .map(
                   (p) => {
@@ -332,6 +419,7 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
                     'status': p.status,
                     'order': p.order,
                     'amount': p.amount,
+                    'evidences': p.evidences.map(_jobCoverEvidenceToJson).toList(),
                   },
                 )
                 .toList(),
@@ -368,6 +456,8 @@ final jobDetailProvider =
       'assignmentRole': job.assignmentRole,
       'teamSize': job.teamSize,
       'workerVisibleLabelIds': job.workerVisibleLabelIds,
+      'directEvidences':
+          job.directEvidences.map(_jobCoverEvidenceToJson).toList(),
       'phases': job.phases
           .map(
             (p) => {
@@ -376,6 +466,7 @@ final jobDetailProvider =
               'status': p.status,
               'order': p.order,
               'amount': p.amount,
+              'evidences': p.evidences.map(_jobCoverEvidenceToJson).toList(),
             },
           )
           .toList(),

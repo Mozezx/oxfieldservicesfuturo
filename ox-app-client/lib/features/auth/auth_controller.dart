@@ -116,6 +116,7 @@ class AuthController extends AsyncNotifier<void> {
         email: email,
         password: password,
         data: {'full_name': name},
+        emailRedirectTo: 'io.oxapp.client://login-callback/',
       );
       if (res.user == null) throw Exception('Falha ao criar conta');
 

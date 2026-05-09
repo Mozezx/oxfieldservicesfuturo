@@ -1,4 +1,5 @@
 import '../../core/widgets/ox_cached_network_image.dart';
+import '../../core/widgets/video_evidence_thumb.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,6 @@ import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../l10n/app_localizations.dart';
-import '../execution/execution_provider.dart';
 import '../jobs/jobs_provider.dart';
 import '../notifications/notifications_provider.dart';
 import '../profile/profile_provider.dart';
@@ -360,7 +360,7 @@ class _MyTeamSection extends ConsumerWidget {
                     ),
                     ...payload.projectTeams.map(
                       (pt) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: _ProjectTeamCard(team: pt),
                       ),
                     ),
@@ -381,7 +381,7 @@ class _MyTeamSection extends ConsumerWidget {
                     ),
                     ...payload.crews.map(
                       (c) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: _CrewCard(crew: c),
                       ),
                     ),
@@ -425,102 +425,176 @@ class _MyTeamSection extends ConsumerWidget {
   }
 }
 
+String _memberInitials(String name) {
+  final t = name.trim();
+  if (t.isEmpty) return '?';
+  final parts = t.split(RegExp(r'\s+'));
+  if (parts.length >= 2) {
+    final a = parts[0].isNotEmpty ? parts[0][0] : '';
+    final b = parts[1].isNotEmpty ? parts[1][0] : '';
+    return ('$a$b').toUpperCase();
+  }
+  if (t.length >= 2) return t.substring(0, 2).toUpperCase();
+  return t[0].toUpperCase();
+}
+
+/// Compact trailing avatars: max 4 slots; if more than 4 members, shows 3 faces + "+N".
+class _MemberAvatarRow extends StatelessWidget {
+  const _MemberAvatarRow({required this.members});
+
+  final List<CrewContextMember> members;
+
+  static const double _size = 28;
+
+  @override
+  Widget build(BuildContext context) {
+    if (members.isEmpty) return const SizedBox.shrink();
+
+    final showOverflow = members.length > 4;
+    final visible = showOverflow ? members.take(3).toList() : members;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < visible.length; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          _MemberAvatarChip(member: visible[i]),
+        ],
+        if (showOverflow) ...[
+          const SizedBox(width: 4),
+          Container(
+            width: _size,
+            height: _size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surface2,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.divider),
+            ),
+            child: Text(
+              '+${members.length - 3}',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+                fontFamily: 'Inter',
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MemberAvatarChip extends StatelessWidget {
+  const _MemberAvatarChip({required this.member});
+
+  final CrewContextMember member;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = _MemberAvatarRow._size;
+    final initials = _memberInitials(member.name);
+    final url = member.avatarUrl?.trim();
+
+    final ring = BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: member.isMe ? AppColors.primary : AppColors.divider,
+        width: member.isMe ? 1.5 : 1,
+      ),
+    );
+
+    Widget child;
+    if (url != null && url.isNotEmpty) {
+      child = ClipOval(
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: OxCachedNetworkImage(
+            imageUrl: url,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            placeholderBorderRadius: size / 2,
+            errorWidget: (_, __, ___) => _initialsFallback(initials, member.isMe),
+          ),
+        ),
+      );
+    } else {
+      child = _initialsFallback(initials, member.isMe);
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: ring,
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+
+  Widget _initialsFallback(String initials, bool isMe) {
+    return Container(
+      width: _MemberAvatarRow._size,
+      height: _MemberAvatarRow._size,
+      color: isMe ? AppColors.primary : AppColors.surface2,
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: isMe ? Colors.white : AppColors.textSecondary,
+          fontFamily: 'Inter',
+        ),
+      ),
+    );
+  }
+}
+
 class _ProjectTeamCard extends StatelessWidget {
   const _ProjectTeamCard({required this.team});
   final ProjectTeamContext team;
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context)!;
     final p = team.project;
     return InkWell(
       onTap: () => context.push('/jobs/${p.id}'),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.divider),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  LucideIcons.folderKanban,
-                  size: 18,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        p.title,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        p.location,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            const Icon(
+              LucideIcons.folderKanban,
+              size: 18,
+              color: AppColors.primary,
             ),
-            const SizedBox(height: 10),
-            Text(
-              t.homeTeamMembersLabel,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-                fontFamily: 'Inter',
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                p.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  fontFamily: 'Inter',
+                ),
               ),
             ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: team.members.map((m) {
-                final label = m.isMe ? '${m.name} (${t.homeTeamYou})' : m.name;
-                return Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface2,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.divider),
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: m.isMe ? AppColors.primary : AppColors.textPrimary,
-                      fontWeight: m.isMe ? FontWeight.w600 : FontWeight.w500,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+            const SizedBox(width: 8),
+            _MemberAvatarRow(members: team.members),
           ],
         ),
       ),
@@ -534,146 +608,37 @@ class _CrewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.divider),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            crew.name,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              fontFamily: 'Inter',
-            ),
+          const Icon(
+            LucideIcons.users,
+            size: 18,
+            color: AppColors.primary,
           ),
-          if (crew.description != null && crew.description!.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              crew.description!,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              crew.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
                 fontFamily: 'Inter',
               ),
             ),
-          ],
-          const SizedBox(height: 10),
-          Text(
-            t.homeTeamMembersLabel,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-              fontFamily: 'Inter',
-            ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: crew.members.map((m) {
-              final label = m.isMe ? '${m.name} (${t.homeTeamYou})' : m.name;
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.surface2,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: m.isMe ? AppColors.primary : AppColors.textPrimary,
-                    fontWeight: m.isMe ? FontWeight.w600 : FontWeight.w500,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            t.homeTeamProjectsLabel,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 6),
-          if (crew.projects.isEmpty)
-            Text(
-              t.homeTeamNoSharedProjects,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textTertiary,
-                fontFamily: 'Inter',
-              ),
-            )
-          else
-            Column(
-              children: crew.projects.map((p) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: InkWell(
-                    onTap: () => context.push('/jobs/${p.id}'),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            LucideIcons.folderKanban,
-                            size: 14,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.title,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
-                                    fontFamily: 'Inter',
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  p.location,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textSecondary,
-                                    fontFamily: 'Inter',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
+          const SizedBox(width: 8),
+          _MemberAvatarRow(members: crew.members),
         ],
       ),
     );
@@ -1048,7 +1013,7 @@ bool _isNoProjectsError(Object error) {
 
 // ─── Project Card ─────────────────────────────────────────────────────────────
 
-class _ProjectCard extends ConsumerWidget {
+class _ProjectCard extends StatelessWidget {
   const _ProjectCard({required this.job});
   final JobModel job;
 
@@ -1088,32 +1053,16 @@ class _ProjectCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final progress = job.phases.isEmpty
         ? 0.0
         : job.completedPhases / job.phases.length;
-    final evidencesAsync = ref.watch(projectDirectEvidencesProvider(job.id));
     final selectedLabels = job.workerVisibleLabelIds;
     final pinnedLabel = selectedLabels.isNotEmpty
         ? projectLabelById(selectedLabels.first)
         : null;
-    final coverUrl = evidencesAsync.maybeWhen(
-      data: (items) {
-        if (items.isEmpty) return null;
-        final sorted = [...items];
-        sorted.sort((a, b) {
-          final at = a.capturedAt ?? a.uploadedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-          final bt = b.capturedAt ?? b.uploadedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-          return at.compareTo(bt);
-        });
-        for (final item in sorted) {
-          if (item.type.startsWith('image/')) return item.url;
-        }
-        return null;
-      },
-      orElse: () => null,
-    );
+    final cover = firstCoverEvidenceForJob(job);
 
     return GestureDetector(
       onTap: () => context.push('/jobs/${job.id}'),
@@ -1134,17 +1083,31 @@ class _ProjectCard extends ConsumerWidget {
                   SizedBox(
                     height: 180,
                     width: double.infinity,
-                    child: coverUrl != null && coverUrl.isNotEmpty
-                        ? OxCachedNetworkImage(
-                            imageUrl: coverUrl,
-                            width: double.infinity,
-                            height: 180,
-                            fit: BoxFit.cover,
-                            placeholderBorderRadius: 13,
-                            errorWidget: (_, __, ___) =>
-                                _CardFallback(color: _statusColor),
-                          )
-                        : _CardFallback(color: _statusColor),
+                    child: cover == null || cover.url.isEmpty
+                        ? _CardFallback(color: _statusColor)
+                        : cover.isImage
+                            ? OxCachedNetworkImage(
+                                imageUrl: cover.url,
+                                width: double.infinity,
+                                height: 180,
+                                fit: BoxFit.cover,
+                                placeholderBorderRadius: 13,
+                                errorWidget: (_, __, ___) =>
+                                    _CardFallback(color: _statusColor),
+                              )
+                            : LayoutBuilder(
+                                builder: (ctx, c) {
+                                  final w = c.maxWidth.isFinite
+                                      ? c.maxWidth
+                                      : MediaQuery.sizeOf(ctx).width;
+                                  return VideoEvidenceThumb(
+                                    videoUrl: cover.url,
+                                    width: w,
+                                    height: 180,
+                                    borderRadius: 0,
+                                  );
+                                },
+                              ),
                   ),
                   Container(
                     height: 180,
