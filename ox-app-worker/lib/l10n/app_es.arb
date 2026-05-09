@@ -607,6 +607,11 @@
   "projectOverviewPhaseCompletedNoMedia": "Esta fase ya está completada. Elige otra fase.",
   "projectOverviewPhaseNoMediaStatus": "No se puede adjuntar multimedia en este estado de la fase.",
   "projectOverviewPhaseInvalid": "Esta fase no pertenece a este proyecto.",
+  "projectOverviewMediaSection": "Multimedia ({count})",
+  "@projectOverviewMediaSection": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectOverviewMediaEmpty": "Aún no hay multimedia",
 
   "evidenceCommentsTitle": "Evidencia",
   "evidenceCommentsSaveError": "No se pudo guardar el comentario.",

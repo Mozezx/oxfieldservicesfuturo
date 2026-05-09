@@ -3176,6 +3176,18 @@ abstract class AppLocalizations {
   /// **'Esta fase não pertence a este projeto.'**
   String get projectOverviewPhaseInvalid;
 
+  /// No description provided for @projectOverviewMediaSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mídia ({count})'**
+  String projectOverviewMediaSection(int count);
+
+  /// No description provided for @projectOverviewMediaEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não há mídia'**
+  String get projectOverviewMediaEmpty;
+
   /// No description provided for @jobTabPhases.
   ///
   /// In pt, this message translates to:

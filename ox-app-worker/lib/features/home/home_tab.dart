@@ -698,7 +698,8 @@ void _openRecentWorkImage(BuildContext context, RecentWorkImageItem item) {
   final q = <String, String>{
     'url': item.url,
     'type': item.type,
-    'projectId': item.projectId,
+    // Só evidência direta ao projeto usa GET .../projects/:pid/evidences/:id/comments
+    if (item.source == 'direct') 'projectId': item.projectId,
   };
   context.push(
     Uri(path: '/execution/evidence/${item.id}', queryParameters: q).toString(),
@@ -879,9 +880,9 @@ class _RecentActivitySkeleton extends StatelessWidget {
         height: 148,
         child: Row(
           children: List.generate(
-            4,
+            5,
             (i) => Padding(
-              padding: EdgeInsets.only(right: i < 3 ? 12 : 0),
+              padding: EdgeInsets.only(right: i < 4 ? 12 : 0),
               child: Column(
                 children: [
                   Container(

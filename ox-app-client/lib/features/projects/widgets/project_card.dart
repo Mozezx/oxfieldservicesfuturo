@@ -32,7 +32,7 @@ class ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final coverEvidence = _firstProjectImage(project);
+    final coverEvidence = _firstCoverEvidence(project);
     final progress = project.phases.isEmpty
         ? 0.0
         : project.validatedPhases / project.phases.length;
@@ -151,19 +151,26 @@ class ProjectCard extends StatelessWidget {
   }
 }
 
-EvidenceModel? _firstProjectImage(ProjectModel project) {
-  final images = project.phases
-      .expand((phase) => phase.evidences)
-      .where((e) => e.isImage)
-      .toList();
-  if (images.isEmpty) return null;
-  images.sort((a, b) {
-    final at = a.capturedAt;
-    final bt = b.capturedAt;
-    if (at == null && bt == null) return 0;
-    if (at == null) return 1;
-    if (bt == null) return -1;
-    return at.compareTo(bt);
-  });
-  return images.first;
+/// Mais recente primeiro; prefere imagem, senão vídeo (EvidenceThumbnail trata ambos).
+EvidenceModel? _firstCoverEvidence(ProjectModel project) {
+  final candidates = <EvidenceModel>[
+    ...project.phases.expand((p) => p.evidences),
+    ...project.directEvidences,
+  ];
+  if (candidates.isEmpty) return null;
+
+  DateTime stamp(EvidenceModel e) =>
+      e.uploadedAt ??
+      e.capturedAt ??
+      DateTime.fromMillisecondsSinceEpoch(0);
+
+  candidates.sort((a, b) => stamp(b).compareTo(stamp(a)));
+
+  for (final e in candidates) {
+    if (e.isImage) return e;
+  }
+  for (final e in candidates) {
+    if (e.isVideo) return e;
+  }
+  return null;
 }

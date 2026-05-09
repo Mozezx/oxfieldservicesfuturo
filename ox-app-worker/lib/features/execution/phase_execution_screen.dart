@@ -8,7 +8,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:signature/signature.dart';
+import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/video_evidence_thumb.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_badge.dart';
@@ -526,32 +528,59 @@ class PhaseExecutionScreen extends ConsumerWidget {
                             },
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  OxCachedNetworkImage(
-                                    imageUrl: evidence.url,
-                                    fit: BoxFit.cover,
-                                    placeholderBorderRadius: 8,
-                                    errorWidget: (_, __, ___) => Container(
-                                      color: AppColors.surface2,
-                                      child: const Icon(LucideIcons.image,
-                                          color: AppColors.textSecondary),
-                                    ),
-                                  ),
-                                  Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Colors.transparent,
-                                          Color(0xCC092F3D),
-                                        ],
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final w = constraints.maxWidth;
+                                  final h = constraints.maxHeight;
+                                  final isVideo =
+                                      evidence.type.startsWith('video/');
+                                  return Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (isVideo)
+                                        VideoEvidenceThumb(
+                                          videoUrl:
+                                              ApiEndpoints.resolvePublicMediaUrl(
+                                            evidence.url,
+                                          ),
+                                          width: w,
+                                          height: h,
+                                          borderRadius: 8,
+                                        )
+                                      else
+                                        OxCachedNetworkImage(
+                                          imageUrl:
+                                              ApiEndpoints.resolvePublicMediaUrl(
+                                            evidence.url,
+                                          ),
+                                          width: w,
+                                          height: h,
+                                          fit: BoxFit.cover,
+                                          placeholderBorderRadius: 8,
+                                          errorWidget: (_, __, ___) =>
+                                              Container(
+                                            color: AppColors.surface2,
+                                            child: const Icon(
+                                              LucideIcons.image,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      Container(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Color(0xCC092F3D),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                ],
+                                    ],
+                                  );
+                                },
                               ),
                             ),
                           );

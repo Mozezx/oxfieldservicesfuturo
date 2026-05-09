@@ -608,6 +608,11 @@
   "projectOverviewPhaseCompletedNoMedia": "This phase is already completed. Choose another phase.",
   "projectOverviewPhaseNoMediaStatus": "Cannot attach media for this phase in its current status.",
   "projectOverviewPhaseInvalid": "This phase does not belong to this project.",
+  "projectOverviewMediaSection": "Media ({count})",
+  "@projectOverviewMediaSection": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectOverviewMediaEmpty": "No media yet",
 
   "evidenceCommentsTitle": "Evidence",
   "evidenceCommentsSaveError": "Could not save the comment.",

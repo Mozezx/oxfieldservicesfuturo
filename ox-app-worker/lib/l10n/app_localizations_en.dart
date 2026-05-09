@@ -1790,6 +1790,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This phase does not belong to this project.';
 
   @override
+  String projectOverviewMediaSection(int count) {
+    return 'Media ($count)';
+  }
+
+  @override
+  String get projectOverviewMediaEmpty => 'No media yet';
+
+  @override
   String get jobTabPhases => 'Phases';
 
   @override

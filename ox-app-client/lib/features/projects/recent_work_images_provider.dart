@@ -48,7 +48,7 @@ final recentWorkImagesProvider =
   final api = ref.watch(apiClientProvider);
   final res = await api.dio.get(
     ApiEndpoints.projectsRecentWorkImages,
-    queryParameters: const {'limit': 40},
+    queryParameters: const {'limit': 5},
   );
   final raw = res.data as List<dynamic>? ?? [];
   return raw

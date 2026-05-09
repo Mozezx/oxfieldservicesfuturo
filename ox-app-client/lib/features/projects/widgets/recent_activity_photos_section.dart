@@ -229,9 +229,9 @@ class _RecentActivitySkeleton extends StatelessWidget {
         height: 148,
         child: Row(
           children: List.generate(
-            4,
+            5,
             (i) => Padding(
-              padding: EdgeInsets.only(right: i < 3 ? 12 : 0),
+              padding: EdgeInsets.only(right: i < 4 ? 12 : 0),
               child: Column(
                 children: [
                   Container(

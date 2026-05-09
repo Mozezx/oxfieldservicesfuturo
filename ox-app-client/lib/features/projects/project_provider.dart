@@ -88,6 +88,7 @@ class ProjectModel {
     required this.location,
     this.deadline,
     this.phases = const [],
+    this.directEvidences = const [],
     this.workerName,
     this.contractId,
     this.escrowStatus,
@@ -104,6 +105,8 @@ class ProjectModel {
   final String location;
   final DateTime? deadline;
   final List<ProjectPhaseModel> phases;
+  /// Evidências diretas ao projeto (sem fase); listagem inclui até 1 para thumbnail.
+  final List<EvidenceModel> directEvidences;
   final String? workerName;
   final String? contractId;
   final String? escrowStatus;
@@ -130,6 +133,9 @@ class ProjectModel {
           json['deadline'] != null ? DateTime.tryParse(json['deadline']) : null,
       phases: (json['phases'] as List<dynamic>? ?? [])
           .map((p) => ProjectPhaseModel.fromJson(p as Map<String, dynamic>))
+          .toList(),
+      directEvidences: (json['directEvidences'] as List<dynamic>? ?? [])
+          .map((e) => EvidenceModel.fromJson(e as Map<String, dynamic>))
           .toList(),
       workerName: json['contract']?['worker']?['user']?['name'] as String?,
       contractId: json['contract']?['id'] as String?,

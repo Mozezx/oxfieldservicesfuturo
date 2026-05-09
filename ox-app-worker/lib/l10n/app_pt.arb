@@ -1073,6 +1073,11 @@
   "projectOverviewPhaseCompletedNoMedia": "Esta fase já está concluída. Escolha outra fase.",
   "projectOverviewPhaseNoMediaStatus": "Não é possível anexar mídia nesta fase no estado atual.",
   "projectOverviewPhaseInvalid": "Esta fase não pertence a este projeto.",
+  "projectOverviewMediaSection": "Mídia ({count})",
+  "@projectOverviewMediaSection": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectOverviewMediaEmpty": "Ainda não há mídia",
 
   "jobTabPhases": "Fases",
   "jobTabActivity": "Atividade",

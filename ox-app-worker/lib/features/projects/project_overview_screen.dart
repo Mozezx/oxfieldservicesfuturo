@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
+import '../../core/api/api_endpoints.dart';
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/video_evidence_thumb.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
@@ -552,8 +554,8 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                 const SizedBox(height: 20),
                 Text(
                   job.phases.isEmpty
-                      ? 'Photos (${projectPhotos.length})'
-                      : 'Photos (${phaseEvidences.length})',
+                      ? t.projectOverviewMediaSection(projectPhotos.length)
+                      : t.projectOverviewMediaSection(phaseEvidences.length),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 30,
@@ -572,10 +574,10 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.divider),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'No photos yet',
-                        style: TextStyle(
+                        t.projectOverviewMediaEmpty,
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontFamily: 'Inter',
                         ),
@@ -619,12 +621,12 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                               child: SizedBox(
                                 width: 96,
                                 child: item.type.startsWith('video/')
-                                    ? Container(
-                                        color: AppColors.surface2,
-                                        child: const Icon(
-                                          LucideIcons.playCircle,
-                                          color: AppColors.textSecondary,
-                                        ),
+                                    ? VideoEvidenceThumb(
+                                        videoUrl: ApiEndpoints.resolvePublicMediaUrl(
+                                            item.url),
+                                        width: 96,
+                                        height: 96,
+                                        borderRadius: 12,
                                       )
                                     : OxCachedNetworkImage(
                                         imageUrl: item.url,
@@ -646,10 +648,12 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                         final isVideo = item.isVideo || item.type.startsWith('video/');
                         return GestureDetector(
                           onTap: () {
+                            // Sem projectId: comentários usam GET /phase-evidence/:id/comments
+                            // (UUID em PhaseEvidence). Com projectId o app chamaria a API de
+                            // ProjectEvidence e devolvia 404.
                             final q = <String, String>{
                               'url': item.url,
                               'type': item.type,
-                              'projectId': widget.projectId,
                             };
                             if (item.latitude != null) {
                               q['lat'] = item.latitude!.toString();
@@ -669,12 +673,12 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                             child: SizedBox(
                               width: 96,
                               child: isVideo
-                                  ? Container(
-                                      color: AppColors.surface2,
-                                      child: const Icon(
-                                        LucideIcons.playCircle,
-                                        color: AppColors.textSecondary,
-                                      ),
+                                  ? VideoEvidenceThumb(
+                                      videoUrl: ApiEndpoints.resolvePublicMediaUrl(
+                                          item.url),
+                                      width: 96,
+                                      height: 96,
+                                      borderRadius: 12,
                                     )
                                   : OxCachedNetworkImage(
                                       imageUrl: item.url,

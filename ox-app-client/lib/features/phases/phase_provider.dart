@@ -12,6 +12,7 @@ class EvidenceModel {
     this.longitude,
     this.gpsAccuracy,
     this.capturedAt,
+    this.uploadedAt,
   });
   final String id;
   final String url;
@@ -21,6 +22,8 @@ class EvidenceModel {
   final double? longitude;
   final double? gpsAccuracy;
   final DateTime? capturedAt;
+  /// Servidor (listagem/detalhe); usado para ordenar capa do cartão.
+  final DateTime? uploadedAt;
 
   factory EvidenceModel.fromJson(Map<String, dynamic> json) => EvidenceModel(
         id: json['id'] as String,
@@ -33,6 +36,9 @@ class EvidenceModel {
         capturedAt: json['capturedAt'] == null
             ? null
             : DateTime.tryParse(json['capturedAt'].toString()),
+        uploadedAt: json['uploadedAt'] == null
+            ? null
+            : DateTime.tryParse(json['uploadedAt'].toString()),
       );
 
   bool get isVideo => type.toLowerCase().startsWith('video/');

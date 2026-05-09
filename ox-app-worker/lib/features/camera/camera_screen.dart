@@ -466,9 +466,8 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
             );
             return;
           }
-          PhaseExecutionModel? phaseSnap = await ref.read(
-            // Nullable model + family parameter tightening; runtime type is correct.
-            // ignore: argument_type_not_assignable
+          PhaseExecutionModel? phaseSnap = await ref.read<
+              Future<PhaseExecutionModel?>>(
             phaseExecutionProvider(selectedPhaseId).future,
           );
           if (!mounted) return;
@@ -505,11 +504,19 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                 .read(startPhaseProvider(selectedPhaseId).notifier)
                 .startPhase();
             if (!mounted) return;
-            phaseSnap = await ref.read(
-              // ignore: argument_type_not_assignable
+            phaseSnap = await ref.read<Future<PhaseExecutionModel?>>(
               phaseExecutionProvider(selectedPhaseId).future,
             );
             if (!mounted) return;
+            if (phaseSnap == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(t.phaseErrorNotFound),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+              return;
+            }
             if (phaseSnap.status != 'in_progress') {
               var wtApplied = false;
               for (final item in batch) {

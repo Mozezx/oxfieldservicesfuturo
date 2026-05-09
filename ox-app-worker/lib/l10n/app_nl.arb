@@ -607,6 +607,11 @@
   "projectOverviewPhaseCompletedNoMedia": "Deze fase is al afgerond. Kies een andere fase.",
   "projectOverviewPhaseNoMediaStatus": "Kan geen media toevoegen voor deze fase in de huidige status.",
   "projectOverviewPhaseInvalid": "Deze fase hoort niet bij dit project.",
+  "projectOverviewMediaSection": "Media ({count})",
+  "@projectOverviewMediaSection": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectOverviewMediaEmpty": "Nog geen media",
 
   "evidenceCommentsTitle": "Bewijs",
   "evidenceCommentsSaveError": "Commentaar kon niet worden opgeslagen.",

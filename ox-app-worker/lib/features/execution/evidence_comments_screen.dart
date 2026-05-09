@@ -5,10 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/video_evidence_thumb.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/api/api_client.dart';
-import '../../core/api/api_endpoints.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../l10n/app_localizations.dart';
@@ -249,28 +250,33 @@ class _EvidenceCommentsScreenState
                 child: SizedBox(
                   height: 220,
                   width: double.infinity,
-                  child: widget.evidence.isVideo
-                      ? Container(
-                          color: AppColors.surface2,
-                          child: const Center(
-                            child: Icon(
-                              LucideIcons.video,
-                              color: AppColors.textSecondary,
-                              size: 48,
-                            ),
-                          ),
-                        )
-                      : OxCachedNetworkImage(
-                          imageUrl: widget.evidence.url,
-                          width: double.infinity,
-                          height: 220,
-                          fit: BoxFit.cover,
-                          placeholderBorderRadius: 12,
-                          errorWidget: (_, __, ___) => const Icon(
-                            LucideIcons.image,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      return widget.evidence.isVideo
+                          ? VideoEvidenceThumb(
+                              videoUrl: ApiEndpoints.resolvePublicMediaUrl(
+                                widget.evidence.url,
+                              ),
+                              width: w,
+                              height: 220,
+                              borderRadius: 12,
+                            )
+                          : OxCachedNetworkImage(
+                              imageUrl: ApiEndpoints.resolvePublicMediaUrl(
+                                widget.evidence.url,
+                              ),
+                              width: w,
+                              height: 220,
+                              fit: BoxFit.cover,
+                              placeholderBorderRadius: 12,
+                              errorWidget: (_, __, ___) => const Icon(
+                                LucideIcons.image,
+                                color: AppColors.textSecondary,
+                              ),
+                            );
+                    },
+                  ),
                 ),
               ),
               if (widget.evidence.hasGps) ...[
