@@ -65,7 +65,7 @@ final workerProfileProvider = FutureProvider<WorkerProfileModel?>((ref) async {
   final result = await cachedRemote<WorkerProfileModel?>(
     localDb: ref.read(localDbProvider),
     cacheKey: 'worker:profile:me',
-    freshness: const Duration(minutes: 2),
+    freshness: const Duration(seconds: 600),
     fetch: () async {
       final res = await api.dio.get(ApiEndpoints.workerMe);
       return WorkerProfileModel.fromJson(res.data as Map<String, dynamic>);

@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+
+import '../../core/api/multipart_upload.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http_parser/http_parser.dart';
 import '../../core/api/api_client.dart';
@@ -110,14 +112,11 @@ class ProjectDocumentsUploadNotifier extends AsyncNotifier<void> {
         'type': type.apiValue,
         'fileName': fileName.trim().isEmpty ? filenameFromPath : fileName.trim(),
       });
-      await api.dio.post(
-        ApiEndpoints.projectDocuments(projectId),
+      await postMultipartWithRetries(
+        dio: api.dio,
+        path: ApiEndpoints.projectDocuments(projectId),
         data: formData,
         onSendProgress: onSendProgress,
-        options: Options(
-          sendTimeout: const Duration(minutes: 3),
-          receiveTimeout: const Duration(minutes: 3),
-        ),
       );
       ref.invalidate(projectDocumentsProvider(projectId));
     });

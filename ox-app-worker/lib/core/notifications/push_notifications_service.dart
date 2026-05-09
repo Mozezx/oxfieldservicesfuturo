@@ -142,18 +142,30 @@ class PushNotificationsService {
           channelName: channelName,
           channelDescription: channelDescription,
         );
-        applyWorkerRealtimeScopesFromFcm(_ref.invalidate, _fcmScopesString(msg.data));
+        applyWorkerRealtimeScopesFromFcm(
+          _ref.invalidate,
+          _fcmScopesString(msg.data),
+          resourceId: msg.data['resourceId'] as String?,
+        );
       });
 
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
-        applyWorkerRealtimeScopesFromFcm(_ref.invalidate, _fcmScopesString(msg.data));
+        applyWorkerRealtimeScopesFromFcm(
+          _ref.invalidate,
+          _fcmScopesString(msg.data),
+          resourceId: msg.data['resourceId'] as String?,
+        );
         _handleNavigation(router, msg.data);
       });
 
       final initial = await messaging.getInitialMessage();
       if (initial != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          applyWorkerRealtimeScopesFromFcm(_ref.invalidate, _fcmScopesString(initial.data));
+          applyWorkerRealtimeScopesFromFcm(
+            _ref.invalidate,
+            _fcmScopesString(initial.data),
+            resourceId: initial.data['resourceId'] as String?,
+          );
           _handleNavigation(router, initial.data);
         });
       }

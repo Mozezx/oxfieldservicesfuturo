@@ -1,0 +1,220 @@
+---
+description: Guia de implementação do PERFORMANCE_PLAN.md — padrões obrigatórios para cada camada do sistema.
+alwaysApply: true
+---
+
+# Performance Plan — Regras de Implementação
+
+Plano completo: `docs/plans/PERFORMANCE_PLAN.md`
+Sempre marque ✅ as etapas concluídas no plano e nesta tabela.
+
+---
+
+## Estado das Fases
+
+| Fase | Item | Estado |
+|------|------|--------|
+| 1.1 | QueryProvider — staleTime 5min + gcTime 30min + refetchOnWindowFocus false | ✅ |
+| 1.2 | compression no NestJS main.ts | ✅ |
+| 1.3 | Cache Redis nos services do backend | ✅ |
+| 1.4 | Pre-aquecer cache Flutter na inicialização | ✅ |
+| 2.1 | Optimistic updates nas mutations do admin | ✅ |
+| 2.2 | Prefetch no hover dos links do sidebar | ✅ |
+| 2.3 | Realtime granular com resourceId no broadcast | ✅ |
+| 2.4 | Supabase Realtime direto no admin (postgres_changes) | ✅ |
+| 3.1 | CDN cache-control no Firebase Storage (cacheControl: public 1 ano) | ✅ |
+| 3.2 | CachedNetworkImage com maxHeightDiskCache + ShimmerBox | ✅ |
+| 3.3 | Upload multipart com progress + retry exponencial no Flutter | ✅ |
+| 4.1 | Paginação cursor-based nos endpoints de listagem | ✅ |
+| 4.2 | Índices Prisma (status+orgId, workerId+status, projectId+createdAt) | ✅ |
+| 4.3 | PgBouncer — DATABASE_URL com ?pgbouncer=true + DIRECT_URL | ✅ |
+| 4.4 | Select de campos parciais nas listagens (sem evidences/comments/phases) | ✅ |
+| 5.1 | HTTP/2 + gzip no nginx.conf | ✅ |
+| 5.2 | Next.js optimizePackageImports + Image component | ✅ |
+| 5.3 | Keep-Alive no axios (httpAgent + httpsAgent) | ✅ |
+
+---
+
+## Regras por Camada
+
+### Admin — Next.js (`ox-admin/`)
+
+**React Query:**
+- `staleTime` mínimo: `5 * 60_000` (nunca menos que 60_000)
+- `gcTime` mínimo: `30 * 60_000`
+- `refetchOnWindowFocus: false` — nunca reverter para `true`
+- Toda mutation que altera estado visível **deve** ter `onMutate` (optimistic update) + `onError` (rollback)
+- Nunca usar `invalidateQueries` dentro de `onMutate` — só em `onSettled`
+
+**Exemplo padrão de mutation otimista:**
+```ts
+useMutation({
+  mutationFn: (payload) => api.patch(`/resource/${id}`, payload),
+  onMutate: async (payload) => {
+    await queryClient.cancelQueries({ queryKey: ['resource', id] });
+    const previous = queryClient.getQueryData(['resource', id]);
+    queryClient.setQueryData(['resource', id], (old) => ({ ...old, ...payload }));
+    return { previous };
+  },
+  onError: (_, __, ctx) => queryClient.setQueryData(['resource', id], ctx.previous),
+  onSettled: () => queryClient.invalidateQueries({ queryKey: ['resource', id] }),
+})
+```
+
+**Sidebar / navegação:**
+- Links de navegação devem ter `onMouseEnter` com `queryClient.prefetchQuery`
+- `staleTime` no prefetch: `60_000`
+
+**Imagens:**
+- Substituir `<img src=...>` por `<Image>` do `next/image` sempre que possível
+- Domínios permitidos: `firebasestorage.googleapis.com`
+- Formatos preferidos: `['image/avif', 'image/webp']`
+
+**Axios:**
+- Instância deve ter `httpAgent` e `httpsAgent` com `keepAlive: true`
+- `timeout: 15_000` máximo
+
+---
+
+### Backend — NestJS (`ox-backend/`)
+
+**Cache Redis:**
+- Queries de listagem (GET de coleções) **sempre** passam pelo helper de cache antes de ir ao Prisma
+- TTL padrão por tipo:
+  - Listas de projetos: `60` segundos
+  - Listas de workers/pickers: `120` segundos
+  - Invoices pendentes: `30` segundos
+  - Notificações: `15` segundos
+- Ao executar create/update/delete: invalidar a chave Redis correspondente (padrão: `del(cacheKey)`)
+- Chaves de cache: prefixar com nome do recurso, ex: `projects:org:${orgId}:status:${status}`
+
+**Compression:**
+- `app.use(compression())` deve estar em `main.ts` antes de qualquer middleware de rota
+- Não remover nem comentar
+
+**Paginação:**
+- Novos endpoints de listagem: cursor-based (`cursor?: string`, `take = 20`)
+- Nunca usar `take > 50` em produção sem paginação explícita
+- `take=500` para pickers (select dropdowns) é exceção aceitável
+
+**Respostas parciais:**
+- Listagens retornam apenas campos do card (id, título, status, datas, relações de 1 nível)
+- GET por ID retorna objeto completo com includes aninhados
+- Nunca incluir `evidences[]`, `comments[]`, `phases[]` em listagens gerais
+
+**Realtime broadcast:**
+- Payload de invalidação sempre inclui `resourceId`:
+  ```ts
+  { scope: 'project', resourceId: projectId }
+  ```
+- Nunca broadcast de scope genérico sem `resourceId` para eventos de item único
+
+**Compressão HTTP:**
+- `compression` do Express já cobre JSON e texto — não duplicar com headers manuais
+
+---
+
+### Backend — Prisma (`ox-backend/prisma/`)
+
+**Índices obrigatórios (adicionar se ausentes):**
+```prisma
+model Project {
+  @@index([status, organizationId])
+  @@index([createdAt])
+  @@index([clientId])
+}
+model Assignment {
+  @@index([workerId, status])
+  @@index([projectId])
+}
+model Evidence {
+  @@index([projectId, createdAt])
+}
+```
+
+**PgBouncer:**
+- `DATABASE_URL` deve ter `?pgbouncer=true&connection_limit=10`
+- `DIRECT_URL` (sem pgbouncer) para migrations e introspect
+- Após adicionar `directUrl`, rodar `npm run db:post-schema`
+
+**Migrations de performance** (rodar depois das migrações de schema existentes):
+- `add_perf_indexes` — adiciona os índices acima
+- Seguir a ordem da tabela em `prisma-end-of-session.mdc`
+
+---
+
+### Flutter Worker (`ox-app-worker/`)
+
+**Cache SQLite:**
+- `prefetchCriticalData()` deve ser chamado logo após auth bem-sucedido, antes de navegar para home
+- Queries críticas para pre-aquecer: assignments/mine, projects/active, profile
+- TTL de pré-aquecimento: 300s (5 min)
+
+**Imagens:**
+- Sempre usar `CachedNetworkImage` com:
+  - `maxHeightDiskCache: 800`
+  - `maxWidthDiskCache: 800`
+  - `placeholder` com shimmer (nunca `CircularProgressIndicator` solto)
+  - `fadeInDuration: Duration(milliseconds: 150)`
+- Nunca usar `Image.network()` diretamente para conteúdo do usuário
+
+**Uploads:**
+- Sempre usar `FormData` do Dio com `onSendProgress`
+- `sendTimeout` e `receiveTimeout`: `Duration(seconds: 60)`
+- Retry: máximo 3 tentativas com backoff exponencial (2s, 4s, 8s)
+- Mostrar progress bar durante upload; não bloquear UI
+
+**Realtime:**
+- Ao receber evento de invalidação com `resourceId`, invalidar apenas o provider do recurso específico
+- Nunca invalidar provider de lista inteira por evento de item único
+
+---
+
+### Flutter Client (`ox-app-client/`)
+
+- Mesmas regras de imagem e upload que ox-app-worker
+- Adicionar `cachedRemote` para queries de listagem de projetos e invoices
+
+---
+
+### Infraestrutura
+
+**Nginx (`nginx/nginx.conf`):**
+- `http2` obrigatório no bloco de listen HTTPS
+- `gzip on` com `gzip_types` incluindo `application/json`
+- Assets estáticos: `Cache-Control: public, immutable, max-age=31536000`
+
+**Firebase Storage:**
+- Todo upload deve setar `cacheControl: 'public, max-age=31536000'` para mídias de evidência (imutáveis)
+- Documentos gerados (PDFs de relatório): `cacheControl: 'private, max-age=3600'`
+
+**Next.js `next.config.js`:**
+```js
+experimental: {
+  optimizePackageImports: ['@radix-ui/react-*', 'lucide-react', 'recharts'],
+},
+images: {
+  domains: ['firebasestorage.googleapis.com'],
+  formats: ['image/avif', 'image/webp'],
+}
+```
+
+---
+
+## Proibições
+
+- **Não** reverter `staleTime` para valores < 60_000 no admin
+- **Não** usar `take > 50` em listagens sem paginação
+- **Não** adicionar chamadas síncronas de API dentro de handlers de click sem optimistic update quando possível
+- **Não** usar `Image.network()` no Flutter para conteúdo do usuário
+- **Não** incluir arrays de sub-recursos (`evidences`, `comments`, `phases`) em endpoints de listagem geral
+- **Não** fazer broadcast de realtime sem `resourceId` para eventos de item único
+- **Não** remover `compression()` do `main.ts`
+
+---
+
+## Ao concluir cada item
+
+1. Marcar ✅ na tabela de estado acima
+2. Marcar ✅ no `PERFORMANCE_PLAN.md` na seção "Ordem de Execução Recomendada"
+3. Se envolver Prisma: seguir `prisma-end-of-session.mdc`

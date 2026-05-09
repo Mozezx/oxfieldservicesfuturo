@@ -35,10 +35,12 @@ void invalidateWorkerDomainCache(void Function(ProviderOrFamily) invalidate) {
 }
 
 /// Targeted refresh from Realtime / broadcast (backend publishes scopes).
+/// Com [resourceId] (project id), invalida só providers daquele projeto em vez das listas inteiras.
 void applyWorkerRealtimeScopes(
   void Function(ProviderOrFamily) invalidate,
-  Set<String> scopes,
-) {
+  Set<String> scopes, {
+  String? resourceId,
+}) {
   if (scopes.contains('all')) {
     invalidateWorkerDomainCache(invalidate);
     return;
@@ -47,13 +49,20 @@ void applyWorkerRealtimeScopes(
     invalidate(notificationsListProvider);
     invalidate(unreadNotificationsCountProvider);
   }
+  final rid = resourceId?.trim();
+  final projectScoped = rid != null && rid.isNotEmpty;
+
   if (scopes.contains('jobs')) {
-    invalidate(availableJobsProvider);
-    invalidate(activeJobsProvider);
-    invalidate(jobDetailProvider);
+    if (projectScoped) {
+      invalidate(jobDetailProvider(rid));
+      invalidate(jobTimelineProvider(rid));
+      invalidate(projectDocumentsProvider(rid));
+    } else {
+      invalidate(availableJobsProvider);
+      invalidate(activeJobsProvider);
+    }
   }
   if (scopes.contains('execution')) {
-    invalidate(phaseExecutionProvider);
     invalidate(activePhasesProvider);
   }
   if (scopes.contains('payments')) {
@@ -70,8 +79,9 @@ void applyWorkerRealtimeScopes(
 /// FCM `data.scopes` (comma-separated) — alinhado ao Realtime `invalidate`.
 void applyWorkerRealtimeScopesFromFcm(
   void Function(ProviderOrFamily) invalidate,
-  String? scopesCsv,
-) {
+  String? scopesCsv, {
+  String? resourceId,
+}) {
   if (scopesCsv == null || scopesCsv.isEmpty) {
     invalidate(notificationsListProvider);
     invalidate(unreadNotificationsCountProvider);
@@ -82,5 +92,5 @@ void applyWorkerRealtimeScopesFromFcm(
       .map((s) => s.trim())
       .where((s) => s.isNotEmpty)
       .toSet();
-  applyWorkerRealtimeScopes(invalidate, scopes);
+  applyWorkerRealtimeScopes(invalidate, scopes, resourceId: resourceId);
 }

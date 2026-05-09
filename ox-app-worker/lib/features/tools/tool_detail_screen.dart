@@ -1,9 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../l10n/app_localizations.dart';
 import '../profile/profile_provider.dart';
 import 'tools_provider.dart';
@@ -77,11 +77,10 @@ class ToolDetailScreen extends ConsumerWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: tool.imageUrl != null && tool.imageUrl!.isNotEmpty
-                          ? CachedNetworkImage(
+                          ? OxCachedNetworkImage(
                               imageUrl: tool.imageUrl!,
                               fit: BoxFit.cover,
-                              placeholder: (_, __) =>
-                                  Container(color: AppColors.primary),
+                              placeholderBorderRadius: 12,
                               errorWidget: (_, __, ___) => Container(
                                 color: AppColors.primary,
                                 child: const Icon(Icons.build_outlined,

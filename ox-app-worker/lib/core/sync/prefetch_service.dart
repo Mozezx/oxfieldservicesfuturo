@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/execution/execution_provider.dart';
 import '../../features/jobs/jobs_provider.dart';
+import '../../features/profile/profile_provider.dart';
 import '../../features/tools/tools_provider.dart';
 
 class PrefetchService {
@@ -11,8 +12,17 @@ class PrefetchService {
 
   final Ref ref;
 
+  /// Pré-aquece SQLite (`cachedRemote`) para perfil + jobs ativos antes da primeira tela.
+  Future<void> prefetchCriticalData() async {
+    await Future.wait([
+      ref.read(workerProfileProvider.future),
+      ref.read(activeJobsProvider.future),
+    ]);
+  }
+
   Future<void> prefetchForActiveWorker() async {
     try {
+      await prefetchCriticalData();
       final jobs = await ref.read(activeJobsProvider.future);
       for (final job in jobs) {
         unawaited(ref.read(jobDetailProvider(job.id).future));

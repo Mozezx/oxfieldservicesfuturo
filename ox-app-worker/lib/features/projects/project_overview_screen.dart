@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
 import '../camera/camera_screen.dart';
@@ -14,6 +14,24 @@ import '../execution/execution_provider.dart';
 import '../jobs/job_documents_provider.dart';
 import '../jobs/jobs_provider.dart';
 import 'project_labels_store.dart';
+import 'project_upload_progress_bar.dart';
+
+String _phaseChecklistLabelForTodos(AppLocalizations t, String key) {
+  switch (key) {
+    case 'materials':
+      return t.phaseChecklistItemMaterials;
+    case 'ppe':
+      return t.phaseChecklistItemPpe;
+    case 'work_started':
+      return t.phaseChecklistItemWorkStarted;
+    case 'safety':
+      return t.phaseChecklistItemSafety;
+    case 'photo_doc':
+      return t.phaseChecklistItemPhotoDoc;
+    default:
+      return key;
+  }
+}
 
 class ProjectOverviewScreen extends ConsumerStatefulWidget {
   const ProjectOverviewScreen({super.key, required this.projectId});
@@ -26,7 +44,7 @@ class ProjectOverviewScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
-  int _segmentIndex = 0;
+  bool _phasePickerExpanded = false;
   String? _selectedCapturePhaseId;
 
   String _defaultCapturePhaseId(JobModel job) {
@@ -75,6 +93,61 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
     }
   }
 
+  String _todosSubtitleProject(
+      AsyncValue<List<ProjectChecklistItemModel>> async) {
+    return async.when(
+      data: (items) {
+        final total = items.length;
+        final remaining = items.where((i) => !i.done).length;
+        if (total == 0) return 'Nenhum item';
+        if (remaining == 0) return '$total concluídos';
+        return '$remaining de $total restantes';
+      },
+      loading: () => '...',
+      error: (_, __) => '—',
+    );
+  }
+
+  String _todosSubtitleForJob(
+    JobModel job,
+    AsyncValue<List<ProjectChecklistItemModel>> projectChecklistAsync,
+    AsyncValue<PhaseExecutionModel?> phaseExecAsync,
+    Map<String, bool> phaseChecklist,
+  ) {
+    if (job.phases.isEmpty) {
+      return _todosSubtitleProject(projectChecklistAsync);
+    }
+    return phaseExecAsync.when(
+      data: (phase) {
+        final keys = phase != null && phase.checklistItems.isNotEmpty
+            ? phase.checklistItems.map((e) => e.key).toList()
+            : List<String>.from(kPhaseChecklistKeys);
+        final total = keys.length;
+        if (total == 0) return 'Nenhum item';
+        final doneCount = keys.where((k) => phaseChecklist[k] == true).length;
+        final remaining = total - doneCount;
+        if (remaining == 0) return '$total concluídos';
+        return '$remaining de $total restantes';
+      },
+      loading: () => '...',
+      error: (_, __) => '—',
+    );
+  }
+
+  Future<void> _openTodosSheet(BuildContext context, JobModel job) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => job.phases.isNotEmpty
+          ? _PhaseTodosSheet(phaseId: _resolvedCapturePhaseId(job))
+          : _ProjectTodosSheet(projectId: widget.projectId),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -82,6 +155,8 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
     final docsAsync = ref.watch(projectDocumentsProvider(widget.projectId));
     final evidencesAsync =
         ref.watch(projectDirectEvidencesProvider(widget.projectId));
+    final checklistAsync =
+        ref.watch(projectChecklistProvider(widget.projectId));
 
     return Scaffold(
       backgroundColor: AppColors.appBackground,
@@ -132,15 +207,27 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: AppColors.primary,
-        onRefresh: () async {
-          await evictWorkerJobDetailCache(ref, widget.projectId);
-          ref.invalidate(jobDetailProvider(widget.projectId));
-          ref.invalidate(projectDocumentsProvider(widget.projectId));
-          ref.invalidate(projectDirectEvidencesProvider(widget.projectId));
-        },
-        child: jobAsync.when(
+      body: Column(
+        children: [
+          ProjectUploadProgressBar(projectId: widget.projectId),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: () async {
+                final jobBefore =
+                    ref.read(jobDetailProvider(widget.projectId)).valueOrNull;
+                await evictWorkerJobDetailCache(ref, widget.projectId);
+                ref.invalidate(jobDetailProvider(widget.projectId));
+                ref.invalidate(projectDocumentsProvider(widget.projectId));
+                ref.invalidate(projectDirectEvidencesProvider(widget.projectId));
+                ref.invalidate(projectChecklistProvider(widget.projectId));
+                ref.invalidate(projectOutboxStatusProvider(widget.projectId));
+                if (jobBefore != null && jobBefore.phases.isNotEmpty) {
+                  ref.invalidate(
+                      phaseExecutionProvider(_resolvedCapturePhaseId(jobBefore)));
+                }
+              },
+              child: jobAsync.when(
           loading: () => const _ProjectOverviewSkeleton(),
           error: (e, _) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -157,13 +244,45 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
           data: (job) {
             final docsCount =
                 docsAsync.maybeWhen(data: (d) => d.length, orElse: () => 0);
-            final photos = evidencesAsync.maybeWhen(
+            final projectPhotos = evidencesAsync.maybeWhen(
               data: (d) => d,
               orElse: () => const <ProjectEvidenceModel>[],
             );
             final sortedPhasesForUi = [...job.phases]
               ..sort((a, b) => a.order.compareTo(b.order));
             final resolvedCaptureId = _resolvedCapturePhaseId(job);
+
+            final AsyncValue<PhaseExecutionModel?> phaseExecAsync =
+                job.phases.isNotEmpty
+                    ? ref.watch(phaseExecutionProvider(resolvedCaptureId))
+                    : const AsyncData<PhaseExecutionModel?>(null);
+
+            final phaseChecklist = job.phases.isNotEmpty
+                ? ref.watch(checklistProvider(resolvedCaptureId))
+                : const <String, bool>{};
+
+            if (job.phases.isNotEmpty) {
+              phaseExecAsync.whenData((phase) {
+                if (phase != null) {
+                  final keys = phase.checklistItems.isNotEmpty
+                      ? phase.checklistItems.map((e) => e.key).toList()
+                      : List<String>.from(kPhaseChecklistKeys);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!context.mounted) return;
+                    ref
+                        .read(checklistProvider(resolvedCaptureId).notifier)
+                        .syncKeys(keys);
+                  });
+                }
+              });
+            }
+
+            final phaseEvidences = job.phases.isNotEmpty
+                ? phaseExecAsync.maybeWhen(
+                    data: (p) => p?.evidences ?? const <EvidenceModel>[],
+                    orElse: () => const <EvidenceModel>[],
+                  )
+                : const <EvidenceModel>[];
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
@@ -173,141 +292,308 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                   selectedLabels: job.workerVisibleLabelIds,
                   onLabelTap: () => _openLabels(context, ref, job),
                 ),
-                if (job.phases.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  SegmentedButton<int>(
-                    segments: [
-                      ButtonSegment<int>(
-                        value: 0,
-                        label: Text(t.projectOverviewTabProject),
+                const SizedBox(height: 14),
+                _PromoCard(subtitle: t.homeHeaderSubtitle),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: LucideIcons.checkCircle2,
+                        iconColor: AppColors.info,
+                        title: 'To-Dos',
+                        subtitle: _todosSubtitleForJob(
+                          job,
+                          checklistAsync,
+                          phaseExecAsync,
+                          phaseChecklist,
+                        ),
+                        onTap: () => _openTodosSheet(context, job),
                       ),
-                      ButtonSegment<int>(
-                        value: 1,
-                        label: Text(t.jobTabPhases),
-                      ),
-                    ],
-                    style: SegmentedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
                     ),
-                    selected: {_segmentIndex},
-                    onSelectionChanged: (s) {
-                      setState(() => _segmentIndex = s.first);
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatCard(
+                        icon: LucideIcons.fileText,
+                        iconColor: const Color(0xFFB044D7),
+                        title: 'Documents',
+                        subtitle: '$docsCount Total',
+                      ),
+                    ),
+                  ],
+                ),
+                if (job.phases.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Builder(
+                    builder: (context) {
+                      final cap = job.phases.firstWhere(
+                        (p) => p.id == _resolvedCapturePhaseId(job),
+                        orElse: () => job.phases.first,
+                      );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Material(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => setState(
+                                () => _phasePickerExpanded =
+                                    !_phasePickerExpanded,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.primary
+                                        .withValues(alpha: 0.2),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 1),
+                                      child: Icon(
+                                        LucideIcons.camera,
+                                        size: 18,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        t.phaseOrderAndName(cap.order, cap.name),
+                                        style: const TextStyle(
+                                          color: AppColors.textPrimary,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          fontFamily: 'Inter',
+                                        ),
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 1),
+                                      child: Icon(
+                                        _phasePickerExpanded
+                                            ? Icons.keyboard_arrow_up
+                                            : Icons.keyboard_arrow_down,
+                                        size: 22,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeInOut,
+                            child: _phasePickerExpanded
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        t.projectOverviewSelectPhaseForMedia,
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 13,
+                                          fontFamily: 'Inter',
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      ...sortedPhasesForUi.map((phase) {
+                                        final selected =
+                                            phase.id == resolvedCaptureId;
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                              bottom: 10),
+                                          child: Material(
+                                            color: selected
+                                                ? AppColors.primaryLight
+                                                : AppColors.surface,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              onTap: () => setState(() {
+                                                _selectedCapturePhaseId =
+                                                    phase.id;
+                                                _phasePickerExpanded = false;
+                                              }),
+                                              child: Container(
+                                                width: double.infinity,
+                                                padding:
+                                                    const EdgeInsets.all(14),
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: selected
+                                                        ? AppColors.primary
+                                                            .withValues(
+                                                                alpha: 0.35)
+                                                        : AppColors.divider,
+                                                    width: selected ? 1.5 : 1,
+                                                  ),
+                                                ),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Row(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Padding(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .only(
+                                                                  top: 2),
+                                                          child: Icon(
+                                                            selected
+                                                                ? LucideIcons
+                                                                    .checkCircle2
+                                                                : LucideIcons
+                                                                    .circle,
+                                                            size: 22,
+                                                            color: selected
+                                                                ? AppColors
+                                                                    .primary
+                                                                : AppColors
+                                                                    .textTertiary,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 12),
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
+                                                            children: [
+                                                              Text(
+                                                                t.phaseOrderAndName(
+                                                                    phase.order,
+                                                                    phase.name),
+                                                                style:
+                                                                    const TextStyle(
+                                                                  color: AppColors
+                                                                      .textPrimary,
+                                                                  fontSize: 15,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  fontFamily:
+                                                                      'Inter',
+                                                                ),
+                                                                maxLines: 3,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                              ),
+                                                              const SizedBox(
+                                                                  height: 4),
+                                                              Text(
+                                                                _phaseStatusShort(
+                                                                    t,
+                                                                    phase
+                                                                        .status),
+                                                                style:
+                                                                    TextStyle(
+                                                                  color: phase.status ==
+                                                                          'in_progress'
+                                                                      ? AppColors
+                                                                          .primary
+                                                                      : AppColors
+                                                                          .textSecondary,
+                                                                  fontSize: 12,
+                                                                  fontWeight: phase.status ==
+                                                                          'in_progress'
+                                                                      ? FontWeight
+                                                                          .w600
+                                                                      : FontWeight
+                                                                          .w400,
+                                                                  fontFamily:
+                                                                      'Inter',
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ],
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      );
                     },
                   ),
                 ],
-                if (job.phases.isEmpty || _segmentIndex == 0) ...[
-                  const SizedBox(height: 14),
-                  _PromoCard(subtitle: t.homeHeaderSubtitle),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: _StatCard(
-                          icon: LucideIcons.checkCircle2,
-                          iconColor: AppColors.info,
-                          title: 'To-Dos',
-                          subtitle: '0 Remaining',
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _StatCard(
-                          icon: LucideIcons.fileText,
-                          iconColor: const Color(0xFFB044D7),
-                          title: 'Documents',
-                          subtitle: '$docsCount Total',
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 20),
+                Text(
+                  job.phases.isEmpty
+                      ? 'Photos (${projectPhotos.length})'
+                      : 'Photos (${phaseEvidences.length})',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
                   ),
-                  if (job.phases.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Builder(
-                      builder: (context) {
-                        final cap = job.phases.firstWhere(
-                          (p) => p.id == _resolvedCapturePhaseId(job),
-                          orElse: () => job.phases.first,
-                        );
-                        return Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color:
-                                  AppColors.primary.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 1),
-                                child: Icon(LucideIcons.camera,
-                                    size: 18, color: AppColors.primary),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  t.phaseOrderAndName(cap.order, cap.name),
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Inter',
-                                  ),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                ),
+                const SizedBox(height: 12),
+                if (job.phases.isEmpty
+                    ? projectPhotos.isEmpty
+                    : phaseEvidences.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.divider),
                     ),
-                  ],
-                  const SizedBox(height: 20),
-                  Text(
-                    'Photos (${photos.length})',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (photos.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.divider),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          'No photos yet',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontFamily: 'Inter',
-                          ),
+                    child: const Center(
+                      child: Text(
+                        'No photos yet',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontFamily: 'Inter',
                         ),
                       ),
-                    )
-                  else
-                    SizedBox(
-                      height: 96,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: photos.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (_, i) {
-                          final item = photos[i];
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 96,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: job.phases.isEmpty
+                          ? projectPhotos.length
+                          : phaseEvidences.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (_, i) {
+                        if (job.phases.isEmpty) {
+                          final item = projectPhotos[i];
                           return GestureDetector(
                             onTap: () {
                               final q = <String, String>{
@@ -340,156 +626,82 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                                           color: AppColors.textSecondary,
                                         ),
                                       )
-                                    : CachedNetworkImage(
+                                    : OxCachedNetworkImage(
                                         imageUrl: item.url,
+                                        width: 96,
+                                        height: 96,
                                         fit: BoxFit.cover,
+                                        placeholderBorderRadius: 12,
                                         errorWidget: (_, __, ___) => Container(
                                           color: AppColors.surface2,
-                                          child:
-                                              const Icon(LucideIcons.imageOff),
+                                          child: const Icon(
+                                              LucideIcons.imageOff),
                                         ),
                                       ),
                               ),
                             ),
                           );
-                        },
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                ],
-                if (job.phases.isNotEmpty && _segmentIndex == 1) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    t.projectOverviewSelectPhaseForMedia,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ...sortedPhasesForUi.map((phase) {
-                      final selected = phase.id == resolvedCaptureId;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Material(
-                          color: selected
-                              ? AppColors.primaryLight
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
+                        }
+                        final item = phaseEvidences[i];
+                        final isVideo = item.isVideo || item.type.startsWith('video/');
+                        return GestureDetector(
+                          onTap: () {
+                            final q = <String, String>{
+                              'url': item.url,
+                              'type': item.type,
+                              'projectId': widget.projectId,
+                            };
+                            if (item.latitude != null) {
+                              q['lat'] = item.latitude!.toString();
+                            }
+                            if (item.longitude != null) {
+                              q['lng'] = item.longitude!.toString();
+                            }
+                            context.push(
+                              Uri(
+                                path: '/execution/evidence/${item.id}',
+                                queryParameters: q,
+                              ).toString(),
+                            );
+                          },
+                          child: ClipRRect(
                             borderRadius: BorderRadius.circular(12),
-                            onTap: () => setState(
-                              () => _selectedCapturePhaseId = phase.id,
-                            ),
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: selected
-                                      ? AppColors.primary
-                                          .withValues(alpha: 0.35)
-                                      : AppColors.divider,
-                                  width: selected ? 1.5 : 1,
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 2),
-                                        child: Icon(
-                                          selected
-                                              ? LucideIcons.checkCircle2
-                                              : LucideIcons.circle,
-                                          size: 22,
-                                          color: selected
-                                              ? AppColors.primary
-                                              : AppColors.textTertiary,
-                                        ),
+                            child: SizedBox(
+                              width: 96,
+                              child: isVideo
+                                  ? Container(
+                                      color: AppColors.surface2,
+                                      child: const Icon(
+                                        LucideIcons.playCircle,
+                                        color: AppColors.textSecondary,
                                       ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              t.phaseOrderAndName(
-                                                  phase.order, phase.name),
-                                              style: const TextStyle(
-                                                color: AppColors.textPrimary,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w600,
-                                                fontFamily: 'Inter',
-                                              ),
-                                              maxLines: 3,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              _phaseStatusShort(
-                                                  t, phase.status),
-                                              style: TextStyle(
-                                                color: phase.status ==
-                                                        'in_progress'
-                                                    ? AppColors.primary
-                                                    : AppColors.textSecondary,
-                                                fontSize: 12,
-                                                fontWeight:
-                                                    phase.status ==
-                                                            'in_progress'
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w400,
-                                                fontFamily: 'Inter',
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (job.isExecuting &&
-                                      (phase.status == 'pending' ||
-                                          phase.status ==
-                                              'in_progress')) ...[
-                                    const SizedBox(height: 10),
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton(
-                                        style: TextButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        onPressed: () => context.push(
-                                          '/execution/${phase.id}',
-                                        ),
-                                        child: Text(t.jobContinueExecution),
+                                    )
+                                  : OxCachedNetworkImage(
+                                      imageUrl: item.url,
+                                      width: 96,
+                                      height: 96,
+                                      fit: BoxFit.cover,
+                                      placeholderBorderRadius: 12,
+                                      errorWidget: (_, __, ___) => Container(
+                                        color: AppColors.surface2,
+                                        child: const Icon(LucideIcons.imageOff),
                                       ),
                                     ),
-                                  ],
-                                ],
-                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                  const SizedBox(height: 80),
-                ],
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 8),
               ],
             );
           },
         ),
       ),
+        ),
+      ],
+    ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: GestureDetector(
         onTap: _openCamera,
@@ -575,10 +787,16 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
               leading: const Icon(LucideIcons.refreshCw),
               title: const Text('Atualizar projeto'),
               onTap: () async {
+                final j = job;
                 await evictWorkerJobDetailCache(ref, widget.projectId);
                 ref.invalidate(jobDetailProvider(widget.projectId));
                 ref.invalidate(projectDocumentsProvider(widget.projectId));
                 ref.invalidate(projectDirectEvidencesProvider(widget.projectId));
+                ref.invalidate(projectChecklistProvider(widget.projectId));
+                if (j != null && j.phases.isNotEmpty) {
+                  ref.invalidate(
+                      phaseExecutionProvider(_resolvedCapturePhaseId(j)));
+                }
                 if (ctx.mounted) Navigator.of(ctx).pop();
               },
             ),
@@ -744,6 +962,300 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class _PhaseTodosSheet extends ConsumerWidget {
+  const _PhaseTodosSheet({required this.phaseId});
+
+  final String phaseId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context)!;
+    final phaseAsync = ref.watch(phaseExecutionProvider(phaseId));
+    final checklist = ref.watch(checklistProvider(phaseId));
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(
+                color: AppColors.divider,
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+              child: Row(
+                children: [
+                  const SizedBox(width: 36),
+                  const Expanded(
+                    child: Text(
+                      'To-Dos',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.55,
+              ),
+              child: phaseAsync.when(
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child:
+                        CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                ),
+                error: (e, _) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    UserErrorMessage.from(
+                      e,
+                      Localizations.localeOf(context),
+                    ),
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                data: (phase) {
+                  if (phase == null) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          'Fase não encontrada.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  final checklistItems = phase.checklistItems.isNotEmpty
+                      ? phase.checklistItems
+                      : kPhaseChecklistKeys
+                          .map(
+                            (key) => PhaseChecklistItemModel(
+                              key: key,
+                              label: _phaseChecklistLabelForTodos(t, key),
+                              requiresPhoto: key == 'photo_doc',
+                              order: 0,
+                            ),
+                          )
+                          .toList();
+                  if (checklistItems.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          'Nenhum item no checklist.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView(
+                    shrinkWrap: true,
+                    children: checklistItems
+                        .map(
+                          (item) => CheckboxListTile(
+                            value: checklist[item.key] ?? false,
+                            activeColor: AppColors.primary,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            onChanged: (_) => ref
+                                .read(checklistProvider(phaseId).notifier)
+                                .toggle(item.key),
+                            title: Text(
+                              item.requiresPhoto
+                                  ? '${item.label} (${t.phaseAiChecklistRequiresPhoto})'
+                                  : item.label,
+                              style: const TextStyle(fontFamily: 'Inter'),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectTodosSheet extends ConsumerStatefulWidget {
+  const _ProjectTodosSheet({required this.projectId});
+
+  final String projectId;
+
+  @override
+  ConsumerState<_ProjectTodosSheet> createState() => _ProjectTodosSheetState();
+}
+
+class _ProjectTodosSheetState extends ConsumerState<_ProjectTodosSheet> {
+  bool _saving = false;
+
+  Future<void> _toggle(
+    ProjectChecklistItemModel item,
+    List<ProjectChecklistItemModel> list,
+  ) async {
+    setState(() => _saving = true);
+    final updated = list
+        .map((e) => e.id == item.id ? e.copyWith(done: !e.done) : e)
+        .toList();
+    try {
+      await ref
+          .read(projectChecklistUpdateProvider.notifier)
+          .saveChecklist(widget.projectId, updated);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final checklistAsync =
+        ref.watch(projectChecklistProvider(widget.projectId));
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(
+                color: AppColors.divider,
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+              child: Row(
+                children: [
+                  const SizedBox(width: 36),
+                  const Expanded(
+                    child: Text(
+                      'To-Dos',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.55,
+              ),
+              child: checklistAsync.when(
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child:
+                        CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                ),
+                error: (e, _) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    UserErrorMessage.from(
+                      e,
+                      Localizations.localeOf(context),
+                    ),
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                data: (items) {
+                  if (items.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          'Nenhum item no checklist ainda.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView(
+                    shrinkWrap: true,
+                    children: items
+                        .map(
+                          (item) => CheckboxListTile(
+                            value: item.done,
+                            activeColor: AppColors.primary,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            onChanged: _saving
+                                ? null
+                                : (_) => _toggle(item, items),
+                            title: Text(
+                              item.requiresPhoto
+                                  ? '${item.label} (${t.phaseAiChecklistRequiresPhoto})'
+                                  : item.label,
+                              style: const TextStyle(fontFamily: 'Inter'),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1024,16 +1536,18 @@ class _StatCard extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   final IconData icon;
   final Color iconColor;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final inner = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -1074,6 +1588,17 @@ class _StatCard extends StatelessWidget {
         ],
       ),
     );
+    if (onTap != null) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: inner,
+        ),
+      );
+    }
+    return inner;
   }
 }
 

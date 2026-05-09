@@ -5,30 +5,34 @@ import 'native_camera_capture_screen.dart';
 
 /// Abre a captura integrada ao app worker (`camera` package), não o app de câmera do sistema.
 Future<XFile?> openNativeCameraPhoto(BuildContext context) async {
-  final captured = await Navigator.of(context).push<NativeCameraCaptureResult>(
-    MaterialPageRoute<NativeCameraCaptureResult>(
+  final captured =
+      await Navigator.of(context).push<List<NativeCameraCaptureResult>>(
+    MaterialPageRoute<List<NativeCameraCaptureResult>>(
       fullscreenDialog: true,
       builder: (_) => const NativeCameraCaptureScreen(
         initialMode: NativeCameraMode.photo,
         availableModes: {NativeCameraMode.photo},
+        allowMultiCapture: false,
       ),
     ),
   );
-  if (captured == null) return null;
-  return XFile(captured.path);
+  if (captured == null || captured.isEmpty) return null;
+  return XFile(captured.first.path);
 }
 
 /// Grava vídeo com a mesma UI nativa do worker.
 Future<XFile?> openNativeCameraVideo(BuildContext context) async {
-  final captured = await Navigator.of(context).push<NativeCameraCaptureResult>(
-    MaterialPageRoute<NativeCameraCaptureResult>(
+  final captured =
+      await Navigator.of(context).push<List<NativeCameraCaptureResult>>(
+    MaterialPageRoute<List<NativeCameraCaptureResult>>(
       fullscreenDialog: true,
       builder: (_) => const NativeCameraCaptureScreen(
         initialMode: NativeCameraMode.video,
         availableModes: {NativeCameraMode.video},
+        allowMultiCapture: false,
       ),
     ),
   );
-  if (captured == null) return null;
-  return XFile(captured.path);
+  if (captured == null || captured.isEmpty) return null;
+  return XFile(captured.first.path);
 }

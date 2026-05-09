@@ -1391,6 +1391,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeQuickActionMap => 'Mapa';
 
   @override
+  String get workerMapTitle => 'Mapa de projetos';
+
+  @override
+  String get workerMapEmpty =>
+      'Nenhum projeto com endereco para mostrar no mapa.';
+
+  @override
+  String workerMapGeocodeWarning(int count) {
+    return '$count projeto(s) nao puderam ser colocados no mapa.';
+  }
+
+  @override
+  String get workerMapLocationPermissionDenied =>
+      'E preciso permitir a localizacao para centrar o mapa na sua posicao.';
+
+  @override
   String get homeRecentActivity => 'Atividade Recente';
 
   @override
@@ -1724,6 +1740,50 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cameraSendToProject => 'Enviar ao projeto';
+
+  @override
+  String cameraSendBatchToProject(int count) {
+    return 'Enviar $count ao projeto';
+  }
+
+  @override
+  String cameraAddBatchToPhase(int count) {
+    return 'Adicionar $count à Fase';
+  }
+
+  @override
+  String get cameraAddMore => 'Adicionar mais';
+
+  @override
+  String get cameraDiscardItem => 'Remover este item';
+
+  @override
+  String cameraUploadingProgress(int current, int total) {
+    return 'Enviando $current de $total…';
+  }
+
+  @override
+  String cameraBatchPartial(int success, int failed) {
+    return '$success enviados, $failed falharam';
+  }
+
+  @override
+  String cameraBatchEnqueued(int count) {
+    return '$count itens na fila — a enviar em segundo plano';
+  }
+
+  @override
+  String projectUploadInProgress(int current, int total) {
+    return 'A enviar $current de $total…';
+  }
+
+  @override
+  String projectUploadFailed(int count) {
+    return '$count falharam — toque para repetir';
+  }
+
+  @override
+  String get projectUploadBackground => 'A enviar ficheiros em segundo plano…';
 
   @override
   String get projectOverviewTabProject => 'Projeto';

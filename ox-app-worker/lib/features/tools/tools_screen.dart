@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_empty_state.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
 import '../profile/profile_provider.dart';
@@ -314,19 +314,10 @@ class _ToolTile extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (tool.imageUrl != null && tool.imageUrl!.isNotEmpty)
-                    CachedNetworkImage(
+                    OxCachedNetworkImage(
                       imageUrl: tool.imageUrl!,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: AppColors.surface2,
-                        child: const Center(
-                          child: Icon(
-                            LucideIcons.wrench,
-                            size: 32,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
+                      placeholderBorderRadius: 12,
                       errorWidget: (_, __, ___) => Container(
                         color: AppColors.surface2,
                         child: const Center(

@@ -64,6 +64,8 @@
 	<string>O app precisa do microfone para gravar comentarios em audio nas evidencias.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>O app usa sua localizacao para atualizar sua posicao para a equipe de administracao.</string>
+	<key>GMSApiKey</key>
+	<string></string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

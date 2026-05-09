@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http_parser/http_parser.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/api/multipart_upload.dart';
 import '../../core/cache/cached_remote.dart';
 import '../../core/storage/local_db.dart';
 import '../../core/sync/evidence_sync.dart';
@@ -478,8 +479,7 @@ class PhaseSignatureModel {
 // --- Providers ---
 
 final phaseExecutionProvider =
-    FutureProvider.family<PhaseExecutionModel?, String?>((ref, phaseId) async {
-  if (phaseId == null) return null;
+    FutureProvider.family<PhaseExecutionModel?, String>((ref, phaseId) async {
   final api = ref.watch(apiClientProvider);
   final result = await cachedRemote<PhaseExecutionModel>(
     localDb: ref.read(localDbProvider),
@@ -750,14 +750,11 @@ class ProjectEvidenceUploadNotifier extends AsyncNotifier<void> {
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       });
 
-      await api.dio.post(
-        ApiEndpoints.projectEvidences(projectId),
+      await postMultipartWithRetries(
+        dio: api.dio,
+        path: ApiEndpoints.projectEvidences(projectId),
         data: formData,
         onSendProgress: onSendProgress,
-        options: Options(
-          sendTimeout: const Duration(minutes: 5),
-          receiveTimeout: const Duration(minutes: 5),
-        ),
       );
 
       ref.invalidate(projectDirectEvidencesProvider(projectId));
@@ -827,16 +824,11 @@ class EvidenceUploadNotifier extends AsyncNotifier<void> {
         if (gps != null) 'capturedAt': gps.capturedAt.toIso8601String(),
       });
 
-      await api.dio.post(
-        ApiEndpoints.phaseEvidence(phaseId),
+      await postMultipartWithRetries(
+        dio: api.dio,
+        path: ApiEndpoints.phaseEvidence(phaseId),
         data: formData,
         onSendProgress: onSendProgress,
-        options: Options(
-          // Nao definir multipart/form-data aqui: o Dio inclui o boundary automaticamente.
-          // Upload de video pode levar mais de 30s em rede movel.
-          sendTimeout: const Duration(minutes: 5),
-          receiveTimeout: const Duration(minutes: 5),
-        ),
       );
 
       final phaseSnap = await ref.read(phaseExecutionProvider(phaseId).future);
@@ -1043,6 +1035,109 @@ final phaseOutboxStatusProvider = FutureProvider.autoDispose
     pendingCount: pending,
     failedCount: failed,
     inProgress: inProgress,
+  );
+});
+
+const _kProjectBarUploadTypes = <EvidenceOutboxActionType>{
+  EvidenceOutboxActionType.uploadPhoto,
+  EvidenceOutboxActionType.uploadVideo,
+  EvidenceOutboxActionType.uploadProjectPhoto,
+  EvidenceOutboxActionType.uploadProjectVideo,
+  EvidenceOutboxActionType.uploadProjectDocument,
+};
+
+/// Upload queue scoped to a project: project-level outbox rows + all phases of the job.
+class ProjectUploadOutboxStatus {
+  const ProjectUploadOutboxStatus({
+    required this.activeCount,
+    required this.failedCount,
+    this.progressDone,
+    this.progressTotal,
+  });
+
+  /// pending + inProgress + retryWait
+  final int activeCount;
+  final int failedCount;
+  final int? progressDone;
+  final int? progressTotal;
+
+  bool get showBar => activeCount > 0 || failedCount > 0;
+
+  double? get progressValue {
+    final t = progressTotal;
+    final d = progressDone;
+    if (t == null || t <= 0 || d == null) return null;
+    return d.clamp(0, t) / t;
+  }
+}
+
+final projectOutboxStatusProvider = FutureProvider.autoDispose
+    .family<ProjectUploadOutboxStatus, String>((ref, projectId) async {
+  final repo = ref.watch(evidenceLocalRepositoryProvider);
+  final job = await ref.watch(jobDetailProvider(projectId).future);
+  final phaseIds = job.phases.map((e) => e.id).toSet();
+  final all = await repo.listOutbox();
+
+  final relevant = all.where((e) {
+    if (!_kProjectBarUploadTypes.contains(e.actionType)) return false;
+    if (e.entityId == projectId) return true;
+    return phaseIds.contains(e.entityId);
+  }).toList();
+
+  var activeCount = 0;
+  var failedCount = 0;
+  for (final e in relevant) {
+    switch (e.state) {
+      case EvidenceOutboxState.pending:
+      case EvidenceOutboxState.inProgress:
+      case EvidenceOutboxState.retryWait:
+        activeCount++;
+        break;
+      case EvidenceOutboxState.failedPermanent:
+        failedCount++;
+        break;
+      case EvidenceOutboxState.completed:
+        break;
+    }
+  }
+
+  int? targetBatchId;
+  for (final e in relevant) {
+    final raw = e.payload['camBatchId'];
+    if (raw is! int) continue;
+    final busy = e.state == EvidenceOutboxState.pending ||
+        e.state == EvidenceOutboxState.inProgress ||
+        e.state == EvidenceOutboxState.retryWait;
+    if (busy) {
+      if (targetBatchId == null || raw > targetBatchId) {
+        targetBatchId = raw;
+      }
+    }
+  }
+
+  int? progressTotal;
+  int? progressDone;
+  if (targetBatchId != null) {
+    final batchItems = relevant
+        .where((e) => e.payload['camBatchId'] == targetBatchId)
+        .toList();
+    for (final e in batchItems) {
+      final t = e.payload['camBatchSize'];
+      if (t is int) {
+        progressTotal = t;
+        break;
+      }
+    }
+    progressDone = batchItems
+        .where((e) => e.state == EvidenceOutboxState.completed)
+        .length;
+  }
+
+  return ProjectUploadOutboxStatus(
+    activeCount: activeCount,
+    failedCount: failedCount,
+    progressDone: progressDone,
+    progressTotal: progressTotal,
   );
 });
 

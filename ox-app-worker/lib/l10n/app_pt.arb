@@ -880,6 +880,15 @@
   "homeHeaderSubtitle": "Veja seus projetos de hoje",
   "homeQuickActionMyProjects": "Meus Projetos",
   "homeQuickActionMap": "Mapa",
+  "workerMapTitle": "Mapa de projetos",
+  "workerMapEmpty": "Nenhum projeto com endereco para mostrar no mapa.",
+  "workerMapGeocodeWarning": "{count} projeto(s) nao puderam ser colocados no mapa.",
+  "@workerMapGeocodeWarning": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "workerMapLocationPermissionDenied": "E preciso permitir a localizacao para centrar o mapa na sua posicao.",
   "homeRecentActivity": "Atividade Recente",
   "homeNoRecentActivity": "Nenhuma atividade recente",
   "homeNoRecentPhotos": "Ainda sem imagens recentes nos teus projetos.",
@@ -1019,6 +1028,46 @@
   },
 
   "cameraSendToProject": "Enviar ao projeto",
+  "cameraSendBatchToProject": "Enviar {count} ao projeto",
+  "@cameraSendBatchToProject": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cameraAddBatchToPhase": "Adicionar {count} à Fase",
+  "@cameraAddBatchToPhase": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cameraAddMore": "Adicionar mais",
+  "cameraDiscardItem": "Remover este item",
+  "cameraUploadingProgress": "Enviando {current} de {total}…",
+  "@cameraUploadingProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "cameraBatchPartial": "{success} enviados, {failed} falharam",
+  "@cameraBatchPartial": {
+    "placeholders": {
+      "success": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "cameraBatchEnqueued": "{count} itens na fila — a enviar em segundo plano",
+  "@cameraBatchEnqueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectUploadInProgress": "A enviar {current} de {total}…",
+  "@projectUploadInProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "projectUploadFailed": "{count} falharam — toque para repetir",
+  "@projectUploadFailed": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectUploadBackground": "A enviar ficheiros em segundo plano…",
   "projectOverviewTabProject": "Projeto",
   "projectOverviewSelectPhaseForMedia": "Toque numa fase abaixo — a câmera envia para a fase selecionada.",
   "projectOverviewPhaseCompletedNoMedia": "Esta fase já está concluída. Escolha outra fase.",

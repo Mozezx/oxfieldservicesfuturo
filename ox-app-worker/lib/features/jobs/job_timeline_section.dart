@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../l10n/app_localizations.dart';
 import 'job_timeline_models.dart';
@@ -387,22 +387,12 @@ class _CompactEventTile extends StatelessWidget {
                         color: AppColors.textSecondary,
                       ),
                     )
-                  : CachedNetworkImage(
+                  : OxCachedNetworkImage(
                       imageUrl: resolved,
+                      width: 40,
+                      height: 40,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: AppColors.surface2,
-                        child: const Center(
-                          child: SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.accent,
-                            ),
-                          ),
-                        ),
-                      ),
+                      placeholderBorderRadius: 6,
                       errorWidget: (_, __, ___) => Container(
                         color: AppColors.surface2,
                         child: const Icon(

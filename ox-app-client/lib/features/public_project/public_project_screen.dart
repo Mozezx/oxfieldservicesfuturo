@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_button.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_input.dart';
 import '../../features/phases/evidence_media.dart';
 import '../../features/phases/phase_provider.dart';
@@ -419,10 +419,11 @@ class _Header extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 12),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 48, maxWidth: 120),
-                  child: CachedNetworkImage(
+                  child: OxCachedNetworkImage(
                     imageUrl: logo,
                     fit: BoxFit.contain,
                     alignment: Alignment.centerLeft,
+                    placeholderBorderRadius: 6,
                     errorWidget: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),

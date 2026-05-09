@@ -1,6 +1,7 @@
 'use client'
 
 import { portalCopy } from './labels'
+import { portalShortDate } from './portalDates'
 
 const DISPLAY_CURRENCY = (process.env.NEXT_PUBLIC_STRIPE_DISPLAY_CURRENCY ?? 'EUR').toUpperCase()
 
@@ -37,13 +38,7 @@ export function PublicPendingInvoices({
         <ul className="mt-4 space-y-3">
         {invoices.map((inv) => {
           const href = `/pay/${inv.id}?token=${encodeURIComponent(inv.payToken)}`
-          const due =
-            inv.dueDate &&
-            new Date(inv.dueDate).toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })
+          const due = inv.dueDate && portalShortDate(inv.dueDate)
           return (
             <li
               key={inv.id}

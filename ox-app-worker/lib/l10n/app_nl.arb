@@ -481,6 +481,15 @@
   "homeHeaderSubtitle": "Bekijk je projecten van vandaag",
   "homeQuickActionMyProjects": "Mijn Projecten",
   "homeQuickActionMap": "Kaart",
+  "workerMapTitle": "Projectkaart",
+  "workerMapEmpty": "Geen projecten met een adres om op de kaart te tonen.",
+  "workerMapGeocodeWarning": "{count} projecten konden niet op de kaart worden gezet.",
+  "@workerMapGeocodeWarning": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "workerMapLocationPermissionDenied": "Locatietoestemming is nodig om de kaart op uw positie te centreren.",
   "homeRecentActivity": "Recente activiteit",
   "homeNoRecentActivity": "Geen recente activiteit",
   "homeNoRecentPhotos": "Nog geen recente foto's in je projecten.",
@@ -553,6 +562,46 @@
   "cameraDiscard": "Verwerpen",
   "cameraAddToPhase": "Aan fase toevoegen",
   "cameraSendToProject": "Naar project verzenden",
+  "cameraSendBatchToProject": "{count} naar project verzenden",
+  "@cameraSendBatchToProject": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cameraAddBatchToPhase": "{count} aan fase toevoegen",
+  "@cameraAddBatchToPhase": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cameraAddMore": "Meer toevoegen",
+  "cameraDiscardItem": "Dit item verwijderen",
+  "cameraUploadingProgress": "{current} van {total} verzenden…",
+  "@cameraUploadingProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "cameraBatchPartial": "{success} verzonden, {failed} mislukt",
+  "@cameraBatchPartial": {
+    "placeholders": {
+      "success": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "cameraBatchEnqueued": "{count} items in de wachtrij — upload op de achtergrond",
+  "@cameraBatchEnqueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectUploadInProgress": "{current} van {total} verzenden…",
+  "@projectUploadInProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "projectUploadFailed": "{count} mislukt — tik om opnieuw te proberen",
+  "@projectUploadFailed": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectUploadBackground": "Bestanden op de achtergrond uploaden…",
   "projectOverviewTabProject": "Project",
   "projectOverviewSelectPhaseForMedia": "Tik hieronder op een fase — de camera uploadt naar de gekozen fase.",
   "projectOverviewPhaseCompletedNoMedia": "Deze fase is al afgerond. Kies een andere fase.",

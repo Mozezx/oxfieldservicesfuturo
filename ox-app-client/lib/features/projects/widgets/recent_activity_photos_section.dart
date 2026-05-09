@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/ox_cached_network_image.dart';
 import '../../../l10n/app_localizations.dart';
 import '../recent_work_images_provider.dart';
 
@@ -157,12 +157,12 @@ class _RecentImageTile extends StatelessWidget {
                   child: SizedBox(
                     width: 104,
                     height: 104,
-                    child: CachedNetworkImage(
+                    child: OxCachedNetworkImage(
                       imageUrl: imageUrl,
+                      width: 104,
+                      height: 104,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: AppColors.surface2,
-                      ),
+                      placeholderBorderRadius: 14,
                       errorWidget: (_, __, ___) => Container(
                         color: AppColors.surface2,
                         alignment: Alignment.center,

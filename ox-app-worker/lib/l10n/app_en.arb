@@ -482,6 +482,15 @@
   "homeHeaderSubtitle": "See your projects for today",
   "homeQuickActionMyProjects": "My Projects",
   "homeQuickActionMap": "Map",
+  "workerMapTitle": "Project map",
+  "workerMapEmpty": "No projects with an address to show on the map.",
+  "workerMapGeocodeWarning": "{count} projects could not be placed on the map.",
+  "@workerMapGeocodeWarning": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "workerMapLocationPermissionDenied": "Location permission is needed to center the map on your position.",
   "homeRecentActivity": "Recent Activity",
   "homeNoRecentActivity": "No recent activity",
   "homeNoRecentPhotos": "No recent photos from your projects yet.",
@@ -554,6 +563,46 @@
   "cameraDiscard": "Discard",
   "cameraAddToPhase": "Add to phase",
   "cameraSendToProject": "Send to project",
+  "cameraSendBatchToProject": "Send {count} to project",
+  "@cameraSendBatchToProject": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cameraAddBatchToPhase": "Add {count} to phase",
+  "@cameraAddBatchToPhase": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cameraAddMore": "Add more",
+  "cameraDiscardItem": "Remove this item",
+  "cameraUploadingProgress": "Sending {current} of {total}…",
+  "@cameraUploadingProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "cameraBatchPartial": "{success} sent, {failed} failed",
+  "@cameraBatchPartial": {
+    "placeholders": {
+      "success": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "cameraBatchEnqueued": "{count} items queued — uploading in background",
+  "@cameraBatchEnqueued": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectUploadInProgress": "Sending {current} of {total}…",
+  "@projectUploadInProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "projectUploadFailed": "{count} failed — tap to retry",
+  "@projectUploadFailed": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "projectUploadBackground": "Uploading files in the background…",
   "projectOverviewTabProject": "Project",
   "projectOverviewSelectPhaseForMedia": "Tap a phase below — camera uploads go to the selected phase.",
   "projectOverviewPhaseCompletedNoMedia": "This phase is already completed. Choose another phase.",

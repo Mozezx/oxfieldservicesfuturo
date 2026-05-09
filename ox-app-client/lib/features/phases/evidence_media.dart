@@ -1,9 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import 'phase_provider.dart';
 
 /// Miniatura na galeria: imagem via rede; vídeo tenta renderizar o primeiro frame.
@@ -35,22 +35,10 @@ class EvidenceThumbnail extends StatelessWidget {
       );
     }
 
-    return CachedNetworkImage(
+    return OxCachedNetworkImage(
       imageUrl: ApiEndpoints.resolvePublicMediaUrl(evidence.url),
       fit: fit,
-      placeholder: (_, __) => Container(
-        color: AppColors.surface2,
-        child: const Center(
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.accent,
-            ),
-          ),
-        ),
-      ),
+      placeholderBorderRadius: 8,
       errorWidget: (_, __, ___) => Container(
         color: AppColors.surface2,
         child: const Icon(LucideIcons.image, color: AppColors.textSecondary),
@@ -177,12 +165,10 @@ void showEvidenceViewer(BuildContext context, EvidenceModel evidence) {
           children: [
             Center(
               child: InteractiveViewer(
-                child: CachedNetworkImage(
+                child: OxCachedNetworkImage(
                   imageUrl: ApiEndpoints.resolvePublicMediaUrl(evidence.url),
                   fit: BoxFit.contain,
-                  placeholder: (_, __) => const Center(
-                    child: CircularProgressIndicator(color: AppColors.accent),
-                  ),
+                  placeholderBorderRadius: 0,
                   errorWidget: (_, __, ___) => const Icon(
                     LucideIcons.image,
                     color: Colors.white54,

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -22,6 +24,14 @@ android {
     }
 
     defaultConfig {
+        val localProps = Properties()
+        val lpFile = rootProject.file("local.properties")
+        if (lpFile.exists()) {
+            lpFile.inputStream().use { localProps.load(it) }
+        }
+        val googleMapsKey = localProps.getProperty("GOOGLE_MAPS_API_KEY") ?: ""
+        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsKey
+
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.oxfieldservices.ox_app_worker"
         // You can update the following values to match your application needs.

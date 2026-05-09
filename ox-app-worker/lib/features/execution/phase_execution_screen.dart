@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:signature/signature.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_button.dart';
@@ -93,7 +93,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
       return const _NoActivePhaseScreen();
     }
 
-    final phaseAsync = ref.watch(phaseExecutionProvider(phaseId));
+    final phaseAsync = ref.watch(phaseExecutionProvider(phaseId!));
     final checklist = ref.watch(checklistProvider(phaseId!));
     final submitState = ref.watch(phaseSubmitProvider(phaseId!));
     final draft = ref.watch(evidenceDraftProvider(phaseId!));
@@ -191,7 +191,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
           return RefreshIndicator(
             color: AppColors.accent,
             onRefresh: () async {
-              ref.invalidate(phaseExecutionProvider(phaseId));
+              ref.invalidate(phaseExecutionProvider(phaseId!));
               await ref.read(phaseExecutionProvider(phaseId!).future);
               final refreshed =
                   ref.read(phaseExecutionProvider(phaseId!)).valueOrNull;
@@ -529,22 +529,10 @@ class PhaseExecutionScreen extends ConsumerWidget {
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  CachedNetworkImage(
+                                  OxCachedNetworkImage(
                                     imageUrl: evidence.url,
                                     fit: BoxFit.cover,
-                                    placeholder: (_, __) => Container(
-                                      color: AppColors.surface2,
-                                      child: const Center(
-                                        child: SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: AppColors.accent,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                    placeholderBorderRadius: 8,
                                     errorWidget: (_, __, ___) => Container(
                                       color: AppColors.surface2,
                                       child: const Icon(LucideIcons.image,

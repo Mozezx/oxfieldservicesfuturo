@@ -50,8 +50,6 @@ class HomeTab extends ConsumerWidget {
             // Quick Actions
             const SliverToBoxAdapter(child: _QuickActionsRow()),
 
-            const SliverToBoxAdapter(child: _MyTeamSection()),
-
             // Recent photo updates (all workers on shared projects)
             const SliverToBoxAdapter(
               child: _RecentActivitySection(),
@@ -61,6 +59,8 @@ class HomeTab extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _WorkspaceSection(jobsAsync: jobsAsync),
             ),
+
+            const SliverToBoxAdapter(child: _MyTeamSection()),
 
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
@@ -239,7 +239,7 @@ class _QuickActionsRow extends StatelessWidget {
             child: _QuickActionCard(
               icon: LucideIcons.mapPin,
               label: t.homeQuickActionMap,
-              onTap: () {}, // future: map view
+              onTap: () => context.push('/worker-map'),
             ),
           ),
         ],

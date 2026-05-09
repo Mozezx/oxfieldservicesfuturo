@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../l10n/app_localizations.dart';
@@ -380,10 +380,10 @@ class _ProjectDirectWorkScreenState
                                       ),
                                     ),
                                   )
-                                : CachedNetworkImage(
+                                : OxCachedNetworkImage(
                                     imageUrl: ev.url,
                                     fit: BoxFit.cover,
-                                    width: double.infinity,
+                                    placeholderBorderRadius: 8,
                                     errorWidget: (_, __, ___) => Container(
                                       color: AppColors.surface2,
                                       child: const Icon(LucideIcons.imageOff),

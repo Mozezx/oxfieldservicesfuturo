@@ -59,12 +59,27 @@ class _RealtimeSyncListenerState extends ConsumerState<RealtimeSyncListener> {
         if (!mounted) return;
         final scopes = _parseScopes(payload);
         if (scopes.isEmpty) return;
-        applyWorkerRealtimeScopes(ref.invalidate, scopes);
+        final resourceId = _parseResourceId(payload);
+        applyWorkerRealtimeScopes(
+          ref.invalidate,
+          scopes,
+          resourceId: resourceId,
+        );
       },
     );
 
     ch.subscribe();
     _channel = ch;
+  }
+
+  static String? _parseResourceId(Map<String, dynamic> payload) {
+    final direct = payload['resourceId'];
+    if (direct is String && direct.isNotEmpty) return direct;
+    final nested = payload['payload'];
+    if (nested is Map<String, dynamic>) {
+      return _parseResourceId(nested);
+    }
+    return null;
   }
 
   static Set<String> _parseScopes(Map<String, dynamic> payload) {

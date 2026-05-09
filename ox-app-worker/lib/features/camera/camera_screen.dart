@@ -1,13 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/sync/evidence_sync.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../execution/execution_provider.dart';
@@ -15,6 +15,21 @@ import '../execution/native_camera_capture_screen.dart'
     show NativeCameraCaptureResult, NativeCameraCaptureScreen, NativeCameraMode;
 import '../jobs/jobs_provider.dart';
 import '../jobs/job_documents_provider.dart';
+
+EvidenceGpsData? _gpsFromResult(NativeCameraCaptureResult r) {
+  if (r.isVideo ||
+      r.latitude == null ||
+      r.longitude == null ||
+      r.capturedAt == null) {
+    return null;
+  }
+  return EvidenceGpsData(
+    latitude: r.latitude!,
+    longitude: r.longitude!,
+    gpsAccuracy: r.gpsAccuracy,
+    capturedAt: r.capturedAt!,
+  );
+}
 
 /// Extra for [GoRoute] `/camera/session`: use [projectId] only for projetos sem
 /// fases (upload direto no projeto); com fases, envie [phaseId] para anexar à fase.
@@ -60,7 +75,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
     try {
       final result =
-          await Navigator.of(context).push<NativeCameraCaptureResult>(
+          await Navigator.of(context).push<List<NativeCameraCaptureResult>>(
         MaterialPageRoute(
           builder: (_) => const NativeCameraCaptureScreen(
             initialMode: NativeCameraMode.photo,
@@ -75,30 +90,16 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       );
 
       if (!mounted) return;
-      if (result == null) {
+      if (result == null || result.isEmpty) {
         context.pop();
         return;
       }
 
-      Position? gps;
-      if (!result.isVideo) {
-        final status = await Permission.locationWhenInUse.request();
-        if (status.isGranted) {
-          try {
-            gps = await Geolocator.getCurrentPosition(
-              desiredAccuracy: LocationAccuracy.high,
-              timeLimit: const Duration(seconds: 5),
-            );
-          } catch (_) {}
-        }
-      }
-
       if (!mounted) return;
-      await Navigator.of(context).push(
+      await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => _CapturePreviewScreen(
-            capture: result,
-            gps: gps,
+            items: result,
             selectedProjectId: widget.selectedProjectId,
             selectedPhaseId: widget.selectedPhaseId,
             onDiscardExitSession: () {
@@ -156,15 +157,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
 class _CapturePreviewScreen extends ConsumerStatefulWidget {
   const _CapturePreviewScreen({
-    required this.capture,
-    this.gps,
+    required this.items,
     this.selectedProjectId,
     this.selectedPhaseId,
     this.onDiscardExitSession,
   });
 
-  final NativeCameraCaptureResult capture;
-  final Position? gps;
+  final List<NativeCameraCaptureResult> items;
   final String? selectedProjectId;
   final String? selectedPhaseId;
 
@@ -178,14 +177,21 @@ class _CapturePreviewScreen extends ConsumerStatefulWidget {
 
 class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
   final _noteCtrl = TextEditingController();
-  bool _saving = false;
-  VideoPlayerController? _videoController;
-  Future<void>? _videoInit;
+  late List<NativeCameraCaptureResult> _items;
+  late final PageController _pageController;
+  int _currentIndex = 0;
+  final Map<String, VideoPlayerController> _videoControllers = {};
+  final Map<String, Future<void>> _videoInits = {};
 
   /// When the job has multiple phases, the worker can change target on this sheet.
   String? _phasePickOverride;
 
   void _discardPreview() {
+    for (final c in _videoControllers.values) {
+      c.dispose();
+    }
+    _videoControllers.clear();
+    _videoInits.clear();
     Navigator.of(context).pop();
     widget.onDiscardExitSession?.call();
   }
@@ -193,31 +199,104 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.capture.isVideo) {
-      _initVideoPreview();
+    _items = List<NativeCameraCaptureResult>.from(widget.items);
+    _pageController = PageController(initialPage: 0);
+    if (_items.isNotEmpty && _items[0].isVideo) {
+      _initVideoController(_items[0].path);
     }
   }
 
-  Future<void> _initVideoPreview() async {
-    final path = widget.capture.path;
+  Future<void> _initVideoController(String path) async {
+    if (_videoControllers.containsKey(path)) return;
     final controller = VideoPlayerController.file(File(path));
-    if (!mounted) {
-      await controller.dispose();
-      return;
-    }
-    setState(() {
-      _videoController = controller;
-      _videoInit = controller.initialize().then((_) {
-        if (!mounted) return;
+    _videoControllers[path] = controller;
+    _videoInits[path] = controller.initialize().then((_) {
+      if (mounted) {
         controller.setLooping(false);
         controller.pause();
-      });
+      }
     });
+    await _videoInits[path];
+    if (mounted) setState(() {});
+  }
+
+  void _disposeVideoAtPath(String path) {
+    final c = _videoControllers.remove(path);
+    _videoInits.remove(path);
+    c?.dispose();
+  }
+
+  void _onPageChanged(int i) {
+    final previousIndex = _currentIndex;
+    setState(() => _currentIndex = i);
+
+    if (previousIndex < _items.length) {
+      final prev = _items[previousIndex];
+      if (prev.isVideo) {
+        _videoControllers[prev.path]?.pause();
+      }
+    }
+    if (i < _items.length && _items[i].isVideo) {
+      _initVideoController(_items[i].path);
+    }
+  }
+
+  void _removeAt(int index) {
+    if (index < 0 || index >= _items.length) return;
+    if (_items.length == 1) {
+      _discardPreview();
+      return;
+    }
+
+    final removedPath = _items[index].path;
+    _disposeVideoAtPath(removedPath);
+
+    setState(() {
+      _items.removeAt(index);
+    });
+
+    var newIndex = _currentIndex;
+    if (index < _currentIndex) {
+      newIndex = _currentIndex - 1;
+    } else if (index == _currentIndex && _currentIndex >= _items.length) {
+      newIndex = _items.length - 1;
+    }
+    _currentIndex = newIndex.clamp(0, _items.length - 1);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pageController.hasClients) return;
+      _pageController.jumpToPage(_currentIndex);
+    });
+    setState(() {});
+  }
+
+  Future<void> _addMoreFromCamera() async {
+    final initialMode =
+        _items.isNotEmpty ? _items.last.mode : NativeCameraMode.photo;
+    final more =
+        await Navigator.of(context).push<List<NativeCameraCaptureResult>>(
+      MaterialPageRoute(
+        builder: (_) => NativeCameraCaptureScreen(
+          initialMode: initialMode,
+          availableModes: const {
+            NativeCameraMode.photo,
+            NativeCameraMode.video,
+            NativeCameraMode.walkthrough,
+          },
+        ),
+      ),
+    );
+    if (!mounted || more == null || more.isEmpty) return;
+    setState(() => _items.addAll(more));
   }
 
   @override
   void dispose() {
-    _videoController?.dispose();
+    _pageController.dispose();
+    for (final c in _videoControllers.values) {
+      c.dispose();
+    }
+    _videoControllers.clear();
     _noteCtrl.dispose();
     super.dispose();
   }
@@ -236,8 +315,7 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
     if (eligible.isEmpty) {
       return job.phases.isNotEmpty ? job.phases.first.id : null;
     }
-    final active =
-        eligible.where((p) => p.status == 'in_progress').toList();
+    final active = eligible.where((p) => p.status == 'in_progress').toList();
     return active.isNotEmpty ? active.first.id : eligible.first.id;
   }
 
@@ -252,9 +330,6 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
     return _defaultPhaseId(job);
   }
 
-  /// Alinha com o dashboard: aceita `in_progress` ou a primeira `pending` por [order].
-  /// O backend só aceita upload em `in_progress`; para `pending`, a fila tenta
-  /// `startPhase` antes do envio e usa rascunho se a fase ainda não estiver ativa.
   ({String jobId, String phaseId, String phaseName})? _findActivePhase() {
     final jobs = ref.read(activeJobsProvider).valueOrNull ?? [];
     final scoped = widget.selectedProjectId != null
@@ -293,29 +368,30 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
     return jobs.isEmpty ? null : jobs.first.id;
   }
 
-  Future<void> _enqueueDraftForPhase(String phaseId) async {
+  Future<void> _enqueueDraftForPhase(
+    String phaseId,
+    NativeCameraCaptureResult item, {
+    required bool applyWalkthroughChecklist,
+  }) async {
     final notifier = ref.read(evidenceDraftProvider(phaseId).notifier);
-    final mime = _guessMime(widget.capture.path);
-    if (widget.capture.isVideo) {
-      notifier.setVideo(path: widget.capture.path, mimeType: mime);
+    final mime = _guessMime(item.path);
+    if (item.isVideo) {
+      notifier.setVideo(path: item.path, mimeType: mime);
     } else {
-      notifier.setPhoto(path: widget.capture.path, mimeType: mime);
-      if (widget.gps != null) {
-        notifier.setGps(EvidenceGpsData(
-          latitude: widget.gps!.latitude,
-          longitude: widget.gps!.longitude,
-          gpsAccuracy: widget.gps!.accuracy,
-          capturedAt: DateTime.now(),
-        ));
+      notifier.setPhoto(path: item.path, mimeType: mime);
+      final gps = _gpsFromResult(item);
+      if (gps != null) {
+        notifier.setGps(gps);
       }
     }
-    if (widget.capture.mode == NativeCameraMode.walkthrough) {
+    if (item.mode == NativeCameraMode.walkthrough &&
+        applyWalkthroughChecklist) {
       final aiItems = await ref.refresh(aiChecklistProvider(phaseId).future);
       final mapped = aiItems
           .map(
-            (item) => AiWalkthroughChecklistItem(
-              label: item.label,
-              requiresPhoto: item.requiresPhoto,
+            (it) => AiWalkthroughChecklistItem(
+              label: it.label,
+              requiresPhoto: it.requiresPhoto,
               checked: true,
             ),
           )
@@ -325,32 +401,58 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
   }
 
   Future<void> _addToActivePhase() async {
+    if (_items.isEmpty) return;
+    final t = AppLocalizations.of(context)!;
     final active = _findActivePhase();
     final selectedProjectId = widget.selectedProjectId;
 
     JobModel? jobForPhase;
     if (selectedProjectId != null) {
       jobForPhase = await ref.read(jobDetailProvider(selectedProjectId).future);
+      if (!mounted) return;
     }
     final effectivePhaseId = _resolvedPhaseId(jobForPhase);
 
-    setState(() => _saving = true);
+    final batch = List<NativeCameraCaptureResult>.from(_items);
+    final batchMetaId = DateTime.now().millisecondsSinceEpoch;
+    final noteOpt =
+        _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
+    final sync = ref.read(evidenceSyncServiceProvider);
+
     try {
-      if (widget.capture.mode == NativeCameraMode.scan) {
+      final allScan = batch.every((e) => e.mode == NativeCameraMode.scan);
+
+      if (allScan) {
         final projectId =
             widget.selectedProjectId ?? active?.jobId ?? _findTargetProjectId();
         if (projectId == null) {
           throw Exception(
               'Nenhum projeto ativo encontrado para anexar documento.');
         }
-        final notifier = ref.read(projectDocumentsUploadProvider.notifier);
-        await notifier.upload(
-          projectId: projectId,
-          filePath: widget.capture.path,
-          fileName: widget.capture.path.split(RegExp(r'[\\/]')).last,
-          type: ProjectDocumentType.inspection,
+        for (final item in batch) {
+          await sync.enqueueProjectDocumentUpload(
+            projectId: projectId,
+            sourcePath: item.path,
+            fileName: item.path.split(RegExp(r'[\\/]')).last,
+            docTypeApiValue: ProjectDocumentType.inspection.apiValue,
+            camBatchId: batchMetaId,
+            camBatchSize: batch.length,
+          );
+        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.cameraBatchEnqueued(batch.length)),
+            backgroundColor: AppColors.success,
+          ),
         );
-      } else if (selectedProjectId != null && jobForPhase != null) {
+        Navigator.of(context).pop();
+        context.go('/jobs/$projectId');
+        unawaited(sync.flushQueue());
+        return;
+      }
+
+      if (selectedProjectId != null && jobForPhase != null) {
         final selectable = _phasesSelectable(jobForPhase);
         if (selectable.isNotEmpty) {
           final selectedPhaseId = effectivePhaseId;
@@ -358,21 +460,22 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  AppLocalizations.of(context)!.cameraNoActivePhase,
-                ),
+                content: Text(t.cameraNoActivePhase),
                 backgroundColor: AppColors.warning,
               ),
             );
             return;
           }
-          final phaseSnap =
-              await ref.read(phaseExecutionProvider(selectedPhaseId).future);
+          PhaseExecutionModel? phaseSnap = await ref.read(
+            // Nullable model + family parameter tightening; runtime type is correct.
+            // ignore: argument_type_not_assignable
+            phaseExecutionProvider(selectedPhaseId).future,
+          );
           if (!mounted) return;
           if (phaseSnap == null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(AppLocalizations.of(context)!.phaseErrorNotFound),
+                content: Text(t.phaseErrorNotFound),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -381,9 +484,7 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
           if (phaseSnap.projectId != selectedProjectId) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  AppLocalizations.of(context)!.projectOverviewPhaseInvalid,
-                ),
+                content: Text(t.projectOverviewPhaseInvalid),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -392,149 +493,149 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
           if (phaseSnap.status == 'completed') {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  AppLocalizations.of(context)!
-                      .projectOverviewPhaseCompletedNoMedia,
-                ),
+                content: Text(t.projectOverviewPhaseCompletedNoMedia),
                 backgroundColor: AppColors.warning,
               ),
             );
             return;
           }
-          final mime = _guessMime(widget.capture.path);
-          final gps = widget.gps == null
-              ? null
-              : EvidenceGpsData(
-                  latitude: widget.gps!.latitude,
-                  longitude: widget.gps!.longitude,
-                  gpsAccuracy: widget.gps!.accuracy,
-                  capturedAt: DateTime.now(),
-                );
 
-          var uploadedToServer = false;
-          PhaseExecutionModel? refreshed;
-
-          if (phaseSnap.status == 'in_progress') {
-            await ref.read(evidenceUploadProvider.notifier).uploadEvidence(
-                  selectedPhaseId,
-                  widget.capture.path,
-                  mime,
-                  gps: gps,
-                );
-            uploadedToServer = true;
-          } else if (phaseSnap.status == 'pending') {
+          if (phaseSnap.status == 'pending') {
             await ref
                 .read(startPhaseProvider(selectedPhaseId).notifier)
                 .startPhase();
             if (!mounted) return;
-            ref.invalidate(phaseExecutionProvider(selectedPhaseId));
-            refreshed =
-                await ref.read(phaseExecutionProvider(selectedPhaseId).future);
+            phaseSnap = await ref.read(
+              // ignore: argument_type_not_assignable
+              phaseExecutionProvider(selectedPhaseId).future,
+            );
             if (!mounted) return;
-            if (refreshed?.status == 'in_progress') {
-              await ref.read(evidenceUploadProvider.notifier).uploadEvidence(
-                    selectedPhaseId,
-                    widget.capture.path,
-                    mime,
-                    gps: gps,
-                  );
-              uploadedToServer = true;
-            } else {
-              await _enqueueDraftForPhase(selectedPhaseId);
+            if (phaseSnap.status != 'in_progress') {
+              var wtApplied = false;
+              for (final item in batch) {
+                final applyWt =
+                    item.mode == NativeCameraMode.walkthrough && !wtApplied;
+                await _enqueueDraftForPhase(
+                  selectedPhaseId,
+                  item,
+                  applyWalkthroughChecklist: applyWt,
+                );
+                if (item.mode == NativeCameraMode.walkthrough) {
+                  wtApplied = true;
+                }
+              }
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    t.cameraAddedToPhase(phaseSnap.name),
+                  ),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+              Navigator.of(context).pop();
+              context.go('/execution/$selectedPhaseId');
+              return;
             }
-          } else {
+          }
+
+          if (phaseSnap.status != 'in_progress') {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  AppLocalizations.of(context)!.projectOverviewPhaseNoMediaStatus,
-                ),
+                content: Text(t.projectOverviewPhaseNoMediaStatus),
                 backgroundColor: AppColors.warning,
               ),
             );
             return;
           }
 
+          for (final item in batch) {
+            await sync.enqueuePhaseMediaUpload(
+              phaseId: selectedPhaseId,
+              sourcePath: item.path,
+              mimeType: _guessMime(item.path),
+              gps: _gpsFromResult(item),
+              camBatchId: batchMetaId,
+              camBatchSize: batch.length,
+            );
+          }
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.cameraAddedToPhase(phaseSnap.name),
-              ),
+              content: Text(t.cameraBatchEnqueued(batch.length)),
               backgroundColor: AppColors.success,
             ),
           );
           Navigator.of(context).pop();
-          final draftOnly =
-              phaseSnap.status == 'pending' && !uploadedToServer;
-          if (draftOnly) {
-            context.go('/execution/$selectedPhaseId');
-          } else {
-            context.go('/jobs/$selectedProjectId');
-          }
+          context.go('/jobs/$selectedProjectId');
+          unawaited(sync.flushQueue());
           return;
         }
 
-        final upload = ref.read(projectEvidenceUploadProvider.notifier);
-        final gps = widget.gps == null
-            ? null
-            : EvidenceGpsData(
-                latitude: widget.gps!.latitude,
-                longitude: widget.gps!.longitude,
-                gpsAccuracy: widget.gps!.accuracy,
-                capturedAt: DateTime.now(),
-              );
-        await upload.uploadEvidence(
-          selectedProjectId,
-          widget.capture.path,
-          _guessMime(widget.capture.path),
-          gps: gps,
-          note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
-        );
-      } else {
-        if (active == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.cameraNoActivePhase,
-              ),
-              backgroundColor: AppColors.warning,
-            ),
+        for (final item in batch) {
+          await sync.enqueueProjectMediaUpload(
+            projectId: selectedProjectId,
+            sourcePath: item.path,
+            mimeType: _guessMime(item.path),
+            gps: _gpsFromResult(item),
+            note: noteOpt,
+            camBatchId: batchMetaId,
+            camBatchSize: batch.length,
           );
-          return;
         }
-        await _enqueueDraftForPhase(active.phaseId);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.cameraBatchEnqueued(batch.length)),
+            backgroundColor: AppColors.success,
+          ),
+        );
+        Navigator.of(context).pop();
+        context.go('/jobs/$selectedProjectId');
+        unawaited(sync.flushQueue());
+        return;
       }
 
+      if (active == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.cameraNoActivePhase),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+        return;
+      }
+      var wtApplied = false;
+      for (final item in batch) {
+        final applyWt =
+            item.mode == NativeCameraMode.walkthrough && !wtApplied;
+        await _enqueueDraftForPhase(
+          active.phaseId,
+          item,
+          applyWalkthroughChecklist: applyWt,
+        );
+        if (item.mode == NativeCameraMode.walkthrough) {
+          wtApplied = true;
+        }
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            widget.capture.mode == NativeCameraMode.scan
-                ? 'Documento enviado com sucesso.'
-                : selectedProjectId != null
-                    ? 'Evidencia enviada para o projeto.'
-                    : AppLocalizations.of(context)!
-                        .cameraAddedToPhase(active?.phaseName ?? 'fase'),
-          ),
+          content: Text(t.cameraAddedToPhase(active.phaseName)),
           backgroundColor: AppColors.success,
         ),
       );
       Navigator.of(context).pop();
-      if (widget.capture.mode == NativeCameraMode.scan) {
-        final projectId =
-            widget.selectedProjectId ?? active?.jobId ?? _findTargetProjectId();
-        if (projectId != null) {
-          context.go('/jobs/$projectId');
-        } else {
-          context.go('/home');
-        }
-      } else if (selectedProjectId != null) {
-        context.go('/jobs/$selectedProjectId');
-      } else {
-        context.go('/execution/${active!.phaseId}');
+      context.go('/execution/${active.phaseId}');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t.cameraCaptureError('$e')),
+            backgroundColor: AppColors.error,
+          ),
+        );
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -551,9 +652,9 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
     return 'image/jpeg';
   }
 
-  Widget _buildVideoPreview(BuildContext context) {
-    final ctrl = _videoController;
-    final init = _videoInit;
+  Widget _buildVideoPreviewForPath(String path) {
+    final ctrl = _videoControllers[path];
+    final init = _videoInits[path];
     if (ctrl == null || init == null) {
       return const Center(
         child: CircularProgressIndicator(
@@ -634,7 +735,8 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
     JobModel? job,
     String? effectivePhaseId,
   ) {
-    if (widget.capture.mode == NativeCameraMode.scan) return true;
+    if (_items.isEmpty) return false;
+    if (_items.every((e) => e.mode == NativeCameraMode.scan)) return true;
     if (phaseLoading) return false;
     if (widget.selectedProjectId != null && job != null) {
       final sel = _phasesSelectable(job);
@@ -662,27 +764,42 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
     bool phaseLoading,
     JobModel? job,
     String? effectivePhaseId,
+    int itemCount,
   ) {
     final t = AppLocalizations.of(context)!;
-    if (widget.capture.mode == NativeCameraMode.scan) {
-      return 'Enviar documento';
+    final batch = itemCount > 1;
+
+    if (_items.every((e) => e.mode == NativeCameraMode.scan)) {
+      return batch ? t.cameraSendBatchToProject(itemCount) : 'Enviar documento';
     }
     if (phaseLoading) return t.cameraPhaseLoading;
     if (widget.selectedProjectId != null && job != null) {
       final sel = _phasesSelectable(job);
       if (sel.isNotEmpty) {
-        return canSubmit ? t.cameraAddToPhase : t.cameraNoActivePhaseShort;
+        if (!canSubmit) return t.cameraNoActivePhaseShort;
+        return batch ? t.cameraAddBatchToPhase(itemCount) : t.cameraAddToPhase;
       }
-      return t.cameraSendToProject;
+      return batch
+          ? t.cameraSendBatchToProject(itemCount)
+          : t.cameraSendToProject;
     }
     if (effectivePhaseId != null) {
-      return canSubmit ? t.cameraAddToPhase : t.cameraNoActivePhaseShort;
+      if (!canSubmit) return t.cameraNoActivePhaseShort;
+      return batch ? t.cameraAddBatchToPhase(itemCount) : t.cameraAddToPhase;
     }
     if (widget.selectedProjectId != null) {
-      return t.cameraSendToProject;
+      return batch
+          ? t.cameraSendBatchToProject(itemCount)
+          : t.cameraSendToProject;
     }
-    return activePhase != null ? t.cameraAddToPhase : t.cameraNoActivePhaseShort;
+    return activePhase != null
+        ? (batch ? t.cameraAddBatchToPhase(itemCount) : t.cameraAddToPhase)
+        : t.cameraNoActivePhaseShort;
   }
+
+  NativeCameraCaptureResult get _currentItem => _items[_currentIndex];
+
+  bool get _hideAddMore => _items.every((e) => e.mode == NativeCameraMode.scan);
 
   @override
   Widget build(BuildContext context) {
@@ -705,9 +822,9 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
       job,
       effectivePhaseId,
     );
-    final file = File(widget.capture.path);
 
-    final selectable = job != null ? _phasesSelectable(job) : const <JobPhaseModel>[];
+    final selectable =
+        job != null ? _phasesSelectable(job) : const <JobPhaseModel>[];
     String? phaseBannerName;
     if (job != null && effectivePhaseId != null) {
       for (final p in job.phases) {
@@ -721,12 +838,14 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
         effectivePhaseId != null ? explicitPhase?.valueOrNull?.name : null;
     phaseBannerName ??= activePhase?.phaseName;
 
+    final gps = _gpsFromResult(_currentItem);
+    final showGps = gps != null;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Column(
           children: [
-            // Top bar
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
               child: Row(
@@ -752,37 +871,86 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                 ],
               ),
             ),
-
-            // Preview
             Expanded(
-              child: widget.capture.isVideo
-                  ? _buildVideoPreview(context)
-                  : Image.file(
-                      file,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(LucideIcons.imageOff,
-                            color: Colors.white38, size: 48),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PageView.builder(
+                    controller: _pageController,
+                    itemCount: _items.length,
+                    onPageChanged: _onPageChanged,
+                    itemBuilder: (context, i) {
+                      final item = _items[i];
+                      return item.isVideo
+                          ? _buildVideoPreviewForPath(item.path)
+                          : Image.file(
+                              File(item.path),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Center(
+                                child: Icon(LucideIcons.imageOff,
+                                    color: Colors.white38, size: 48),
+                              ),
+                            );
+                    },
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Tooltip(
+                      message: AppLocalizations.of(context)!.cameraDiscardItem,
+                      child: Material(
+                        color: Colors.black54,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          icon: const Icon(LucideIcons.trash2,
+                              color: Colors.white),
+                          onPressed: () => _removeAt(_currentIndex),
+                        ),
                       ),
                     ),
+                  ),
+                  if (_items.length > 1)
+                    Positioned(
+                      bottom: 12,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          _items.length,
+                          (i) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i == _currentIndex
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.35),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-
-            // Bottom sheet
             Container(
               color: const Color(0xFF111111),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // GPS indicator
-                  if (widget.gps != null) ...[
+                  if (showGps) ...[
                     Row(
                       children: [
                         const Icon(LucideIcons.mapPin,
                             size: 13, color: AppColors.success),
                         const SizedBox(width: 6),
                         Text(
-                          'GPS: ${widget.gps!.latitude.toStringAsFixed(5)}, ${widget.gps!.longitude.toStringAsFixed(5)}',
+                          'GPS: ${gps.latitude.toStringAsFixed(5)}, ${gps.longitude.toStringAsFixed(5)}',
                           style: const TextStyle(
                             color: AppColors.success,
                             fontSize: 11,
@@ -793,10 +961,8 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-
-                  // AI caption hint
-                  if (!widget.capture.isVideo &&
-                      widget.capture.mode != NativeCameraMode.scan) ...[
+                  if (!_currentItem.isVideo &&
+                      _currentItem.mode != NativeCameraMode.scan) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
@@ -859,7 +1025,8 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                             isExpanded: true,
                             dropdownColor: const Color(0xFF2C2C2E),
                             value: effectivePhaseId != null &&
-                                    selectable.any((p) => p.id == effectivePhaseId)
+                                    selectable
+                                        .any((p) => p.id == effectivePhaseId)
                                 ? effectivePhaseId
                                 : null,
                             hint: Text(
@@ -902,8 +1069,8 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  // Active / selected phase info
-                  if (phaseBannerName != null && phaseBannerName.isNotEmpty) ...[
+                  if (phaseBannerName != null &&
+                      phaseBannerName.isNotEmpty) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
@@ -932,38 +1099,46 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-
-                  // Action buttons
+                  if (!_hideAddMore) ...[
+                    OutlinedButton.icon(
+                      onPressed: _addMoreFromCamera,
+                      icon: const Icon(LucideIcons.plus, size: 18),
+                      label: Text(
+                        AppLocalizations.of(context)!.cameraAddMore,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white70,
+                        side: const BorderSide(color: Colors.white24),
+                        minimumSize: const Size.fromHeight(44),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
-                          onPressed: _saving ? null : _discardPreview,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white70,
-                            side: const BorderSide(color: Colors.white24),
-                            minimumSize: const Size.fromHeight(48),
+                        child: Tooltip(
+                          message:
+                              AppLocalizations.of(context)!.cameraDiscardItem,
+                          child: OutlinedButton(
+                            onPressed: _discardPreview,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white70,
+                              side: const BorderSide(color: Colors.white24),
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            child: Text(
+                              AppLocalizations.of(context)!.cameraDiscard,
+                            ),
                           ),
-                          child:
-                              Text(AppLocalizations.of(context)!.cameraDiscard),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         flex: 2,
                         child: FilledButton.icon(
-                          onPressed:
-                              _saving || !canSubmit ? null : _addToActivePhase,
-                          icon: _saving
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(LucideIcons.plus, size: 16),
+                          onPressed: !canSubmit ? null : _addToActivePhase,
+                          icon: const Icon(LucideIcons.plus, size: 16),
                           label: Text(
                             _primaryActionLabel(
                               context,
@@ -972,6 +1147,7 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                               phaseLoading,
                               job,
                               effectivePhaseId,
+                              _items.length,
                             ),
                           ),
                           style: FilledButton.styleFrom(

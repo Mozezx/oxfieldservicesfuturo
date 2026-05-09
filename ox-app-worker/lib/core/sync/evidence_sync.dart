@@ -10,12 +10,15 @@ import 'package:http_parser/http_parser.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../features/execution/execution_provider.dart';
+import '../../features/jobs/job_documents_provider.dart';
 import '../../features/jobs/jobs_provider.dart';
 import '../../features/tools/tools_provider.dart';
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
+import '../api/multipart_upload.dart';
 import '../errors/dio_error_mapper.dart';
 import '../storage/local_db.dart';
+import '../storage/upload_queue_storage.dart';
 
 /// All write actions the worker can enqueue when offline.
 ///
@@ -25,6 +28,9 @@ import '../storage/local_db.dart';
 enum EvidenceOutboxActionType {
   uploadPhoto,
   uploadVideo,
+  uploadProjectPhoto,
+  uploadProjectVideo,
+  uploadProjectDocument,
   submitUnderReview,
   startPhase,
   toolCheckout,
@@ -548,6 +554,7 @@ class EvidenceSyncService {
   Future<void> discardItem(String id) async {
     final item = await _repo.getOutboxItem(id);
     if (item == null) return;
+    await UploadQueueStorage.deleteIfQueued(item.localFilePath);
     await _repo.deleteOutbox(id);
     _notifyOutbox(item.entityId);
   }
@@ -631,10 +638,28 @@ class EvidenceSyncService {
   }
 
   void _onActionCompleted(EvidenceOutboxItem item) {
+    unawaited(UploadQueueStorage.deleteIfQueued(item.localFilePath));
+
     switch (item.actionType) {
       case EvidenceOutboxActionType.uploadPhoto:
       case EvidenceOutboxActionType.uploadVideo:
         ref.invalidate(phaseExecutionProvider(item.entityId));
+        final snap =
+            ref.read(phaseExecutionProvider(item.entityId)).valueOrNull;
+        final pid = snap?.projectId;
+        if (pid != null && pid.isNotEmpty) {
+          ref.invalidate(projectDirectEvidencesProvider(pid));
+          ref.invalidate(jobDetailProvider(pid));
+        }
+        break;
+      case EvidenceOutboxActionType.uploadProjectPhoto:
+      case EvidenceOutboxActionType.uploadProjectVideo:
+        ref.invalidate(projectDirectEvidencesProvider(item.entityId));
+        ref.invalidate(jobDetailProvider(item.entityId));
+        break;
+      case EvidenceOutboxActionType.uploadProjectDocument:
+        ref.invalidate(projectDocumentsProvider(item.entityId));
+        ref.invalidate(jobDetailProvider(item.entityId));
         break;
       case EvidenceOutboxActionType.submitUnderReview:
         unawaited(_repo.clearDraft(item.entityId));
@@ -666,9 +691,134 @@ class EvidenceSyncService {
     _notifyOutbox(item.entityId);
   }
 
+  /// Enqueues phase evidence upload (offline-safe path).
+  Future<void> enqueuePhaseMediaUpload({
+    required String phaseId,
+    required String sourcePath,
+    required String mimeType,
+    EvidenceGpsData? gps,
+    int? camBatchId,
+    int? camBatchSize,
+  }) async {
+    final staged = await UploadQueueStorage.stageFromSource(sourcePath);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final seed = '${phaseId}_${_randomSuffix()}';
+    final batchPayload = <String, dynamic>{
+      if (camBatchId != null) 'camBatchId': camBatchId,
+      if (camBatchSize != null) 'camBatchSize': camBatchSize,
+    };
+    final payload =
+        batchPayload.isEmpty ? const <String, dynamic>{} : batchPayload;
+    final item = EvidenceOutboxItem(
+      id: '${phaseId}_cam_$now',
+      entityId: phaseId,
+      actionType:
+          mimeType.startsWith('video') ? EvidenceOutboxActionType.uploadVideo : EvidenceOutboxActionType.uploadPhoto,
+      state: EvidenceOutboxState.pending,
+      localFilePath: staged,
+      mimeType: mimeType,
+      attemptCount: 0,
+      createdAtMs: now,
+      updatedAtMs: now,
+      idempotencyKey: seed,
+      latitude: gps?.latitude,
+      longitude: gps?.longitude,
+      gpsAccuracy: gps?.gpsAccuracy,
+      capturedAtIso: gps?.capturedAt.toIso8601String(),
+      payload: payload,
+    );
+    await _repo.upsertOutbox(item);
+    _notifyOutbox(phaseId);
+    unawaited(flushQueue());
+  }
+
+  /// Project-level evidences (`/projects/:id/evidences`).
+  Future<void> enqueueProjectMediaUpload({
+    required String projectId,
+    required String sourcePath,
+    required String mimeType,
+    EvidenceGpsData? gps,
+    String? note,
+    int? camBatchId,
+    int? camBatchSize,
+  }) async {
+    final staged = await UploadQueueStorage.stageFromSource(sourcePath);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final item = EvidenceOutboxItem(
+      id: '${projectId}_pe_$now',
+      entityId: projectId,
+      actionType: mimeType.startsWith('video')
+          ? EvidenceOutboxActionType.uploadProjectVideo
+          : EvidenceOutboxActionType.uploadProjectPhoto,
+      state: EvidenceOutboxState.pending,
+      localFilePath: staged,
+      mimeType: mimeType,
+      attemptCount: 0,
+      createdAtMs: now,
+      updatedAtMs: now,
+      idempotencyKey: '${projectId}_${_randomSuffix()}',
+      latitude: gps?.latitude,
+      longitude: gps?.longitude,
+      gpsAccuracy: gps?.gpsAccuracy,
+      capturedAtIso: gps?.capturedAt.toIso8601String(),
+      payload: <String, dynamic>{
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        if (camBatchId != null) 'camBatchId': camBatchId,
+        if (camBatchSize != null) 'camBatchSize': camBatchSize,
+      },
+    );
+    await _repo.upsertOutbox(item);
+    _notifyOutbox(projectId);
+    unawaited(flushQueue());
+  }
+
+  /// Inspection / scan documents (`/projects/:id/documents`).
+  Future<void> enqueueProjectDocumentUpload({
+    required String projectId,
+    required String sourcePath,
+    required String fileName,
+    required String docTypeApiValue,
+    int? camBatchId,
+    int? camBatchSize,
+  }) async {
+    final staged = await UploadQueueStorage.stageFromSource(sourcePath);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final item = EvidenceOutboxItem(
+      id: '${projectId}_doc_$now',
+      entityId: projectId,
+      actionType: EvidenceOutboxActionType.uploadProjectDocument,
+      state: EvidenceOutboxState.pending,
+      localFilePath: staged,
+      mimeType: 'application/octet-stream',
+      attemptCount: 0,
+      createdAtMs: now,
+      updatedAtMs: now,
+      idempotencyKey: '${projectId}_doc_${_randomSuffix()}',
+      payload: <String, dynamic>{
+        'docType': docTypeApiValue,
+        'fileName': fileName,
+        if (camBatchId != null) 'camBatchId': camBatchId,
+        if (camBatchSize != null) 'camBatchSize': camBatchSize,
+      },
+    );
+    await _repo.upsertOutbox(item);
+    _notifyOutbox(projectId);
+    unawaited(flushQueue());
+  }
+
+  String _randomSuffix() =>
+      '${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(1 << 20)}';
+
   void _notifyOutbox(String entityId) {
     if (entityId.isNotEmpty) {
       ref.invalidate(phaseOutboxStatusProvider(entityId));
+      final phaseSnap =
+          ref.read(phaseExecutionProvider(entityId)).valueOrNull;
+      final pid = phaseSnap?.projectId;
+      if (pid != null && pid.isNotEmpty) {
+        ref.invalidate(projectOutboxStatusProvider(pid));
+      }
+      ref.invalidate(projectOutboxStatusProvider(entityId));
     }
     ref.invalidate(globalOutboxStatusProvider);
   }
@@ -701,15 +851,92 @@ class EvidenceSyncService {
           if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
           if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
         });
-        await _apiClient.dio.post(
-          ApiEndpoints.phaseEvidence(item.entityId),
+        await postMultipartWithRetries(
+          dio: _apiClient.dio,
+          path: ApiEndpoints.phaseEvidence(item.entityId),
           data: formData,
-          options: Options(
-            sendTimeout: const Duration(minutes: 5),
-            receiveTimeout: const Duration(minutes: 5),
+          extraOptions: Options(
             headers: {'x-idempotency-key': item.idempotencyKey},
           ),
         );
+        break;
+      case EvidenceOutboxActionType.uploadProjectPhoto:
+      case EvidenceOutboxActionType.uploadProjectVideo:
+        {
+          final path = item.localFilePath;
+          final mime = item.mimeType;
+          if (path == null || mime == null) {
+            throw StateError('Mídia local inválida para upload.');
+          }
+          if (!await File(path).exists()) {
+            throw StateError('Arquivo local não encontrado: $path');
+          }
+          final p = mime.split('/');
+          final mediaType = p.length == 2
+              ? MediaType(p[0], p[1])
+              : MediaType('application', 'octet-stream');
+          final fileName = path.split(RegExp(r'[\\/]')).last;
+          final note = item.payload['note'] as String?;
+          final formData = FormData.fromMap({
+            'file': await MultipartFile.fromFile(
+              path,
+              filename: fileName,
+              contentType: mediaType,
+            ),
+            if (item.latitude != null) 'latitude': item.latitude,
+            if (item.longitude != null) 'longitude': item.longitude,
+            if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
+            if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
+            if (note != null && note.isNotEmpty) 'note': note,
+          });
+          await postMultipartWithRetries(
+            dio: _apiClient.dio,
+            path: ApiEndpoints.projectEvidences(item.entityId),
+            data: formData,
+            extraOptions: Options(
+              headers: {'x-idempotency-key': item.idempotencyKey},
+            ),
+          );
+        }
+        break;
+      case EvidenceOutboxActionType.uploadProjectDocument:
+        {
+          final path = item.localFilePath;
+          if (path == null) {
+            throw StateError('Documento local inválido.');
+          }
+          if (!await File(path).exists()) {
+            throw StateError('Arquivo local não encontrado: $path');
+          }
+          final docType = item.payload['docType'] as String? ?? 'OTHER';
+          final displayName = item.payload['fileName'] as String? ??
+              path.split(RegExp(r'[\\/]')).last;
+          final ext = path.split('.').last.toLowerCase();
+          final mediaType = switch (ext) {
+            'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
+            'png' => MediaType('image', 'png'),
+            'pdf' => MediaType('application', 'pdf'),
+            _ => MediaType('application', 'octet-stream'),
+          };
+          final fileName = path.split(RegExp(r'[\\/]')).last;
+          final formData = FormData.fromMap({
+            'file': await MultipartFile.fromFile(
+              path,
+              filename: fileName,
+              contentType: mediaType,
+            ),
+            'type': docType,
+            'fileName': displayName,
+          });
+          await postMultipartWithRetries(
+            dio: _apiClient.dio,
+            path: ApiEndpoints.projectDocuments(item.entityId),
+            data: formData,
+            extraOptions: Options(
+              headers: {'x-idempotency-key': item.idempotencyKey},
+            ),
+          );
+        }
         break;
       case EvidenceOutboxActionType.submitUnderReview:
         await _apiClient.dio.patch(

@@ -286,7 +286,7 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
   final result = await cachedRemote<List<JobModel>>(
     localDb: ref.read(localDbProvider),
     cacheKey: _cacheKeyJobsActive,
-    freshness: const Duration(minutes: 2),
+    freshness: const Duration(seconds: 300),
     fetch: () async {
       final res = await api.dio.get(
         ApiEndpoints.projects,

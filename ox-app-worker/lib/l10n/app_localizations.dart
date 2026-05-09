@@ -2480,6 +2480,30 @@ abstract class AppLocalizations {
   /// **'Mapa'**
   String get homeQuickActionMap;
 
+  /// No description provided for @workerMapTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mapa de projetos'**
+  String get workerMapTitle;
+
+  /// No description provided for @workerMapEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto com endereco para mostrar no mapa.'**
+  String get workerMapEmpty;
+
+  /// No description provided for @workerMapGeocodeWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} projeto(s) nao puderam ser colocados no mapa.'**
+  String workerMapGeocodeWarning(int count);
+
+  /// No description provided for @workerMapLocationPermissionDenied.
+  ///
+  /// In pt, this message translates to:
+  /// **'E preciso permitir a localizacao para centrar o mapa na sua posicao.'**
+  String get workerMapLocationPermissionDenied;
+
   /// No description provided for @homeRecentActivity.
   ///
   /// In pt, this message translates to:
@@ -3061,6 +3085,66 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Enviar ao projeto'**
   String get cameraSendToProject;
+
+  /// No description provided for @cameraSendBatchToProject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar {count} ao projeto'**
+  String cameraSendBatchToProject(int count);
+
+  /// No description provided for @cameraAddBatchToPhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar {count} à Fase'**
+  String cameraAddBatchToPhase(int count);
+
+  /// No description provided for @cameraAddMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar mais'**
+  String get cameraAddMore;
+
+  /// No description provided for @cameraDiscardItem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover este item'**
+  String get cameraDiscardItem;
+
+  /// No description provided for @cameraUploadingProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviando {current} de {total}…'**
+  String cameraUploadingProgress(int current, int total);
+
+  /// No description provided for @cameraBatchPartial.
+  ///
+  /// In pt, this message translates to:
+  /// **'{success} enviados, {failed} falharam'**
+  String cameraBatchPartial(int success, int failed);
+
+  /// No description provided for @cameraBatchEnqueued.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} itens na fila — a enviar em segundo plano'**
+  String cameraBatchEnqueued(int count);
+
+  /// No description provided for @projectUploadInProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'A enviar {current} de {total}…'**
+  String projectUploadInProgress(int current, int total);
+
+  /// No description provided for @projectUploadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} falharam — toque para repetir'**
+  String projectUploadFailed(int count);
+
+  /// No description provided for @projectUploadBackground.
+  ///
+  /// In pt, this message translates to:
+  /// **'A enviar ficheiros em segundo plano…'**
+  String get projectUploadBackground;
 
   /// No description provided for @projectOverviewTabProject.
   ///

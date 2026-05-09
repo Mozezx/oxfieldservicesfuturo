@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/widgets/ox_app_bar.dart';
@@ -260,14 +260,12 @@ class _EvidenceCommentsScreenState
                             ),
                           ),
                         )
-                      : CachedNetworkImage(
+                      : OxCachedNetworkImage(
                           imageUrl: widget.evidence.url,
+                          width: double.infinity,
+                          height: 220,
                           fit: BoxFit.cover,
-                          placeholder: (_, __) => const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.accent,
-                            ),
-                          ),
+                          placeholderBorderRadius: 12,
                           errorWidget: (_, __, ___) => const Icon(
                             LucideIcons.image,
                             color: AppColors.textSecondary,

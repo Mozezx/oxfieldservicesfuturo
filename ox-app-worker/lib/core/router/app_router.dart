@@ -23,6 +23,7 @@ import '../../features/tools/tools_screen.dart';
 import '../../features/tools/tool_detail_screen.dart';
 import '../../features/camera/camera_screen.dart';
 import '../../features/camera/choose_project_for_camera_screen.dart';
+import '../../features/map/worker_projects_map_screen.dart';
 import 'main_shell.dart';
 
 /// Slide-from-right transition for detail screens.
@@ -167,6 +168,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           context: context,
           state: state,
           child: const NotificationsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/worker-map',
+        pageBuilder: (context, state) => _slidePage(
+          context: context,
+          state: state,
+          child: const WorkerProjectsMapScreen(),
         ),
       ),
 

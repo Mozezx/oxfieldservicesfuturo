@@ -1,6 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import 'ox_cached_network_image.dart';
 
 /// Avatar circular: foto de rede ou inicial do nome/email.
 class ProfileAvatar extends StatelessWidget {
@@ -30,22 +30,12 @@ class ProfileAvatar extends StatelessWidget {
     final url = imageUrl?.trim();
     final child = url != null && url.isNotEmpty
         ? ClipOval(
-            child: CachedNetworkImage(
+            child: OxCachedNetworkImage(
               imageUrl: url,
               width: radius * 2,
               height: radius * 2,
               fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
-                width: radius * 2,
-                height: radius * 2,
-                color: AppColors.accent.withValues(alpha: 0.12),
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: radius,
-                  height: radius,
-                  child: const CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+              placeholderBorderRadius: radius,
               errorWidget: (_, __, ___) => _fallback(),
             ),
           )

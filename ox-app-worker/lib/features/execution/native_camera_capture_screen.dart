@@ -1,8 +1,11 @@
 import 'dart:io';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 enum NativeCameraMode {
   scan('SCAN'),
@@ -19,11 +22,21 @@ class NativeCameraCaptureResult {
     required this.path,
     required this.mode,
     required this.isVideo,
+    this.latitude,
+    this.longitude,
+    this.gpsAccuracy,
+    this.capturedAt,
   });
 
   final String path;
   final NativeCameraMode mode;
   final bool isVideo;
+
+  /// Populated for photos when location permission is granted (not for videos).
+  final double? latitude;
+  final double? longitude;
+  final double? gpsAccuracy;
+  final DateTime? capturedAt;
 }
 
 class NativeCameraCaptureScreen extends StatefulWidget {
@@ -36,10 +49,14 @@ class NativeCameraCaptureScreen extends StatefulWidget {
       NativeCameraMode.photo,
       NativeCameraMode.video,
     },
+    this.allowMultiCapture = true,
   });
 
   final NativeCameraMode initialMode;
   final Set<NativeCameraMode> availableModes;
+
+  /// When false, first captured photo/video pops immediately with a single-item list (helpers).
+  final bool allowMultiCapture;
 
   @override
   State<NativeCameraCaptureScreen> createState() =>
@@ -60,7 +77,7 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
   NativeCameraMode _selectedMode = NativeCameraMode.photo;
   Duration _recordingDuration = Duration.zero;
   DateTime? _recordingStartedAt;
-  String? _capturedPath;
+  final List<NativeCameraCaptureResult> _items = [];
   String? _error;
   ValueNotifier<int>? _recordingTicker;
 
@@ -72,6 +89,27 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
         : NativeCameraMode.photo;
     _recordingTicker = ValueNotifier<int>(0);
     _initializeCamera();
+  }
+
+  Future<({double? lat, double? lon, double? acc, DateTime? at})?>
+      _gpsForPhoto() async {
+    final status = await Permission.locationWhenInUse.request();
+    if (!status.isGranted) return null;
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 5),
+      );
+      final now = DateTime.now();
+      return (
+        lat: pos.latitude,
+        lon: pos.longitude,
+        acc: pos.accuracy,
+        at: now,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _initializeCamera() async {
@@ -154,6 +192,9 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
       _selectedMode == NativeCameraMode.video ||
       _selectedMode == NativeCameraMode.walkthrough;
 
+  bool get _immediatePop =>
+      _selectedMode == NativeCameraMode.scan || !widget.allowMultiCapture;
+
   Future<void> _takePhoto() async {
     if (_controller == null ||
         _isCapturing ||
@@ -176,7 +217,27 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
     try {
       final picture = await _controller!.takePicture();
       if (!mounted) return;
-      setState(() => _capturedPath = picture.path);
+
+      ({double? lat, double? lon, double? acc, DateTime? at})? gps;
+      gps = await _gpsForPhoto();
+      if (!mounted) return;
+
+      final result = NativeCameraCaptureResult(
+        path: picture.path,
+        mode: _selectedMode,
+        isVideo: false,
+        latitude: gps?.lat,
+        longitude: gps?.lon,
+        gpsAccuracy: gps?.acc,
+        capturedAt: gps?.at,
+      );
+
+      if (_immediatePop) {
+        Navigator.of(context).pop(<NativeCameraCaptureResult>[result]);
+        return;
+      }
+
+      setState(() => _items.add(result));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -203,7 +264,6 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
         _isRecording = true;
         _recordingStartedAt = DateTime.now();
         _recordingDuration = Duration.zero;
-        _capturedPath = null;
       });
       _tickRecordingTimer();
     } catch (_) {
@@ -220,8 +280,17 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
     try {
       final file = await controller.stopVideoRecording();
       if (!mounted) return;
+      final result = NativeCameraCaptureResult(
+        path: file.path,
+        mode: _selectedMode,
+        isVideo: true,
+      );
+      if (_immediatePop) {
+        Navigator.of(context).pop(<NativeCameraCaptureResult>[result]);
+        return;
+      }
       setState(() {
-        _capturedPath = file.path;
+        _items.add(result);
         _isRecording = false;
       });
     } catch (_) {
@@ -257,32 +326,39 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
       );
     }
     if (!mounted || file == null) return;
-    Navigator.of(context).pop(
-      NativeCameraCaptureResult(
+
+    if (_modeIsVideo) {
+      final result = NativeCameraCaptureResult(
         path: file.path,
         mode: _selectedMode,
-        isVideo: _modeIsVideo,
-      ),
+        isVideo: true,
+      );
+      Navigator.of(context).pop(<NativeCameraCaptureResult>[result]);
+      return;
+    }
+
+    final gps = await _gpsForPhoto();
+    if (!mounted) return;
+    final result = NativeCameraCaptureResult(
+      path: file.path,
+      mode: _selectedMode,
+      isVideo: false,
+      latitude: gps?.lat,
+      longitude: gps?.lon,
+      gpsAccuracy: gps?.acc,
+      capturedAt: gps?.at,
     );
+    Navigator.of(context).pop(<NativeCameraCaptureResult>[result]);
   }
 
   void _confirm() {
-    if (_capturedPath == null) return;
-    Navigator.of(context).pop(
-      NativeCameraCaptureResult(
-        path: _capturedPath!,
-        mode: _selectedMode,
-        isVideo: _modeIsVideo,
-      ),
-    );
+    if (_items.isEmpty || _isRecording) return;
+    Navigator.of(context).pop(List<NativeCameraCaptureResult>.from(_items));
   }
 
   void _changeMode(NativeCameraMode mode) {
     if (_isRecording || !widget.availableModes.contains(mode)) return;
-    setState(() {
-      _selectedMode = mode;
-      _capturedPath = null;
-    });
+    setState(() => _selectedMode = mode);
   }
 
   Future<void> _onShutterTap() async {
@@ -336,7 +412,12 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: _BottomBar(
-                          capturedPath: _capturedPath,
+                          capturedPath:
+                              _items.isNotEmpty ? _items.last.path : null,
+                          thumbIsVideo: _items.isNotEmpty
+                              ? _items.last.isVideo
+                              : _modeIsVideo,
+                          captureCount: _items.length,
                           isCapturing: _isCapturing,
                           isRecording: _isRecording,
                           modeIsVideo: _modeIsVideo,
@@ -347,6 +428,7 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
                           onGalleryTap: _pickFromGallery,
                           onShutterTap: _onShutterTap,
                           onDoneTap: _confirm,
+                          allowMultiCapture: widget.allowMultiCapture,
                         ),
                       ),
                     ],
@@ -444,6 +526,8 @@ class _TopControlsOverlay extends StatelessWidget {
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.capturedPath,
+    required this.thumbIsVideo,
+    required this.captureCount,
     required this.isCapturing,
     required this.isRecording,
     required this.modeIsVideo,
@@ -454,9 +538,14 @@ class _BottomBar extends StatelessWidget {
     required this.onGalleryTap,
     required this.onShutterTap,
     required this.onDoneTap,
+    required this.allowMultiCapture,
   });
 
   final String? capturedPath;
+
+  /// Last captured media type (for thumbnail when batch is mixed photo+video).
+  final bool thumbIsVideo;
+  final int captureCount;
   final bool isCapturing;
   final bool isRecording;
   final bool modeIsVideo;
@@ -467,6 +556,7 @@ class _BottomBar extends StatelessWidget {
   final VoidCallback onGalleryTap;
   final VoidCallback onShutterTap;
   final VoidCallback onDoneTap;
+  final bool allowMultiCapture;
 
   @override
   Widget build(BuildContext context) {
@@ -504,15 +594,46 @@ class _BottomBar extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.11),
                         child: capturedPath == null
                             ? Icon(
-                                modeIsVideo
+                                thumbIsVideo
                                     ? LucideIcons.video
                                     : LucideIcons.image,
                                 color: Colors.white,
                                 size: 20,
                               )
-                            : _GalleryThumb(
-                                path: capturedPath!,
-                                isVideo: modeIsVideo,
+                            : Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned.fill(
+                                    child: _GalleryThumb(
+                                      path: capturedPath!,
+                                      isVideo: thumbIsVideo,
+                                    ),
+                                  ),
+                                  if (allowMultiCapture && captureCount > 1)
+                                    Positioned(
+                                      top: -4,
+                                      right: -4,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF4D8DFF),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          '$captureCount',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                       ),
                     ),
@@ -563,27 +684,46 @@ class _BottomBar extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: canDone ? onDoneTap : null,
-                    style: TextButton.styleFrom(
-                      foregroundColor: canDone ? Colors.white : Colors.white38,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (allowMultiCapture && captureCount > 1)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '$captureCount',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      TextButton(
+                        onPressed: canDone ? onDoneTap : null,
+                        style: TextButton.styleFrom(
+                          foregroundColor:
+                              canDone ? Colors.white : Colors.white38,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Done',
+                          maxLines: 1,
+                          overflow: TextOverflow.visible,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
                       ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Text(
-                      'Done',
-                      maxLines: 1,
-                      overflow: TextOverflow.visible,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ),
