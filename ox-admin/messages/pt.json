@@ -81,6 +81,32 @@
     "alertNoWorkersHint": "Atribua workers para manter as equipas definidas.",
     "alertNoWorkersCta": "Ver obras"
   },
+  "capture": {
+    "title": "ZONA DE CAPTURA LIVRE — SEM FILTROS",
+    "subtitle": "Escreve tudo. Processa depois.",
+    "hintMax": "Máx. 5 min. de escrita (3000 caracteres).",
+    "placeholder": "O que está na tua cabeça agora?\nIdeias, tarefas, preocupações, inspirações…",
+    "ariaTextarea": "Texto livre para captura",
+    "process": "Processar →",
+    "clear": "Limpar",
+    "recentTitle": "Ideias recentes capturadas",
+    "loading": "A carregar…",
+    "emptyRecent": "Ainda não há itens processados.",
+    "emptyError": "Escreve algo antes de processar.",
+    "processedToast": "Texto processado e itens guardados.",
+    "processError": "Não foi possível processar o texto.",
+    "deletedToast": "Item removido.",
+    "deleteError": "Não foi possível remover o item.",
+    "deleteAria": "Remover item",
+    "catShort": {
+      "Ideia": "Ideia",
+      "Oportunidade": "Oport.",
+      "Sistema": "Sistema",
+      "Tarefa": "Tarefa",
+      "Futuro": "Futuro",
+      "Preocupação": "Preoc."
+    }
+  },
   "header": {
     "notificationsAria": "Abrir central de notificações",
     "notificationsTitle": "Notificações",

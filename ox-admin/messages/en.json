@@ -81,6 +81,32 @@
     "alertNoWorkersHint": "Assign workers so field work stays covered.",
     "alertNoWorkersCta": "View projects"
   },
+  "capture": {
+    "title": "FREE CAPTURE ZONE — NO FILTERS",
+    "subtitle": "Write everything. Process later.",
+    "hintMax": "Up to 3000 characters.",
+    "placeholder": "What is on your mind right now?\nIdeas, tasks, concerns, inspiration…",
+    "ariaTextarea": "Free text capture",
+    "process": "Process →",
+    "clear": "Clear",
+    "recentTitle": "Recently captured ideas",
+    "loading": "Loading…",
+    "emptyRecent": "No processed items yet.",
+    "emptyError": "Write something before processing.",
+    "processedToast": "Text processed and items saved.",
+    "processError": "Could not process the text.",
+    "deletedToast": "Item removed.",
+    "deleteError": "Could not remove the item.",
+    "deleteAria": "Remove item",
+    "catShort": {
+      "Ideia": "Idea",
+      "Oportunidade": "Opp.",
+      "Sistema": "System",
+      "Tarefa": "Task",
+      "Futuro": "Future",
+      "Preocupação": "Concern"
+    }
+  },
   "header": {
     "notificationsAria": "Open notification center",
     "notificationsTitle": "Notifications",

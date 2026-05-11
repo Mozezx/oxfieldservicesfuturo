@@ -45,6 +45,14 @@ export async function prefetchForDashboardPath(
           queryFn: fetchInvoicesList,
           ...opt,
         }),
+        qc.prefetchQuery({
+          queryKey: ['capture', 'recent'],
+          queryFn: async () => {
+            const { data } = await api.get<unknown[]>('/capture/recent')
+            return Array.isArray(data) ? data : []
+          },
+          ...opt,
+        }),
       ])
       break
     case '/projects':

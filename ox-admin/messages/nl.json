@@ -81,6 +81,32 @@
     "alertNoWorkersHint": "Wijs workers toe zodat het werk bezet blijft.",
     "alertNoWorkersCta": "Naar projecten"
   },
+  "capture": {
+    "title": "VRIJE CAPTUREZONE — GEEN FILTERS",
+    "subtitle": "Schrijf alles. Verwerk later.",
+    "hintMax": "Max. 3000 tekens.",
+    "placeholder": "Wat zit er nu in je hoofd?\nIdeeën, taken, zorgen, inspiratie…",
+    "ariaTextarea": "Vrije tekstcapture",
+    "process": "Verwerken →",
+    "clear": "Wissen",
+    "recentTitle": "Recent vastgelegde ideeën",
+    "loading": "Laden…",
+    "emptyRecent": "Nog geen verwerkte items.",
+    "emptyError": "Schrijf iets voordat je verwerkt.",
+    "processedToast": "Tekst verwerkt en items opgeslagen.",
+    "processError": "Tekst kon niet worden verwerkt.",
+    "deletedToast": "Item verwijderd.",
+    "deleteError": "Item kon niet worden verwijderd.",
+    "deleteAria": "Item verwijderen",
+    "catShort": {
+      "Ideia": "Idee",
+      "Oportunidade": "Kans",
+      "Sistema": "Systeem",
+      "Tarefa": "Taak",
+      "Futuro": "Toekomst",
+      "Preocupação": "Zorg"
+    }
+  },
   "header": {
     "notificationsAria": "Meldingencentrum openen",
     "notificationsTitle": "Meldingen",
