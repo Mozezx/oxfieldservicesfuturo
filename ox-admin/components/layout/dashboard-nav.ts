@@ -14,10 +14,12 @@ import {
   Map,
   FileText,
   UsersRound,
+  Sparkles,
 } from 'lucide-react'
 
 export type DashboardNavLabelKey =
   | 'dashboard'
+  | 'freeCapture'
   | 'projects'
   | 'feed'
   | 'workers'
@@ -50,6 +52,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     label: null,
     items: [
       { href: '/', icon: LayoutDashboard, labelKey: 'dashboard' },
+      { href: '/capture', icon: Sparkles, labelKey: 'freeCapture' },
     ],
   },
   {

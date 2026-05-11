@@ -24,8 +24,6 @@ import { useWorkers } from '@/lib/queries/useWorkers'
 import { useInvoiceStats, useInvoices } from '@/lib/queries/useInvoices'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/lib/utils/formatDate'
-import { CapturaLivre } from '@/components/capture/CapturaLivre'
-
 export default function DashboardPage() {
   const t = useTranslations('dashboard')
   const tNav = useTranslations('nav')
@@ -146,8 +144,6 @@ export default function DashboardPage() {
             </div>
           </Card>
         )}
-
-        <CapturaLivre />
 
         {/* Recent Projects */}
         <Card padding={false}>

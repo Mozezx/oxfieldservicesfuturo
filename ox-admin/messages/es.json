@@ -30,6 +30,7 @@
     "matching": "Matching",
     "newProject": "Nueva Obra",
     "dashboard": "Panel",
+    "freeCapture": "Captura libre",
     "feed": "Feed en vivo",
     "map": "Mapa",
     "sectionOperations": "OPERACIONES",
@@ -82,6 +83,7 @@
     "alertNoWorkersCta": "Ver obras"
   },
   "capture": {
+    "pageTitle": "Captura libre",
     "title": "ZONA DE CAPTURA LIBRE — SIN FILTROS",
     "subtitle": "Escribe todo. Procesa después.",
     "hintMax": "Hasta 3000 caracteres.",

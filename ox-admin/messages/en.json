@@ -30,6 +30,7 @@
     "matching": "Matching",
     "newProject": "New Project",
     "dashboard": "Dashboard",
+    "freeCapture": "Free capture",
     "feed": "Live Feed",
     "map": "Map",
     "sectionOperations": "OPERATIONS",
@@ -82,6 +83,7 @@
     "alertNoWorkersCta": "View projects"
   },
   "capture": {
+    "pageTitle": "Free capture",
     "title": "FREE CAPTURE ZONE — NO FILTERS",
     "subtitle": "Write everything. Process later.",
     "hintMax": "Up to 3000 characters.",

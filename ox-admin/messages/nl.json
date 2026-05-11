@@ -30,6 +30,7 @@
     "matching": "Matching",
     "newProject": "Nieuw Project",
     "dashboard": "Dashboard",
+    "freeCapture": "Vrije capture",
     "feed": "Live feed",
     "map": "Kaart",
     "sectionOperations": "OPERATIES",
@@ -82,6 +83,7 @@
     "alertNoWorkersCta": "Naar projecten"
   },
   "capture": {
+    "pageTitle": "Vrije capture",
     "title": "VRIJE CAPTUREZONE — GEEN FILTERS",
     "subtitle": "Schrijf alles. Verwerk later.",
     "hintMax": "Max. 3000 tekens.",
