@@ -29,7 +29,12 @@
       "Bash(Get-ChildItem -Directory)",
       "Bash(Select-Object -ExpandProperty Name)",
       "Bash(grep -E \"\\(module|controller|service\\)\\\\.ts$\")",
-      "WebSearch"
+      "WebSearch",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\" -Recurse -Force)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\" -Force)",
+      "Bash(Select-Object Name, PSIsContainer)",
+      "Bash(cd /c)",
+      "Bash(find \"c:\\\\\\\\Users\\\\\\\\Mozzy\\\\\\\\Documents\\\\\\\\projetos\\\\\\\\ox-field-services-3\\\\\\\\ox-backend\\\\\\\\src\" -type d -maxdepth 1)"
     ],
     "additionalDirectories": [
       "c:\\Users\\Mozzy\\.claude\\projects\\c--Users-Mozzy-Documents-projetos-ox-field-services-3\\memory"

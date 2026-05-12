@@ -1,3 +1,0 @@
-# Usar apenas para: ngrok update --config ngrok-update-min.yml
-# Evita o erro "unknown version 3" ao ler %%LOCALAPPDATA%%\ngrok\ngrok.yml durante o update.
-version: "2"
