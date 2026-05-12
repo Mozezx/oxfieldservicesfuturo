@@ -1155,14 +1155,16 @@ class StartPhaseNotifier extends AutoDisposeFamilyAsyncNotifier<void, String> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final repo = ref.read(evidenceLocalRepositoryProvider);
+      // Read projectId from cached state synchronously — avoids awaiting a
+      // future that flushQueue() may invalidate mid-flight, which would cause
+      // Riverpod's internal Completer to throw "Future already completed".
+      final pid = ref.read(phaseExecutionProvider(_phaseId)).valueOrNull?.projectId;
       await repo.enqueueAction(
         idPrefix: _phaseId,
         actionType: EvidenceOutboxActionType.startPhase,
         entityId: _phaseId,
       );
-      ref.read(evidenceSyncServiceProvider).flushQueue();
-      final phaseSnap = await ref.read(phaseExecutionProvider(_phaseId).future);
-      final pid = phaseSnap?.projectId;
+      unawaited(ref.read(evidenceSyncServiceProvider).flushQueue());
       ref.invalidate(phaseExecutionProvider(_phaseId));
       if (pid != null && pid.isNotEmpty) {
         ref.invalidate(myPhasesProvider(pid));
