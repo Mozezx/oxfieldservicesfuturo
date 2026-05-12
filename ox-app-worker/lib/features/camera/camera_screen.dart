@@ -504,46 +504,35 @@ class _CapturePreviewScreenState extends ConsumerState<_CapturePreviewScreen> {
                 .read(startPhaseProvider(selectedPhaseId).notifier)
                 .startPhase();
             if (!mounted) return;
-            phaseSnap = await ref.read<Future<PhaseExecutionModel?>>(
-              phaseExecutionProvider(selectedPhaseId).future,
-            );
-            if (!mounted) return;
-            if (phaseSnap == null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(t.phaseErrorNotFound),
-                  backgroundColor: AppColors.error,
-                ),
+            // Phase start is enqueued but the server update is async — don't
+            // re-read phaseExecutionProvider here because flushQueue() (started
+            // inside startPhase) may invalidate it mid-flight, causing Riverpod's
+            // internal Completer to throw "Future already completed".
+            // Always add media to the draft; the sync queue guarantees
+            // startPhase is processed before the uploads.
+            var wtApplied = false;
+            for (final item in batch) {
+              final applyWt =
+                  item.mode == NativeCameraMode.walkthrough && !wtApplied;
+              await _enqueueDraftForPhase(
+                selectedPhaseId,
+                item,
+                applyWalkthroughChecklist: applyWt,
               );
-              return;
-            }
-            if (phaseSnap.status != 'in_progress') {
-              var wtApplied = false;
-              for (final item in batch) {
-                final applyWt =
-                    item.mode == NativeCameraMode.walkthrough && !wtApplied;
-                await _enqueueDraftForPhase(
-                  selectedPhaseId,
-                  item,
-                  applyWalkthroughChecklist: applyWt,
-                );
-                if (item.mode == NativeCameraMode.walkthrough) {
-                  wtApplied = true;
-                }
+              if (item.mode == NativeCameraMode.walkthrough) {
+                wtApplied = true;
               }
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    t.cameraAddedToPhase(phaseSnap.name),
-                  ),
-                  backgroundColor: AppColors.success,
-                ),
-              );
-              Navigator.of(context).pop();
-              context.go('/execution/$selectedPhaseId');
-              return;
             }
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(t.cameraAddedToPhase(phaseSnap.name)),
+                backgroundColor: AppColors.success,
+              ),
+            );
+            Navigator.of(context).pop();
+            context.go('/execution/$selectedPhaseId');
+            return;
           }
 
           if (phaseSnap.status != 'in_progress') {
