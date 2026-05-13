@@ -98,6 +98,64 @@ export interface UpdateWorkerInput {
   accessTier?: WorkerAccessTier
 }
 
+export interface CreateWorkerInput {
+  name: string
+  email: string
+  phone?: string
+  skills?: string[]
+}
+
+export interface CreateWorkerResponse {
+  user: {
+    id: string
+    name: string
+    email: string
+    phone: string | null
+    role: string
+    authId: string
+  }
+  worker: {
+    id: string
+    skills: string[]
+    rating: number
+    shelterCertified: boolean
+    available: boolean
+    accessTier: WorkerAccessTier
+  }
+  isNew: true
+}
+
+export function useCreateWorker() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: CreateWorkerInput) => {
+      const { data } = await api.post<CreateWorkerResponse>('/admin/workers', input)
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['workers'] })
+    },
+  })
+}
+
+export function useDeleteWorker() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (workerId: string) => {
+      const { data } = await api.delete<{ deleted: true }>(
+        `/admin/workers/${workerId}`,
+      )
+      return data
+    },
+    onSettled: (_d, _e, workerId) => {
+      qc.invalidateQueries({ queryKey: ['workers'] })
+      if (workerId) {
+        qc.removeQueries({ queryKey: ['workers', workerId] })
+      }
+    },
+  })
+}
+
 export function useUpdateWorker(workerId: string) {
   const qc = useQueryClient()
   return useMutation({

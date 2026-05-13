@@ -5,13 +5,16 @@ import { useTranslations } from 'next-intl'
 import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
 import { WorkersTable } from '@/components/features/workers/WorkersTable'
+import { AddWorkerModal } from '@/components/features/workers/AddWorkerModal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useWorkers } from '@/lib/queries/useWorkers'
-import { Users, UserCheck, UserX, Star, Search } from 'lucide-react'
+import { Users, UserCheck, UserX, Star, Search, UserPlus } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
 
 export default function WorkersPage() {
   const t = useTranslations('workers')
   const [search, setSearch] = useState('')
+  const [showAddModal, setShowAddModal] = useState(false)
   const [filterAvail, setFilterAvail] = useState<'all' | 'available' | 'occupied'>('all')
   const { data: workers, isLoading } = useWorkers()
 
@@ -48,12 +51,24 @@ export default function WorkersPage() {
       <div className="p-6 space-y-6">
 
         {/* Page hero — navy banner */}
-        <div className="rounded-xl bg-sidebar-bg text-white px-6 py-5 flex items-center justify-between">
+        <div className="rounded-xl bg-sidebar-bg text-white px-6 py-5 flex items-center justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-xl font-bold">{t('title')}</h1>
             <p className="text-sidebar-text text-sm mt-0.5">{t('subtitleCount', { count: total })}</p>
           </div>
-          <Users className="w-10 h-10 text-sidebar-text/40" />
+          <div className="flex items-center gap-3 ml-auto">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+              onClick={() => setShowAddModal(true)}
+            >
+              <UserPlus className="w-4 h-4" />
+              {t('addWorkerBtn')}
+            </Button>
+            <Users className="w-10 h-10 text-sidebar-text/40 shrink-0 hidden sm:block" />
+          </div>
         </div>
 
         {/* KPI stats */}
@@ -135,6 +150,8 @@ export default function WorkersPage() {
         <Card padding={false}>
           <WorkersTable workers={filtered} isLoading={isLoading} />
         </Card>
+
+        <AddWorkerModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} />
       </div>
     </>
   )

@@ -414,6 +414,17 @@
     "statAvailable": "Available",
     "statOccupied": "Occupied",
     "statAvgRating": "Avg. rating",
+    "addWorkerBtn": "New worker",
+    "addWorkerModalTitle": "New worker",
+    "addWorkerNameLabel": "Name",
+    "addWorkerEmailLabel": "Email",
+    "addWorkerPhoneLabel": "Phone (optional)",
+    "addWorkerSkillsLabel": "Skills",
+    "addWorkerSkillsPlaceholder": "e.g. electrical, painting",
+    "addWorkerSkillsHint": "Comma-separated.",
+    "addWorkerSubmit": "Create worker",
+    "toastWorkerCreated": "Worker created successfully.",
+    "toastWorkerCreateError": "Could not create the worker.",
     "table": {
       "name": "Name",
       "skills": "Skills",
@@ -463,7 +474,14 @@
     "accessTierStandard": "Standard",
     "accessTierStandardHelp": "Can see organization projects they belong to, plus any project where they are lead or assigned.",
     "accessTierRestricted": "Restricted",
-    "accessTierRestrictedHelp": "Only sees projects where they have an active assignment or are the contracted lead worker."
+    "accessTierRestrictedHelp": "Only sees projects where they have an active assignment or are the contracted lead worker.",
+    "dangerZone": "Danger zone",
+    "deleteWorkerBtn": "Delete worker",
+    "deleteWorkerHint": "Removes the worker profile, related assignments, and the user account. This cannot be undone.",
+    "deleteWorkerConfirmPrompt": "Are you sure? This action is permanent.",
+    "deleteWorkerConfirmBtn": "Delete permanently",
+    "toastWorkerDeleted": "Worker deleted.",
+    "toastWorkerDeleteError": "Could not delete the worker."
   },
   "payments": {
     "title": "Payments",

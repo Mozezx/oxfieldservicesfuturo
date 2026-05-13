@@ -414,6 +414,17 @@
     "statAvailable": "Disponibles",
     "statOccupied": "Ocupados",
     "statAvgRating": "Calificación media",
+    "addWorkerBtn": "Nuevo worker",
+    "addWorkerModalTitle": "Nuevo worker",
+    "addWorkerNameLabel": "Nombre",
+    "addWorkerEmailLabel": "Correo",
+    "addWorkerPhoneLabel": "Teléfono (opcional)",
+    "addWorkerSkillsLabel": "Skills",
+    "addWorkerSkillsPlaceholder": "ej.: electricidad, pintura",
+    "addWorkerSkillsHint": "Separadas por coma.",
+    "addWorkerSubmit": "Crear worker",
+    "toastWorkerCreated": "Worker creado correctamente.",
+    "toastWorkerCreateError": "No se pudo crear el worker.",
     "table": {
       "name": "Nombre",
       "skills": "Skills",
@@ -463,7 +474,14 @@
     "accessTierStandard": "Estándar",
     "accessTierStandardHelp": "Ve proyectos de su organización más aquellos donde es líder o está asignado.",
     "accessTierRestricted": "Restringido",
-    "accessTierRestrictedHelp": "Solo ve proyectos con asignación activa o donde es el trabajador contratado (líder)."
+    "accessTierRestrictedHelp": "Solo ve proyectos con asignación activa o donde es el trabajador contratado (líder).",
+    "dangerZone": "Zona de peligro",
+    "deleteWorkerBtn": "Eliminar worker",
+    "deleteWorkerHint": "Elimina el perfil de worker, asignaciones relacionadas y la cuenta de usuario. No se puede deshacer.",
+    "deleteWorkerConfirmPrompt": "¿Seguro? Esta acción es permanente.",
+    "deleteWorkerConfirmBtn": "Eliminar definitivamente",
+    "toastWorkerDeleted": "Worker eliminado.",
+    "toastWorkerDeleteError": "No se pudo eliminar el worker."
   },
   "payments": {
     "title": "Pagos",

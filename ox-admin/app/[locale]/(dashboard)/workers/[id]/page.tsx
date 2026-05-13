@@ -1,8 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Link } from '@/i18n/navigation'
+import { Link, useRouter } from '@/i18n/navigation'
 import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -12,6 +13,7 @@ import { WorkerRatingStars } from '@/components/features/workers/WorkerRatingSta
 import {
   useWorker,
   useUpdateWorker,
+  useDeleteWorker,
   type WorkerAccessTier,
 } from '@/lib/queries/useWorkers'
 import { CheckCircle, XCircle, ArrowLeft } from 'lucide-react'
@@ -19,10 +21,13 @@ import toast from 'react-hot-toast'
 
 export default function WorkerDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const router = useRouter()
   const t = useTranslations('workerDetail')
   const tCommon = useTranslations('common')
   const { data: worker, isLoading } = useWorker(id)
   const updateWorker = useUpdateWorker(id)
+  const deleteWorker = useDeleteWorker()
+  const [deleteConfirm, setDeleteConfirm] = useState(false)
 
   const handleToggleAvailable = () => {
     if (!worker) return
@@ -35,6 +40,17 @@ export default function WorkerDetailPage() {
         onError: () => toast.error(t('toastError')),
       },
     )
+  }
+
+  const handleDeleteWorker = () => {
+    if (!worker) return
+    deleteWorker.mutate(worker.id, {
+      onSuccess: () => {
+        toast.success(t('toastWorkerDeleted'))
+        router.replace('/workers')
+      },
+      onError: () => toast.error(t('toastWorkerDeleteError')),
+    })
   }
 
   const handleAccessTier = (accessTier: WorkerAccessTier) => {
@@ -172,6 +188,40 @@ export default function WorkerDetailPage() {
               </span>
             ))}
           </div>
+        </Card>
+
+        <Card className="border-error/30 bg-error-muted/30">
+          <h3 className="text-error font-semibold mb-2">{t('dangerZone')}</h3>
+          <p className="text-sm text-text-secondary mb-4">{t('deleteWorkerHint')}</p>
+          {!deleteConfirm ? (
+            <Button variant="danger" size="sm" onClick={() => setDeleteConfirm(true)}>
+              {t('deleteWorkerBtn')}
+            </Button>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-text-primary">{t('deleteWorkerConfirmPrompt')}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setDeleteConfirm(false)}
+                  disabled={deleteWorker.isPending}
+                >
+                  {tCommon('cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  isLoading={deleteWorker.isPending}
+                  onClick={handleDeleteWorker}
+                >
+                  {t('deleteWorkerConfirmBtn')}
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
     </>

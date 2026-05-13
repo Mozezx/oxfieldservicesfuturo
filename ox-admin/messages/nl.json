@@ -414,6 +414,17 @@
     "statAvailable": "Beschikbaar",
     "statOccupied": "Bezet",
     "statAvgRating": "Gem. beoordeling",
+    "addWorkerBtn": "Nieuwe worker",
+    "addWorkerModalTitle": "Nieuwe worker",
+    "addWorkerNameLabel": "Naam",
+    "addWorkerEmailLabel": "E-mail",
+    "addWorkerPhoneLabel": "Telefoon (optioneel)",
+    "addWorkerSkillsLabel": "Skills",
+    "addWorkerSkillsPlaceholder": "bijv. elektrisch, schilderen",
+    "addWorkerSkillsHint": "Kommagescheiden.",
+    "addWorkerSubmit": "Worker aanmaken",
+    "toastWorkerCreated": "Worker aangemaakt.",
+    "toastWorkerCreateError": "Worker kon niet worden aangemaakt.",
     "table": {
       "name": "Naam",
       "skills": "Skills",
@@ -463,7 +474,14 @@
     "accessTierStandard": "Standaard",
     "accessTierStandardHelp": "Ziet organisatieprojecten waar hij bij hoort, plus projecten waar hij lead is of is toegewezen.",
     "accessTierRestricted": "Beperkt",
-    "accessTierRestrictedHelp": "Ziet alleen projecten met een actieve toewijzing of waar hij de gecontracteerde lead is."
+    "accessTierRestrictedHelp": "Ziet alleen projecten met een actieve toewijzing of waar hij de gecontracteerde lead is.",
+    "dangerZone": "Gevarenzone",
+    "deleteWorkerBtn": "Worker verwijderen",
+    "deleteWorkerHint": "Verwijdert het workerprofiel, gerelateerde toewijzingen en het gebruikersaccount. Dit kan niet ongedaan worden gemaakt.",
+    "deleteWorkerConfirmPrompt": "Weet je het zeker? Deze actie is permanent.",
+    "deleteWorkerConfirmBtn": "Definitief verwijderen",
+    "toastWorkerDeleted": "Worker verwijderd.",
+    "toastWorkerDeleteError": "Worker kon niet worden verwijderd."
   },
   "payments": {
     "title": "Betalingen",
