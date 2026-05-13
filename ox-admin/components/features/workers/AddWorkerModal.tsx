@@ -19,14 +19,20 @@ export function AddWorkerModal({ isOpen, onClose }: Props) {
   const createWorker = useCreateWorker()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
   const [phone, setPhone] = useState('')
   const [skillsRaw, setSkillsRaw] = useState('')
+  const [formError, setFormError] = useState('')
 
   const reset = () => {
     setName('')
     setEmail('')
+    setPassword('')
+    setPasswordConfirm('')
     setPhone('')
     setSkillsRaw('')
+    setFormError('')
   }
 
   const handleClose = () => {
@@ -34,11 +40,24 @@ export function AddWorkerModal({ isOpen, onClose }: Props) {
     onClose()
   }
 
+  const MIN_PASSWORD = 8
   const canSubmit =
-    name.trim().length > 0 && email.trim().length > 0 && !createWorker.isPending
+    name.trim().length > 0 &&
+    email.trim().length > 0 &&
+    password.length >= MIN_PASSWORD &&
+    !createWorker.isPending
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
+    setFormError('')
+    if (password.length < MIN_PASSWORD) {
+      setFormError(t('addWorkerPasswordTooShort'))
+      return
+    }
+    if (password !== passwordConfirm) {
+      setFormError(t('addWorkerPasswordMismatch'))
+      return
+    }
     if (!canSubmit) return
     const skills = skillsRaw
       .split(',')
@@ -48,6 +67,7 @@ export function AddWorkerModal({ isOpen, onClose }: Props) {
       {
         name: name.trim(),
         email: email.trim(),
+        password,
         phone: phone.trim() || undefined,
         skills: skills.length ? skills : undefined,
       },
@@ -56,7 +76,13 @@ export function AddWorkerModal({ isOpen, onClose }: Props) {
           toast.success(t('toastWorkerCreated'))
           handleClose()
         },
-        onError: () => toast.error(t('toastWorkerCreateError')),
+        onError: (err: unknown) => {
+          const msg =
+            (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
+              ?.message
+          const text = Array.isArray(msg) ? msg[0] : msg
+          toast.error(text ?? t('toastWorkerCreateError'))
+        },
       },
     )
   }
@@ -68,6 +94,11 @@ export function AddWorkerModal({ isOpen, onClose }: Props) {
       title={t('addWorkerModalTitle')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {formError ? (
+          <p className="text-sm text-error" role="alert">
+            {formError}
+          </p>
+        ) : null}
         <Input
           label={t('addWorkerNameLabel')}
           name="name"
@@ -83,6 +114,25 @@ export function AddWorkerModal({ isOpen, onClose }: Props) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
+          required
+        />
+        <Input
+          label={t('addWorkerPasswordLabel')}
+          name="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          required
+        />
+        <p className="text-xs text-text-secondary -mt-2">{t('addWorkerPasswordHint')}</p>
+        <Input
+          label={t('addWorkerPasswordConfirmLabel')}
+          name="passwordConfirm"
+          type="password"
+          value={passwordConfirm}
+          onChange={(e) => setPasswordConfirm(e.target.value)}
+          autoComplete="new-password"
           required
         />
         <Input

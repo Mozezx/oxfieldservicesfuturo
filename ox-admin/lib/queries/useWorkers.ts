@@ -101,6 +101,7 @@ export interface UpdateWorkerInput {
 export interface CreateWorkerInput {
   name: string
   email: string
+  password: string
   phone?: string
   skills?: string[]
 }
