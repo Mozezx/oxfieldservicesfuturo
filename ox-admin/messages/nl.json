@@ -15,6 +15,7 @@
   },
   "nav": {
     "brand": "OX Admin",
+    "brandShort": "Field Services",
     "projects": "Projecten",
     "workers": "Workers",
     "crews": "Teams",
@@ -113,7 +114,9 @@
     "notificationsAria": "Meldingencentrum openen",
     "notificationsTitle": "Meldingen",
     "loadingUser": "Laden…",
-    "language": "Taal"
+    "language": "Taal",
+    "themeLight": "Licht thema",
+    "themeDark": "Donker thema"
   },
   "roles": {
     "admin": "Beheerder",
@@ -623,6 +626,7 @@
       "retryCommunicateAt": "Opnieuw doorgeven aan belastingdienst",
       "toastCommunicateOk": "Doorgeven aan de belastingdienst voltooid.",
       "toastCommunicateErr": "Doorgeven aan de belastingdienst mislukt."
+    }
   },
   "notifications": {
     "title": "Meldingen",

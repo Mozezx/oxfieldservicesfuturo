@@ -1,14 +1,13 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
-import Image from 'next/image'
-import { Link } from '@/i18n/navigation'
 import { LogOut, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { signOut } from '@/lib/auth'
 import { cn } from '@/lib/utils/cn'
 import { DashboardNavLinks } from './DashboardNavLinks'
 import { useMobileNav } from './MobileNavContext'
+import { DashboardBrand } from './DashboardBrand'
 
 export function MobileDrawer() {
   const { isOpen, close } = useMobileNav()
@@ -28,7 +27,7 @@ export function MobileDrawer() {
           />
           <motion.div
             className={cn(
-              'fixed left-0 top-0 bottom-0 z-[61] flex w-[min(100vw-2.5rem,17.5rem)] flex-col',
+              'fixed left-0 top-0 bottom-0 z-[61] flex w-[min(100vw-2.5rem,240px)] flex-col',
               'border-r border-sidebar-border bg-sidebar-bg shadow-xl md:hidden',
             )}
             initial={{ x: '-100%' }}
@@ -36,21 +35,12 @@ export function MobileDrawer() {
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
           >
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-3">
-              <Link href="/" onClick={close} aria-label={t('brand')}>
-                <Image
-                  src="/logo.webp"
-                  alt=""
-                  width={190}
-                  height={52}
-                  className="h-10 w-auto object-contain"
-                  priority
-                />
-              </Link>
+            <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-sidebar-border px-4">
+              <DashboardBrand onNavigate={close} />
               <button
                 type="button"
                 onClick={close}
-                className="rounded-md p-2 text-sidebar-text transition-colors hover:bg-sidebar-hover hover:text-white"
+                className="rounded-md p-2 text-sidebar-text transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg-strong"
                 aria-label={t('closeMenu')}
               >
                 <X className="h-5 w-5" aria-hidden />

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/widgets/ox_app_bar.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../core/widgets/ox_loading.dart';
+import '../../core/widgets/profile_avatar.dart';
+import '../../features/auth/auth_me_provider.dart';
 import 'project_provider.dart';
 import 'recent_work_images_provider.dart';
 import 'widgets/project_card.dart';
@@ -20,38 +22,59 @@ class ProjectsListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final projectsAsync = ref.watch(projectsProvider);
     final filter = ref.watch(_filterProvider);
+    final meAsync = ref.watch(authMeProvider);
+    final me = meAsync.valueOrNull;
+
+    final firstName = _firstName(me?.name ??
+        me?.email ??
+        Supabase.instance.client.auth.currentUser?.email ??
+        '');
 
     return Scaffold(
-      appBar: const OxAppBar(showLogo: true),
       body: _ProjectsListBody(
         projectsAsync: projectsAsync,
         filter: filter,
+        firstName: firstName,
+        me: me,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/redeem'),
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.primary,
+        backgroundColor: colors.accent,
+        foregroundColor: Colors.white,
         tooltip: l.redeemAddByLink,
-        child: const Icon(LucideIcons.link, size: 24),
+        elevation: 4,
+        child: const Icon(LucideIcons.link, size: 22),
       ),
     );
   }
+}
+
+String _firstName(String name) {
+  if (name.isEmpty) return '';
+  final parts = name.split(' ');
+  return parts.first;
 }
 
 class _ProjectsListBody extends ConsumerWidget {
   const _ProjectsListBody({
     required this.projectsAsync,
     required this.filter,
+    required this.firstName,
+    required this.me,
   });
 
   final AsyncValue<List<ProjectModel>> projectsAsync;
   final String filter;
+  final String firstName;
+  final dynamic me;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final projects = projectsAsync.valueOrNull ?? const <ProjectModel>[];
     final filtered = filter == 'all'
         ? projects
@@ -70,7 +93,7 @@ class _ProjectsListBody extends ConsumerWidget {
     final activeCount = projects.where((p) => p.status != 'closed').length;
 
     return RefreshIndicator(
-      color: AppColors.accent,
+      color: colors.accent,
       onRefresh: () async {
         ref.invalidate(projectsProvider);
         ref.invalidate(recentWorkImagesProvider);
@@ -79,36 +102,73 @@ class _ProjectsListBody extends ConsumerWidget {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.projectsTitle,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Inter',
+          // Greeting SliverAppBar
+          SliverAppBar(
+            expandedHeight: 140,
+            floating: true,
+            snap: true,
+            pinned: false,
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            flexibleSpace: FlexibleSpaceBar(
+              collapseMode: CollapseMode.none,
+              background: Container(
+                decoration: BoxDecoration(
+                  color: colors.appBackground,
+                ),
+                padding: const EdgeInsets.fromLTRB(24, 56, 24, 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            firstName.isNotEmpty
+                                ? 'Olá, $firstName 👋'
+                                : 'Olá 👋',
+                            style: TextStyle(
+                              color: colors.textPrimary,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Inter',
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l.projectsActive(activeCount),
+                            style: TextStyle(
+                              color: colors.textSecondary,
+                              fontSize: 14,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l.projectsActive(activeCount),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      fontFamily: 'Inter',
+                    ProfileAvatar(
+                      radius: 22,
+                      imageUrl: me?.avatarUrl,
+                      label: me?.name ?? me?.email ?? '',
+                      emphasizeBorder: false,
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  _FilterChips(selected: filter),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
+          // Filter chips
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            sliver: SliverToBoxAdapter(
+              child: _FilterChips(selected: filter),
+            ),
+          ),
+          // Recent activity
           const SliverPadding(
             padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
             sliver: SliverToBoxAdapter(
@@ -117,7 +177,7 @@ class _ProjectsListBody extends ConsumerWidget {
           ),
           if (loading)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 96),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (_, __) => const Padding(
@@ -146,7 +206,7 @@ class _ProjectsListBody extends ConsumerWidget {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 96),
               sliver: SliverList.separated(
                 itemCount: filtered.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -167,6 +227,7 @@ class _FilterChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final options = [
       ('all', l.projectsFilterAll),
       ('active', l.projectsFilterActive),
@@ -181,19 +242,21 @@ class _FilterChips extends ConsumerWidget {
           child: GestureDetector(
             onTap: () => ref.read(_filterProvider.notifier).state = opt.$1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              duration: const Duration(milliseconds: 180),
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.accent.withValues(alpha: 0.15) : AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
+                color: isSelected ? colors.primaryDim : colors.bgElevated,
+                borderRadius: BorderRadius.circular(17),
                 border: Border.all(
-                  color: isSelected ? AppColors.accent : AppColors.divider,
+                  color: isSelected ? colors.primaryBlue : colors.borderDefault,
                 ),
               ),
+              alignment: Alignment.center,
               child: Text(
                 opt.$2,
                 style: TextStyle(
-                  color: isSelected ? AppColors.accent : AppColors.textSecondary,
+                  color: isSelected ? colors.primaryBlue : colors.textSecondary,
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   fontFamily: 'Inter',

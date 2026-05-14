@@ -5,13 +5,10 @@ import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/router/notification_route_helper.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import 'notifications_provider.dart';
 import '../../l10n/app_localizations.dart';
-
-/// Unread indicator on dark surfaces — blue dot only (icons stay visible at all times).
-const _kUnreadDotColor = Color(0xFF42A5F5);
 
 // Resolves a notification's display title using its type + metadata,
 // falling back to the raw title stored in the database.
@@ -228,35 +225,21 @@ class NotificationsScreen extends ConsumerWidget {
     if (id == null || id.isEmpty) return;
 
     final router = GoRouter.of(context);
-    final projectIdFromMeta =
-        n.metadata?['projectId'] as String?;
-    final paymentQuery = (projectIdFromMeta != null &&
-            projectIdFromMeta.isNotEmpty)
+    final projectIdFromMeta = n.metadata?['projectId'] as String?;
+    final paymentQuery = (projectIdFromMeta != null && projectIdFromMeta.isNotEmpty)
         ? '?projectId=${Uri.encodeQueryComponent(projectIdFromMeta)}'
         : '';
 
     switch (n.entityType) {
       case 'project':
-        goThenPushDetail(
-          router,
-          basePath: '/home',
-          detailPath: '/projects/$id',
-        );
+        goThenPushDetail(router, basePath: '/home', detailPath: '/projects/$id');
         break;
       case 'phase':
-        goThenPushDetail(
-          router,
-          basePath: '/home',
-          detailPath: '/phases/$id',
-        );
+        goThenPushDetail(router, basePath: '/home', detailPath: '/phases/$id');
         break;
       case 'contract':
       case 'escrow':
-        goThenPushDetail(
-          router,
-          basePath: '/home',
-          detailPath: '/payments/$id$paymentQuery',
-        );
+        goThenPushDetail(router, basePath: '/home', detailPath: '/payments/$id$paymentQuery');
         break;
       default:
         break;
@@ -269,6 +252,7 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final async = ref.watch(notificationsListProvider);
 
     return Scaffold(
@@ -276,7 +260,7 @@ class NotificationsScreen extends ConsumerWidget {
         title: l.notificationsTitle,
         actions: [
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.textPrimary),
+            style: TextButton.styleFrom(foregroundColor: colors.textPrimary),
             onPressed: () async {
               await markAllNotificationsRead(ref);
             },
@@ -294,7 +278,7 @@ class NotificationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: Text(
               '${l.notificationsLoadError}: $e',
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: colors.textSecondary),
             ),
           ),
         ),
@@ -304,13 +288,12 @@ class NotificationsScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(LucideIcons.bellOff,
-                      size: 48, color: AppColors.textSecondary),
+                  Icon(LucideIcons.bellOff, size: 48, color: colors.textSecondary),
                   const SizedBox(height: 16),
                   Text(
                     l.notificationsEmpty,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontSize: 16,
                       fontFamily: 'Inter',
                     ),
@@ -326,78 +309,123 @@ class NotificationsScreen extends ConsumerWidget {
               ref.invalidate(unreadNotificationsCountProvider);
               await ref.read(notificationsListProvider.future);
             },
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
               itemCount: items.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final n = items[index];
                 final title = _resolveTitle(l, n);
                 final body = _resolveBody(l, n);
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/logo.webp',
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  title: Text(
-                    title,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                      Text(
-                        body,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontFamily: 'Inter',
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _formatTime(n.createdAt),
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _notificationIcon(n.type),
-                        color: AppColors.textSecondary,
-                        size: 22,
-                      ),
-                      if (n.isUnread) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: _kUnreadDotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                return GestureDetector(
                   onTap: () => _openFromNotification(context, ref, n),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: n.isUnread ? colors.bgElevated : Colors.transparent,
+                      border: Border(
+                        bottom: BorderSide(color: colors.borderDefault, width: 0.5),
+                      ),
+                    ),
+                    child: ClipRect(
+                      child: Stack(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [colors.primaryMid, colors.primaryBlue],
+                                    ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    _notificationIcon(n.type),
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              title,
+                                              style: TextStyle(
+                                                color: colors.textPrimary,
+                                                fontSize: 14,
+                                                fontWeight: n.isUnread
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w500,
+                                                fontFamily: 'Inter',
+                                                height: 1.3,
+                                              ),
+                                            ),
+                                          ),
+                                          if (n.isUnread) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: BoxDecoration(
+                                                color: colors.primaryBlue,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        body,
+                                        style: TextStyle(
+                                          color: colors.textSecondary,
+                                          fontSize: 13,
+                                          fontFamily: 'Inter',
+                                          height: 1.4,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _formatTime(n.createdAt),
+                                        style: TextStyle(
+                                          color: colors.textMuted,
+                                          fontSize: 11,
+                                          fontFamily: 'Inter',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (n.isUnread)
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              child: Container(
+                                width: 2,
+                                color: colors.primaryBlue,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 );
               },
             ),

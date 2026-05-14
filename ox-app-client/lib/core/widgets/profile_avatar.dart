@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import 'ox_cached_network_image.dart';
 
 /// Avatar circular: foto de rede ou inicial do nome/email.
@@ -27,6 +27,7 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final url = imageUrl?.trim();
     final child = url != null && url.isNotEmpty
         ? ClipOval(
@@ -36,17 +37,17 @@ class ProfileAvatar extends StatelessWidget {
               height: radius * 2,
               fit: BoxFit.cover,
               placeholderBorderRadius: radius,
-              errorWidget: (_, __, ___) => _fallback(),
+              errorWidget: (_, __, ___) => _fallback(colors),
             ),
           )
-        : _fallback();
+        : _fallback(colors);
 
     final decorated = emphasizeBorder
         ? Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.accent, width: 2),
+              border: Border.all(color: colors.accent, width: 2),
             ),
             child: child,
           )
@@ -63,14 +64,14 @@ class ProfileAvatar extends StatelessWidget {
     );
   }
 
-  Widget _fallback() {
+  Widget _fallback(AppThemeColors colors) {
     return CircleAvatar(
       radius: emphasizeBorder ? radius - 2 : radius,
-      backgroundColor: AppColors.accent.withValues(alpha: 0.15),
+      backgroundColor: colors.accent.withValues(alpha: 0.15),
       child: Text(
         _initial,
         style: TextStyle(
-          color: AppColors.accent,
+          color: colors.accent,
           fontWeight: FontWeight.w700,
           fontSize: radius * 0.75,
           fontFamily: 'Inter',

@@ -35,6 +35,8 @@ Remotes já configurados no clone do monorepo: `git remote -v`.
    ```
    Depois: rebuild/restart Docker em `/opt/ox` conforme o teu `docker-compose.yml` (para aplicar código novo).
 
+   **Só alteraste `.env` (segredos / TOConline) e não há código novo?** Não é obrigatório `git pull`. Copia o ficheiro para o servidor (ex. `scp …/ox-backend/.env root@187.127.230.90:/opt/ox/backend/.env`) e reinicia só o serviço do backend no compose. O MCP Hostinger **não substitui** SCP para `.env` neste VPS (Docker Manager pode não estar disponível na API).
+
 ## Nota
 
 Alterações só no monorepo (`git push origin`) **não** atualizam automaticamente `OxFieldServices-backend` nem `ox-field-services-admin-panel`; sem o passo **subtree push**, o `git pull` no VPS continua “Already up to date” em relação ao que alteraste no monorepo.

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 import 'ox_button.dart';
 
 class OxEmptyState extends StatelessWidget {
@@ -20,6 +20,7 @@ class OxEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(40),
@@ -31,17 +32,17 @@ class OxEmptyState extends StatelessWidget {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.divider),
+                  border: Border.all(color: colors.divider),
                 ),
-                child: Icon(icon, size: 36, color: AppColors.textSecondary),
+                child: Icon(icon, size: 36, color: colors.textSecondary),
               ),
             const SizedBox(height: 24),
             Text(
               title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                color: colors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Inter',
@@ -51,8 +52,8 @@ class OxEmptyState extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 14,
                 fontFamily: 'Inter',
               ),

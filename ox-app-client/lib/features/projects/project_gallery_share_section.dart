@@ -5,7 +5,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/errors/user_error_message.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../l10n/app_localizations.dart';
 import 'gallery_links_provider.dart';
@@ -17,7 +17,7 @@ ProjectGalleryLink? _pickActiveLink(List<ProjectGalleryLink> links) {
   return null;
 }
 
-/// Secção “galeria pública” — só deve ser montada quando `project.status == closed`.
+/// Secção "galeria pública" — só deve ser montada quando `project.status == closed`.
 class ProjectGalleryShareSection extends ConsumerStatefulWidget {
   const ProjectGalleryShareSection({super.key, required this.projectId});
 
@@ -42,7 +42,7 @@ class _ProjectGalleryShareSectionState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l.projectGalleryLinkReady),
-          backgroundColor: AppColors.accent,
+          backgroundColor: context.colors.accent,
         ),
       );
     } catch (e) {
@@ -52,7 +52,7 @@ class _ProjectGalleryShareSectionState
           content: Text(
             UserErrorMessage.from(e, Localizations.localeOf(context)),
           ),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.colors.error,
         ),
       );
     } finally {
@@ -74,22 +74,23 @@ class _ProjectGalleryShareSectionState
 
   Future<void> _confirmRevoke(
       ProjectGalleryLink link, AppLocalizations l) async {
+    final colors = context.colors;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: colors.surface,
         title: Text(
           l.projectGalleryRevokeTitle,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: colors.textPrimary,
             fontFamily: 'Inter',
             fontWeight: FontWeight.w700,
           ),
         ),
         content: Text(
           l.projectGalleryRevokeBody,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
+          style: TextStyle(
+            color: colors.textSecondary,
             fontFamily: 'Inter',
             fontSize: 14,
           ),
@@ -99,15 +100,15 @@ class _ProjectGalleryShareSectionState
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               l.projectGalleryRevokeCancel,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: colors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               l.projectGalleryRevokeConfirm,
-              style: const TextStyle(
-                color: AppColors.error,
+              style: TextStyle(
+                color: colors.error,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -130,7 +131,7 @@ class _ProjectGalleryShareSectionState
           content: Text(
             UserErrorMessage.from(e, Localizations.localeOf(context)),
           ),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.colors.error,
         ),
       );
     } finally {
@@ -140,28 +141,29 @@ class _ProjectGalleryShareSectionState
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final l = AppLocalizations.of(context)!;
     final async = ref.watch(projectGalleryLinksProvider(widget.projectId));
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.link2, size: 18, color: AppColors.accent),
+              Icon(LucideIcons.link2, size: 18, color: colors.accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   l.projectGalleryShareTitle,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1.2,
@@ -174,23 +176,23 @@ class _ProjectGalleryShareSectionState
           const SizedBox(height: 12),
           Text(
             l.projectGalleryShareSubtitle,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.textSecondary,
               fontSize: 13,
               fontFamily: 'Inter',
             ),
           ),
           const SizedBox(height: 16),
           async.when(
-            loading: () => const Center(
+            loading: () => Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: CircularProgressIndicator(color: AppColors.accent),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: CircularProgressIndicator(color: colors.accent),
               ),
             ),
             error: (e, _) => Text(
               UserErrorMessage.from(e, Localizations.localeOf(context)),
-              style: const TextStyle(color: AppColors.error, fontSize: 13),
+              style: TextStyle(color: colors.error, fontSize: 13),
             ),
             data: (links) {
               final active = _pickActiveLink(links);
@@ -208,8 +210,8 @@ class _ProjectGalleryShareSectionState
                 children: [
                   SelectableText(
                     active.url,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontSize: 13,
                       fontFamily: 'Inter',
                     ),
@@ -217,8 +219,8 @@ class _ProjectGalleryShareSectionState
                   const SizedBox(height: 8),
                   Text(
                     l.projectGalleryViews(active.views),
-                    style: const TextStyle(
-                      color: AppColors.textDisabled,
+                    style: TextStyle(
+                      color: colors.textDisabled,
                       fontSize: 12,
                       fontFamily: 'Inter',
                     ),
@@ -236,17 +238,17 @@ class _ProjectGalleryShareSectionState
                       ),
                       const SizedBox(width: 10),
                       Material(
-                        color: AppColors.surface2,
+                        color: colors.surface2,
                         borderRadius: BorderRadius.circular(12),
                         child: InkWell(
                           onTap: () => _share(active.url, l),
                           borderRadius: BorderRadius.circular(12),
-                          child: const Padding(
-                            padding: EdgeInsets.all(14),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
                             child: Icon(
                               LucideIcons.share2,
                               size: 20,
-                              color: AppColors.accent,
+                              color: colors.accent,
                             ),
                           ),
                         ),

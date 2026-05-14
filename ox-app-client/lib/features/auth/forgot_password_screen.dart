@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/error_ui.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import 'auth_controller.dart';
@@ -52,8 +52,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    icon: const Icon(LucideIcons.arrowLeft,
-                        color: AppColors.textPrimary),
+                    icon: Icon(LucideIcons.arrowLeft,
+                        color: context.colors.textPrimary),
                     onPressed: () => context.pop(),
                   ),
                 ),
@@ -105,6 +105,7 @@ class _FormView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     return Form(
       key: formKey,
       child: Column(
@@ -113,19 +114,18 @@ class _FormView extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(LucideIcons.keyRound,
-                size: 36, color: AppColors.accent),
+            child: Icon(LucideIcons.keyRound, size: 36, color: colors.accent),
           ),
           const SizedBox(height: 24),
           Text(
             l.loginForgotPassword,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
               fontFamily: 'Inter',
             ),
           ),
@@ -133,8 +133,8 @@ class _FormView extends StatelessWidget {
           Text(
             l.forgotPasswordSubtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: colors.textSecondary,
               fontFamily: 'Inter',
               height: 1.5,
             ),
@@ -170,25 +170,25 @@ class _SuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     return Column(
       children: [
         Container(
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Icon(LucideIcons.mailCheck,
-              size: 36, color: AppColors.accent),
+          child: Icon(LucideIcons.mailCheck, size: 36, color: colors.accent),
         ),
         const SizedBox(height: 24),
         Text(
           l.forgotPasswordSuccessTitle,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: colors.textPrimary,
             fontFamily: 'Inter',
           ),
         ),
@@ -196,8 +196,8 @@ class _SuccessView extends StatelessWidget {
         Text(
           l.forgotPasswordSuccessBody(email),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
+          style: TextStyle(
+            color: colors.textSecondary,
             fontFamily: 'Inter',
             height: 1.5,
           ),

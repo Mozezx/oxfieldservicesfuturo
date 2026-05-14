@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_empty_state.dart';
@@ -13,6 +13,7 @@ class PaymentMethodsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
     final cardsAsync = ref.watch(paymentMethodsProvider);
     final actionState = ref.watch(paymentMethodsNotifierProvider);
 
@@ -23,7 +24,7 @@ class PaymentMethodsScreen extends ConsumerWidget {
             ? (err.error.localizedMessage ?? 'Operação cancelada')
             : err.toString();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: AppColors.error),
+          SnackBar(content: Text(msg), backgroundColor: colors.error),
         );
       }
     });
@@ -31,15 +32,15 @@ class PaymentMethodsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const OxAppBar(title: 'Métodos de pagamento'),
       body: RefreshIndicator(
-        color: AppColors.accent,
+        color: colors.accent,
         onRefresh: () async => ref.invalidate(paymentMethodsProvider),
         child: cardsAsync.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent),
+          loading: () => Center(
+            child: CircularProgressIndicator(color: colors.accent),
           ),
           error: (e, _) => Center(
             child: Text('Erro: $e',
-                style: const TextStyle(color: AppColors.error)),
+                style: TextStyle(color: colors.error)),
           ),
           data: (cards) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -79,23 +80,23 @@ class PaymentMethodsScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.08),
+                    color: colors.accent.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.2)),
+                        color: colors.accent.withValues(alpha: 0.2)),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Icon(LucideIcons.shieldCheck,
-                              size: 18, color: AppColors.accent),
-                          SizedBox(width: 10),
+                              size: 18, color: colors.accent),
+                          const SizedBox(width: 10),
                           Text(
                             'Modo teste',
                             style: TextStyle(
-                              color: AppColors.textPrimary,
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'Inter',
                               fontSize: 13,
@@ -103,11 +104,11 @@ class PaymentMethodsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         'Use 4242 4242 4242 4242 (sucesso) ou 4000 0025 0000 3155 (3DS).',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                           fontSize: 12,
                           fontFamily: 'Inter',
                         ),
@@ -125,15 +126,16 @@ class PaymentMethodsScreen extends ConsumerWidget {
 
   Future<void> _confirmRemove(
       BuildContext context, WidgetRef ref, SavedCard card) async {
+    final colors = context.colors;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Remover cartão',
-            style: TextStyle(color: AppColors.textPrimary)),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: colors.surface,
+        title: Text('Remover cartão',
+            style: TextStyle(color: colors.textPrimary)),
         content: Text(
           'Tem certeza que deseja remover o cartão ${card.brand.toUpperCase()} •••• ${card.last4}?',
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: colors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -142,8 +144,8 @@ class PaymentMethodsScreen extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remover',
-                style: TextStyle(color: AppColors.error)),
+            child: Text('Remover',
+                style: TextStyle(color: colors.error)),
           ),
         ],
       ),
@@ -167,16 +169,17 @@ class _CardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: card.isDefault
-              ? AppColors.accent.withValues(alpha: 0.4)
-              : AppColors.divider,
+              ? colors.accent.withValues(alpha: 0.4)
+              : colors.divider,
         ),
       ),
       child: Row(
@@ -185,11 +188,11 @@ class _CardTile extends StatelessWidget {
             width: 40,
             height: 28,
             decoration: BoxDecoration(
-              color: AppColors.surface2,
+              color: colors.surface2,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(LucideIcons.creditCard,
-                size: 16, color: AppColors.textSecondary),
+            child: Icon(LucideIcons.creditCard,
+                size: 16, color: colors.textSecondary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -200,8 +203,8 @@ class _CardTile extends StatelessWidget {
                   children: [
                     Text(
                       '${card.brand.toUpperCase()} •••• ${card.last4}',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontFamily: 'Inter',
                         fontSize: 14,
@@ -213,13 +216,13 @@ class _CardTile extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.15),
+                          color: colors.accent.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Padrão',
                           style: TextStyle(
-                            color: AppColors.accent,
+                            color: colors.accent,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             fontFamily: 'Inter',
@@ -232,8 +235,8 @@ class _CardTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Validade: ${card.expMonth.toString().padLeft(2, '0')}/${card.expYear}',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 12,
                     fontFamily: 'Inter',
                   ),
@@ -242,24 +245,24 @@ class _CardTile extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(LucideIcons.ellipsis,
-                size: 18, color: AppColors.textSecondary),
-            color: AppColors.surface2,
+            icon: Icon(LucideIcons.ellipsis,
+                size: 18, color: colors.textSecondary),
+            color: colors.surface2,
             onSelected: (v) {
               if (v == 'default') onSetDefault?.call();
               if (v == 'remove') onRemove?.call();
             },
             itemBuilder: (_) => [
               if (!card.isDefault)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'default',
                   child: Text('Definir como padrão',
-                      style: TextStyle(color: AppColors.textPrimary)),
+                      style: TextStyle(color: colors.textPrimary)),
                 ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'remove',
                 child:
-                    Text('Remover', style: TextStyle(color: AppColors.error)),
+                    Text('Remover', style: TextStyle(color: colors.error)),
               ),
             ],
           ),

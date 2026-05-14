@@ -1,14 +1,14 @@
 'use client'
 
 import { Link, usePathname } from '@/i18n/navigation'
-import Image from 'next/image'
-import { LogOut, User } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils/cn'
 import { signOut } from '@/lib/auth'
 import { useAuthMe } from '@/lib/queries/useAuthMe'
 import { usePrefetchDashboardNav } from '@/lib/navigation/prefetch-dashboard-route'
 import { DASHBOARD_NAV_SECTIONS } from './dashboard-nav'
+import { DashboardBrand } from './DashboardBrand'
 
 export function Sidebar() {
   const prefetchNav = usePrefetchDashboardNav()
@@ -17,20 +17,19 @@ export function Sidebar() {
   const pathname = usePathname()
   const { data: me } = useAuthMe()
 
+  const initials =
+    me?.name
+      ?.split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '—'
+
   return (
-    <aside className="hidden md:flex h-screen w-60 flex-shrink-0 flex-col bg-sidebar-bg border-r border-sidebar-border">
+    <aside className="sidebar-shell hidden md:flex h-screen w-[240px] flex-shrink-0 flex-col bg-sidebar-bg border-r border-sidebar-border">
       {/* Logo */}
-      <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
-        <Link href="/" aria-label={t('brand')}>
-          <Image
-            src="/logo.webp"
-            alt={t('brand')}
-            width={130}
-            height={36}
-            className="h-9 w-auto object-contain"
-            priority
-          />
-        </Link>
+      <div className="flex h-[64px] shrink-0 items-center border-b border-sidebar-border px-5 py-[18px]">
+        <DashboardBrand />
       </div>
 
       {/* Nav sections */}
@@ -38,7 +37,7 @@ export function Sidebar() {
         {DASHBOARD_NAV_SECTIONS.map((section, i) => (
           <div key={i}>
             {section.label && (
-              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-text/50 select-none">
+              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-text/60 select-none">
                 {section.labelKey ? t(section.labelKey as Parameters<typeof t>[0]) : section.label}
               </p>
             )}
@@ -51,14 +50,15 @@ export function Sidebar() {
                       href={href}
                       onMouseEnter={() => prefetchNav(href)}
                       className={cn(
-                        'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        'mx-2 flex items-center gap-2.5 rounded-lg border-l-[3px] py-[9px] pl-[13px] pr-4 text-[13.5px] transition-colors',
                         active
-                          ? 'bg-accent-muted text-accent border-l-[3px] border-accent pl-[9px]'
-                          : 'text-sidebar-text hover:bg-sidebar-hover hover:text-white',
+                          ? 'sidebar-nav-active border-accent bg-accent-muted font-semibold text-accent'
+                          : 'border-transparent font-normal text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-fg-strong',
                       )}
                     >
                       <Icon
-                        className={cn('h-4 w-4 flex-shrink-0', active ? 'text-accent' : 'text-sidebar-text')}
+                        strokeWidth={1.5}
+                        className={cn('h-[18px] w-[18px] flex-shrink-0', active ? 'text-accent' : 'text-sidebar-text')}
                         aria-hidden
                       />
                       <span>{t(labelKey)}</span>
@@ -72,14 +72,14 @@ export function Sidebar() {
       </nav>
 
       {/* User footer */}
-      <div className="shrink-0 border-t border-sidebar-border p-3">
-        <div className="mb-1 flex items-center gap-3 rounded-md px-3 py-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-hover">
-            <User className="h-4 w-4 text-sidebar-text" aria-hidden />
+      <div className="shrink-0 border-t border-sidebar-border p-3 pt-3.5">
+        <div className="mb-1 flex items-center gap-2.5 rounded-md px-1 py-1">
+          <div className="sidebar-user-avatar flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-gradient-to-br from-[#1A6199] to-[#0F4C81] text-[12px] font-bold text-sidebar-fg-strong">
+            {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{me?.name ?? '—'}</p>
-            <p className="truncate text-xs text-sidebar-text">
+            <p className="truncate text-[13px] font-semibold text-sidebar-fg-strong">{me?.name ?? '—'}</p>
+            <p className="truncate text-[11px] text-sidebar-text">
               {me?.role ? tRoles(me.role as Parameters<typeof tRoles>[0]) : '—'}
             </p>
           </div>

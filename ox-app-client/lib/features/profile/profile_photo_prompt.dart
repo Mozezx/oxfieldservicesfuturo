@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../auth/auth_me_provider.dart';
 import 'avatar_upload.dart';
 import '../../core/l10n/locale_provider.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../l10n/app_localizations.dart';
 
 class ProfilePhotoGate extends ConsumerStatefulWidget {
@@ -50,20 +50,21 @@ class _ProfilePhotoGateState extends ConsumerState<ProfilePhotoGate> {
 }
 
 Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) async {
+  final colors = context.colors;
   // Context is above MaterialApp (ProfilePhotoGate); use lookup + locale, not AppLocalizations.of(context).
   final l = lookupAppLocalizations(ref.read(localeProvider));
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: colors.surface,
       title: Text(
         l.profilePhotoPromptTitle,
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: colors.textPrimary),
       ),
       content: Text(
         l.profilePhotoPromptBody,
-        style: const TextStyle(color: AppColors.textSecondary),
+        style: TextStyle(color: colors.textSecondary),
       ),
       actions: [
         TextButton(

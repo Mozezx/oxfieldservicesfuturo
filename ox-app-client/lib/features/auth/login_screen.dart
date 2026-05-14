@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/error_ui.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import 'auth_controller.dart';
@@ -32,6 +32,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final authState = ref.watch(authControllerProvider);
 
     ref.listen(authControllerProvider, (_, next) {
@@ -45,150 +46,217 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(gradient: AppGradients.hero),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    Image.asset('assets/logo.webp', width: 100, height: 100),
-                    const SizedBox(height: 32),
-                    Text(
-                      l.loginTitle,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l.loginSubtitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-                    OxInput(
-                      label: l.loginEmailLabel,
-                      controller: _emailCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      prefixIcon: LucideIcons.mail,
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return l.errorFieldRequired;
-                        if (!v.contains('@')) return l.errorInvalidEmail;
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    OxInput(
-                      label: l.loginPasswordLabel,
-                      controller: _passwordCtrl,
-                      obscureText: true,
-                      prefixIcon: LucideIcons.lock,
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return l.errorFieldRequired;
-                        if (v.length < 6) return l.errorPasswordShort;
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: GestureDetector(
-                        onTap: () => context.push('/forgot-password'),
-                        child: Text(
-                          l.loginForgotPassword,
-                          style: const TextStyle(
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    OxButton(
-                      label: l.loginButton,
-                      isLoading: authState is AsyncLoading,
-                      onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          ref.read(authControllerProvider.notifier).login(
-                                _emailCtrl.text.trim(),
-                                _passwordCtrl.text,
-                              );
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const Expanded(
-                            child: Divider(color: AppColors.divider)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            l.loginOrContinueWith,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontFamily: 'Inter',
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        const Expanded(
-                            child: Divider(color: AppColors.divider)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _SocialButton(
-                            label: 'Google',
-                            icon: CustomPaint(
-                              size: const Size(18, 18),
-                              painter: _GoogleIconPainter(),
-                            ),
-                            onTap: () => ref
-                                .read(authControllerProvider.notifier)
-                                .loginWithGoogle(),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _SocialButton(
-                            label: 'Facebook',
-                            icon: const _FacebookIcon(),
-                            onTap: () => ref
-                                .read(authControllerProvider.notifier)
-                                .loginWithFacebook(),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 28),
-                    GestureDetector(
-                      onTap: () => context.push('/register'),
-                      child: Text(
-                        l.loginNoAccount,
-                        style: const TextStyle(
-                          color: AppColors.accent,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+        child: Stack(
+          children: [
+            // Decorative shape top
+            Positioned(
+              top: -80,
+              left: -50,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.primary.withValues(alpha: 0.06),
                 ),
               ),
             ),
-          ),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        // Logo — nested OX circles
+                        Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            color: colors.bgElevated,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.borderDefault),
+                            boxShadow: [
+                              BoxShadow(
+                                color: colors.primaryGlow,
+                                blurRadius: 24,
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: colors.primaryBlue,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'OX',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Inter',
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 36),
+                        Text(
+                          l.loginTitle,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: colors.textPrimary,
+                            fontFamily: 'Inter',
+                            height: 1.1,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l.loginSubtitle,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontFamily: 'Inter',
+                            fontSize: 15,
+                            height: 1.4,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 40),
+                        OxInput(
+                          label: l.loginEmailLabel,
+                          controller: _emailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          prefixIcon: LucideIcons.mail,
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return l.errorFieldRequired;
+                            if (!v.contains('@')) return l.errorInvalidEmail;
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        OxInput(
+                          label: l.loginPasswordLabel,
+                          controller: _passwordCtrl,
+                          obscureText: true,
+                          prefixIcon: LucideIcons.lock,
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return l.errorFieldRequired;
+                            if (v.length < 6) return l.errorPasswordShort;
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: GestureDetector(
+                            onTap: () => context.push('/forgot-password'),
+                            child: Text(
+                              l.loginForgotPassword,
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        OxButton(
+                          label: l.loginButton,
+                          isLoading: authState is AsyncLoading,
+                          onPressed: () {
+                            if (_formKey.currentState!.validate()) {
+                              ref.read(authControllerProvider.notifier).login(
+                                    _emailCtrl.text.trim(),
+                                    _passwordCtrl.text,
+                                  );
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: colors.divider)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                l.loginOrContinueWith,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: colors.divider)),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _SocialButton(
+                                label: 'Google',
+                                icon: CustomPaint(
+                                  size: const Size(20, 20),
+                                  painter: _GoogleIconPainter(),
+                                ),
+                                onTap: () => ref
+                                    .read(authControllerProvider.notifier)
+                                    .loginWithGoogle(),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _SocialButton(
+                                label: 'Facebook',
+                                icon: const _FacebookIcon(),
+                                onTap: () => ref
+                                    .read(authControllerProvider.notifier)
+                                    .loginWithFacebook(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        GestureDetector(
+                          onTap: () => context.push('/register'),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                l.loginNoAccount,
+                                style: TextStyle(
+                                  color: colors.primary,
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                LucideIcons.arrowRight,
+                                size: 15,
+                                color: colors.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -208,29 +276,30 @@ class _SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return SizedBox(
-      height: 52,
+      height: 56,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.divider, width: 1.5),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          backgroundColor: AppColors.surface,
+          foregroundColor: colors.textPrimary,
+          side: BorderSide(color: colors.borderDefault),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14)),
+          backgroundColor: colors.bgSurface,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             icon,
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontWeight: FontWeight.w500,
                 fontSize: 14,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
           ],
@@ -246,11 +315,11 @@ class _FacebookIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 18,
-      height: 18,
+      width: 20,
+      height: 20,
       decoration: BoxDecoration(
         color: const Color(0xFF1877F2),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(4),
       ),
       alignment: Alignment.center,
       child: const Text(
@@ -258,7 +327,7 @@ class _FacebookIcon extends StatelessWidget {
         style: TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w900,
-          fontSize: 13,
+          fontSize: 14,
           height: 1,
         ),
       ),

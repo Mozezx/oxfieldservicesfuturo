@@ -23,7 +23,7 @@ export function DashboardNavLinks({ onNavigate, className }: DashboardNavLinksPr
       {DASHBOARD_NAV_SECTIONS.map((section, i) => (
         <div key={i}>
           {section.label && (
-            <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-text/50 select-none">
+            <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-text/60 select-none">
               {section.labelKey ? t(section.labelKey as Parameters<typeof t>[0]) : section.label}
             </p>
           )}
@@ -36,14 +36,15 @@ export function DashboardNavLinks({ onNavigate, className }: DashboardNavLinksPr
                     href={href}
                     onClick={onNavigate}
                     className={cn(
-                      'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      'mx-2 flex items-center gap-2.5 rounded-lg border-l-[3px] py-[9px] pl-[13px] pr-4 text-[13.5px] transition-colors',
                       active
-                        ? 'bg-accent-muted text-accent border-l-[3px] border-accent pl-[9px]'
-                        : 'text-sidebar-text hover:bg-sidebar-hover hover:text-white',
+                        ? 'sidebar-nav-active border-accent bg-accent-muted font-semibold text-accent'
+                        : 'border-transparent font-normal text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-fg-strong',
                     )}
                   >
                     <Icon
-                      className={cn('h-4 w-4 flex-shrink-0', active ? 'text-accent' : 'text-sidebar-text')}
+                      strokeWidth={1.5}
+                      className={cn('h-[18px] w-[18px] flex-shrink-0', active ? 'text-accent' : 'text-sidebar-text')}
                       aria-hidden
                     />
                     <span>{t(labelKey)}</span>

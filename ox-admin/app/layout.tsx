@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 import { Toaster } from 'react-hot-toast'
 import { QueryProvider } from '@/components/providers/QueryProvider'
+import { ADMIN_THEME_STORAGE_KEY } from '@/lib/admin-theme-constants'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -13,10 +15,15 @@ export const metadata: Metadata = {
   },
 }
 
+const themeBootstrapScript = `(function(){try{var k=${JSON.stringify(ADMIN_THEME_STORAGE_KEY)};var t=localStorage.getItem(k);if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
+        <Script id="ox-admin-theme" strategy="beforeInteractive">
+          {themeBootstrapScript}
+        </Script>
         <QueryProvider>
           {children}
           <Toaster

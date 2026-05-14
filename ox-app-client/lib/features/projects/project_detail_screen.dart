@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/widgets/ox_app_bar.dart';
+import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_button.dart';
+import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/errors/user_error_message.dart';
+import '../phases/phase_provider.dart';
 import 'project_provider.dart';
 import 'recent_work_images_provider.dart';
 import 'worker_visible_labels.dart';
@@ -67,6 +69,21 @@ String? _teamSummaryLine(AppLocalizations l, ProjectModel project) {
   return null;
 }
 
+EvidenceModel? _firstCoverEvidence(ProjectModel project) {
+  final candidates = <EvidenceModel>[
+    ...project.phases.expand((p) => p.evidences),
+    ...project.directEvidences,
+  ];
+  if (candidates.isEmpty) return null;
+  DateTime stamp(EvidenceModel e) =>
+      e.uploadedAt ?? e.capturedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+  candidates.sort((a, b) => stamp(b).compareTo(stamp(a)));
+  for (final e in candidates) {
+    if (e.isImage) return e;
+  }
+  return null;
+}
+
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
 
@@ -80,47 +97,40 @@ class ProjectDetailScreen extends ConsumerStatefulWidget {
 class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   String _statusLabel(AppLocalizations l, String status) {
     switch (status) {
-      case 'draft':
-        return l.statusDraft;
-      case 'in_execution':
-        return l.statusInExecution;
-      case 'closed':
-        return l.statusClosed;
-      case 'matched':
-        return l.statusMatched;
-      case 'contract_signed':
-        return l.statusContractSigned;
-      case 'active_escrow':
-        return l.statusActiveEscrow;
-      case 'closing':
-        return l.statusClosing;
-      case 'rejected':
-        return l.statusRejected;
-      default:
-        return l.statusAwaitingMatch;
+      case 'draft': return l.statusDraft;
+      case 'in_execution': return l.statusInExecution;
+      case 'closed': return l.statusClosed;
+      case 'matched': return l.statusMatched;
+      case 'contract_signed': return l.statusContractSigned;
+      case 'active_escrow': return l.statusActiveEscrow;
+      case 'closing': return l.statusClosing;
+      case 'rejected': return l.statusRejected;
+      default: return l.statusAwaitingMatch;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final projectAsync = ref.watch(projectDetailProvider(widget.projectId));
 
     return Scaffold(
-      appBar: OxAppBar(title: l.projectDetailTitle),
       body: projectAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
+        loading: () => Center(
+            child: CircularProgressIndicator(color: colors.accent)),
         error: (e, _) => Center(
           child: Text(
             UserErrorMessage.from(e, Localizations.localeOf(context)),
-            style: const TextStyle(color: AppColors.error),
+            style: TextStyle(color: colors.error),
           ),
         ),
         data: (project) {
           final teamLine = _teamSummaryLine(l, project);
+          final coverEvidence = _firstCoverEvidence(project);
+
           return RefreshIndicator(
-            color: AppColors.accent,
+            color: colors.accent,
             onRefresh: () async {
               ref.invalidate(projectDetailProvider(widget.projectId));
               ref.invalidate(projectTimelineProvider(widget.projectId));
@@ -131,154 +141,202 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 ref.read(projectTimelineProvider(widget.projectId).future),
               ]);
             },
-            child: SingleChildScrollView(
+            child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          project.title,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'Inter',
+              slivers: [
+                // Hero SliverAppBar
+                SliverAppBar(
+                  expandedHeight: 220,
+                  pinned: true,
+                  backgroundColor: colors.navBackground,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  iconTheme: const IconThemeData(color: Colors.white),
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.parallax,
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (coverEvidence != null)
+                          OxCachedNetworkImage(
+                            imageUrl: coverEvidence.url,
+                            fit: BoxFit.cover,
+                          )
+                        else
+                          Container(
+                            decoration: const BoxDecoration(
+                              gradient: AppGradients.accent,
+                            ),
+                          ),
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0x33000000),
+                                Color(0x00000000),
+                                Color(0x99000000),
+                              ],
+                              stops: [0.0, 0.4, 1.0],
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      OxBadge(
-                        label: _statusLabel(l, project.status),
-                        status: projectStatusToBadge(project.status),
-                      ),
-                    ],
-                  ),
-                  if (project.workerVisibleLabelIds.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    WorkerVisibleLabelsChips(
-                      labelIds: project.workerVisibleLabelIds,
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: 24),
-                  _InfoSection(project: project),
-                  if (teamLine != null) ...[
-                    const SizedBox(height: 24),
-                    _TeamSection(summaryLine: teamLine),
-                  ],
-                  const SizedBox(height: 24),
-                  Text(
-                    l.projectDetailPhasesSection,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
+                  ),
+                  title: Text(
+                    project.title,
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
                       fontFamily: 'Inter',
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 12),
-                  if (project.phases.isEmpty)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.divider),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                // Content
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      // Title + status
+                      Row(
                         children: [
-                          const Text(
-                            'Este projeto ainda nao possui fases.',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontFamily: 'Inter',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          OxButton(
-                            label: 'Ver galeria e checklist',
-                            icon: LucideIcons.image,
-                            onPressed: () =>
-                                context.push('/phases/project/${project.id}'),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ...project.phases.map((phase) {
-                      return _PhaseItem(
-                        phase: phase,
-                        onTap: () => context.push('/phases/${phase.id}'),
-                      );
-                    }),
-                  const SizedBox(height: 24),
-                  ProjectTimelineSection(projectId: widget.projectId),
-                  const SizedBox(height: 24),
-                  if (project.status == 'closed') ...[
-                    ProjectGalleryShareSection(projectId: widget.projectId),
-                    const SizedBox(height: 24),
-                  ],
-                  if (project.canRateWorker) ...[
-                    _RateWorkerPanel(projectId: widget.projectId),
-                    const SizedBox(height: 24),
-                  ] else if (project.myRating != null) ...[
-                    _RatedWorkerSummary(rating: project.myRating!),
-                    const SizedBox(height: 24),
-                  ],
-                  if (project.needsPayment) ...[
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                            color: AppColors.accent.withValues(alpha: 0.4)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(LucideIcons.lock,
-                                  size: 18, color: AppColors.accent),
-                              const SizedBox(width: 10),
-                              Text(
-                                l.projectPaymentRequired,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'Inter',
-                                  fontSize: 16,
-                                ),
+                          Expanded(
+                            child: Text(
+                              project.title,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Inter',
+                                height: 1.2,
                               ),
-                            ],
+                            ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(width: 12),
+                          OxBadge(
+                            label: _statusLabel(l, project.status),
+                            status: projectStatusToBadge(project.status),
+                          ),
+                        ],
+                      ),
+                      if (project.workerVisibleLabelIds.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        WorkerVisibleLabelsChips(
+                          labelIds: project.workerVisibleLabelIds,
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      _InfoSection(project: project),
+                      if (teamLine != null) ...[
+                        const SizedBox(height: 16),
+                        _TeamSection(summaryLine: teamLine),
+                      ],
+                      const SizedBox(height: 24),
+                      // Phases section header
+                      Row(
+                        children: [
+                          Icon(
+                            LucideIcons.layers,
+                            size: 16,
+                            color: colors.textSecondary,
+                          ),
+                          const SizedBox(width: 8),
                           Text(
-                            l.projectPaymentRequiredDescription,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
+                            l.projectDetailPhasesSection,
+                            style: TextStyle(
+                              color: colors.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
                               fontFamily: 'Inter',
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  _PaymentSection(project: project),
-                ],
-              ),
+                      const SizedBox(height: 12),
+                      if (project.phases.isEmpty)
+                        _EmptyPhasesCard(projectId: project.id)
+                      else
+                        ...project.phases.map((phase) => _PhaseItem(
+                              phase: phase,
+                              onTap: () => context.push('/phases/${phase.id}'),
+                            )),
+                      const SizedBox(height: 24),
+                      ProjectTimelineSection(projectId: widget.projectId),
+                      const SizedBox(height: 24),
+                      if (project.status == 'closed') ...[
+                        ProjectGalleryShareSection(projectId: widget.projectId),
+                        const SizedBox(height: 24),
+                      ],
+                      if (project.canRateWorker) ...[
+                        _RateWorkerPanel(projectId: widget.projectId),
+                        const SizedBox(height: 24),
+                      ] else if (project.myRating != null) ...[
+                        _RatedWorkerSummary(rating: project.myRating!),
+                        const SizedBox(height: 24),
+                      ],
+                      if (project.needsPayment) ...[
+                        _PaymentRequiredBanner(l: l),
+                        const SizedBox(height: 24),
+                      ],
+                      _PaymentSection(project: project),
+                    ]),
+                  ),
+                ),
+              ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _EmptyPhasesCard extends StatelessWidget {
+  const _EmptyPhasesCard({required this.projectId});
+  final String projectId;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.divider),
+        boxShadow: [
+          BoxShadow(
+            color: colors.cardShadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Este projeto ainda não possui fases.',
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontFamily: 'Inter',
+            ),
+          ),
+          const SizedBox(height: 16),
+          OxButton(
+            label: 'Ver galeria e checklist',
+            icon: LucideIcons.image,
+            onPressed: () => context.push('/phases/project/$projectId'),
+          ),
+        ],
       ),
     );
   }
@@ -292,37 +350,17 @@ class _TeamSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l.projectDetailTeamSection,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            summaryLine,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'Inter',
-            ),
-          ),
-        ],
+    return _SectionCard(
+      label: l.projectDetailTeamSection,
+      icon: LucideIcons.users,
+      child: Text(
+        summaryLine,
+        style: TextStyle(
+          color: context.colors.textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          fontFamily: 'Inter',
+        ),
       ),
     );
   }
@@ -336,27 +374,11 @@ class _InfoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final fmt = DateFormat('dd/MM/yyyy');
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
-      ),
+    return _SectionCard(
+      label: l.projectDetailInfoSection,
+      icon: LucideIcons.info,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l.projectDetailInfoSection,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 16),
           if (project.workerName != null)
             _InfoRow(
                 icon: LucideIcons.user,
@@ -374,9 +396,67 @@ class _InfoSection extends StatelessWidget {
               value: fmt.format(project.deadline!),
             ),
           _InfoRow(
-              icon: LucideIcons.mapPin,
-              label: l.projectDetailLocation,
-              value: project.location),
+            icon: LucideIcons.mapPin,
+            label: l.projectDetailLocation,
+            value: project.location,
+            isLast: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.label,
+    required this.icon,
+    required this.child,
+  });
+
+  final String label;
+  final IconData icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.divider),
+        boxShadow: [
+          BoxShadow(
+            color: colors.cardShadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 14, color: colors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                label.toUpperCase(),
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  fontFamily: 'Inter',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          child,
         ],
       ),
     );
@@ -384,45 +464,63 @@ class _InfoSection extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow(
-      {required this.icon, required this.label, required this.value});
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.isLast = false,
+  });
   final IconData icon;
   final String label;
   final String value;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 15, color: colors.textSecondary),
+          ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$label: ',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      fontFamily: 'Inter',
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$label: ',
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 13,
+                        fontFamily: 'Inter',
+                      ),
                     ),
-                  ),
-                  TextSpan(
-                    text: value,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Inter',
+                    TextSpan(
+                      text: value,
+                      style: TextStyle(
+                        color: colors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Inter',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                softWrap: true,
               ),
-              softWrap: true,
             ),
           ),
         ],
@@ -439,83 +537,169 @@ class _PhaseItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final norm = _normalizeClientPhaseStatus(phase.status);
+    final isCompleted = norm == 'completed';
     final isActive = norm == 'in_progress';
+
+    final dotColor = isCompleted
+        ? colors.emeraldAccent
+        : isActive
+            ? colors.primaryBlue
+            : colors.textMuted;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.surface2 : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isActive
-                ? AppColors.accent.withValues(alpha: 0.3)
-                : AppColors.divider,
+                ? colors.primaryBlue.withValues(alpha: 0.35)
+                : isCompleted
+                    ? colors.emeraldAccent.withValues(alpha: 0.3)
+                    : colors.borderDefault,
           ),
         ),
-        child: Row(
-          children: [
-            _PhaseIcon(status: norm),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.projectPhaseLabel(phase.order, phase.name),
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  OxBadge(
-                    label: _phaseStatusLabel(context, phase.status),
-                    status: _phaseBadge(phase.status),
-                  ),
-                  if (phase.assignedWorkerName != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      '${l.phaseDetailPhaseAssignee}: ${phase.assignedWorkerName}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                        fontFamily: 'Inter',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                color: isActive ? colors.primaryDim : colors.bgSurface,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.projectPhaseLabel(phase.order, phase.name),
+                            style: TextStyle(
+                              color: colors.textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          OxBadge(
+                            label: _phaseStatusLabel(context, phase.status),
+                            status: _phaseBadge(phase.status),
+                          ),
+                          if (phase.assignedWorkerName != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '${l.phaseDetailPhaseAssignee}: ${phase.assignedWorkerName}',
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 12,
+                                fontFamily: 'Inter',
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 18,
+                      color: colors.textSecondary,
+                    ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+              if (isActive)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 2,
+                    color: colors.primaryBlue,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _PhaseIcon extends StatelessWidget {
-  const _PhaseIcon({required this.status});
-  final String status;
+class _PaymentRequiredBanner extends StatelessWidget {
+  const _PaymentRequiredBanner({required this.l});
+  final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
-    switch (status) {
-      case 'completed':
-        return const Icon(LucideIcons.checkCircle2,
-            color: AppColors.accent, size: 22);
-      case 'in_progress':
-        return const Icon(LucideIcons.loader,
-            color: AppColors.accent, size: 22);
-      default:
-        return const Icon(LucideIcons.circle,
-            color: AppColors.textDisabled, size: 22);
-    }
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.accent.withValues(alpha: 0.4)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.cardShadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colors.accentLight,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Icon(LucideIcons.lock, size: 20, color: colors.accent),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.projectPaymentRequired,
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l.projectPaymentRequiredDescription,
+                  style: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: 13,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -564,31 +748,45 @@ class _RateWorkerPanelState extends ConsumerState<_RateWorkerPanel> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.warning.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.cardShadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l.projectRateWorkerSection,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Inter',
-            ),
+          Row(
+            children: [
+              Icon(LucideIcons.star, size: 14, color: colors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                l.projectRateWorkerSection.toUpperCase(),
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  fontFamily: 'Inter',
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(
             l.projectRateWorkerSubtitle,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.textPrimary,
               fontSize: 15,
               fontWeight: FontWeight.w600,
               fontFamily: 'Inter',
@@ -604,7 +802,7 @@ class _RateWorkerPanelState extends ConsumerState<_RateWorkerPanel> {
                     _submitting ? null : () => setState(() => _score = n),
                 icon: Icon(
                   LucideIcons.star,
-                  color: filled ? AppColors.warning : AppColors.textDisabled,
+                  color: filled ? colors.warning : colors.textDisabled,
                 ),
               );
             }),
@@ -614,18 +812,16 @@ class _RateWorkerPanelState extends ConsumerState<_RateWorkerPanel> {
             controller: _feedbackCtrl,
             maxLines: 3,
             enabled: !_submitting,
-            style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontFamily: 'Inter',
-                fontSize: 14),
+            style: TextStyle(
+                color: colors.textPrimary, fontFamily: 'Inter', fontSize: 14),
             decoration: InputDecoration(
               labelText: l.projectRateWorkerFeedbackLabel,
-              labelStyle: const TextStyle(
-                  color: AppColors.textSecondary, fontFamily: 'Inter'),
+              labelStyle:
+                  TextStyle(color: colors.textSecondary, fontFamily: 'Inter'),
               filled: true,
-              fillColor: AppColors.surface2,
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              fillColor: colors.surfaceElevated,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14)),
             ),
           ),
           const SizedBox(height: 16),
@@ -649,31 +845,45 @@ class _RatedWorkerSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.divider),
+        boxShadow: [
+          BoxShadow(
+            color: colors.cardShadow,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l.projectRateWorkerSection,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Inter',
-            ),
+          Row(
+            children: [
+              Icon(LucideIcons.star, size: 14, color: colors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                l.projectRateWorkerSection.toUpperCase(),
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  fontFamily: 'Inter',
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(
             l.projectRateWorkerThanks,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.textPrimary,
               fontSize: 15,
               fontWeight: FontWeight.w600,
               fontFamily: 'Inter',
@@ -687,28 +897,25 @@ class _RatedWorkerSummary extends StatelessWidget {
                 return Icon(
                   LucideIcons.star,
                   size: 20,
-                  color: n <= rating.score
-                      ? AppColors.warning
-                      : AppColors.textDisabled,
+                  color: n <= rating.score ? colors.warning : colors.textDisabled,
                 );
               }),
               const SizedBox(width: 8),
               Text(
                 l.projectRateWorkerYourScore(rating.score),
-                style: const TextStyle(
-                    color: AppColors.textSecondary,
+                style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 13,
                     fontFamily: 'Inter'),
               ),
             ],
           ),
-          if (rating.feedback != null &&
-              rating.feedback!.trim().isNotEmpty) ...[
+          if (rating.feedback != null && rating.feedback!.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
               rating.feedback!.trim(),
-              style: const TextStyle(
-                  color: AppColors.textSecondary,
+              style: TextStyle(
+                  color: colors.textSecondary,
                   fontSize: 14,
                   fontFamily: 'Inter'),
             ),
@@ -726,31 +933,16 @@ class _PaymentSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final validatedAmount = project.phases
         .where((p) => p.status == 'completed')
         .fold(0.0, (sum, p) => sum + p.amount);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
-      ),
+    return _SectionCard(
+      label: l.projectDetailPaymentSection,
+      icon: LucideIcons.creditCard,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l.projectDetailPaymentSection,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 16),
           _InfoRow(
             icon: LucideIcons.lock,
             label: l.projectEscrowLabel,
@@ -760,18 +952,29 @@ class _PaymentSection extends StatelessWidget {
             icon: LucideIcons.checkCircle2,
             label: l.projectReleasedLabel,
             value: '€ ${validatedAmount.toStringAsFixed(2)}',
+            isLast: true,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           GestureDetector(
             onTap: () {},
-            child: Text(
-              l.projectViewFinancials,
-              style: const TextStyle(
-                color: AppColors.accent,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Inter',
-              ),
+            child: Row(
+              children: [
+                Text(
+                  l.projectViewFinancials,
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  LucideIcons.arrowRight,
+                  size: 14,
+                  color: colors.primary,
+                ),
+              ],
             ),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_gradients.dart';
+import '../theme/app_theme_colors.dart';
 
 enum OxButtonVariant { primary, secondary, danger }
 
@@ -23,7 +24,9 @@ class OxButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final disabled = onPressed == null || isLoading;
+    final textColor = _textColor(colors);
 
     Widget child = Row(
       mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
@@ -35,21 +38,21 @@ class OxButton extends StatelessWidget {
             height: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: _textColor,
+              color: textColor,
             ),
           )
         else ...[
           if (icon != null) ...[
-            Icon(icon, size: 18, color: _textColor),
+            Icon(icon, size: 18, color: textColor),
             const SizedBox(width: 8),
           ],
           Text(
             label,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               fontFamily: 'Inter',
-              color: _textColor,
+              color: textColor,
             ),
           ),
         ],
@@ -58,20 +61,21 @@ class OxButton extends StatelessWidget {
 
     if (variant == OxButtonVariant.primary) {
       return Opacity(
-        opacity: disabled ? 0.4 : 1.0,
+        opacity: disabled ? 0.45 : 1.0,
         child: Container(
           width: fullWidth ? double.infinity : null,
-          height: 52,
+          height: 54,
           decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(12),
+            gradient: disabled ? null : AppGradients.primaryButton,
+            color: disabled ? colors.primary : null,
+            borderRadius: BorderRadius.circular(14),
             boxShadow: disabled
                 ? null
-                : const [
+                : [
                     BoxShadow(
-                      color: Color(0x280F4C81),
-                      blurRadius: 16,
-                      offset: Offset(0, 4),
+                      color: colors.primaryGlow,
+                      blurRadius: 20,
+                      offset: const Offset(0, 6),
                     ),
                   ],
           ),
@@ -79,7 +83,9 @@ class OxButton extends StatelessWidget {
             color: Colors.transparent,
             child: InkWell(
               onTap: disabled ? null : onPressed,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
+              splashColor: Colors.white12,
+              highlightColor: Colors.white10,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: child,
@@ -93,13 +99,13 @@ class OxButton extends StatelessWidget {
     if (variant == OxButtonVariant.danger) {
       return SizedBox(
         width: fullWidth ? double.infinity : null,
-        height: 52,
+        height: 54,
         child: OutlinedButton(
           onPressed: disabled ? null : onPressed,
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.error,
-            side: const BorderSide(color: AppColors.error, width: 1.5),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            foregroundColor: colors.error,
+            side: BorderSide(color: colors.error, width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           child: child,
         ),
@@ -109,27 +115,27 @@ class OxButton extends StatelessWidget {
     // secondary
     return SizedBox(
       width: fullWidth ? double.infinity : null,
-      height: 52,
+      height: 54,
       child: OutlinedButton(
         onPressed: disabled ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          foregroundColor: colors.primary,
+          side: BorderSide(color: colors.primary, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         child: child,
       ),
     );
   }
 
-  Color get _textColor {
+  Color _textColor(AppThemeColors colors) {
     switch (variant) {
       case OxButtonVariant.primary:
         return Colors.white;
       case OxButtonVariant.danger:
-        return AppColors.error;
+        return colors.error;
       case OxButtonVariant.secondary:
-        return AppColors.primary;
+        return colors.primary;
     }
   }
 }

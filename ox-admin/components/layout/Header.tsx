@@ -4,6 +4,7 @@ import { Bell, Menu, User } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { ThemeToggleButton } from '@/components/layout/ThemeToggleButton'
 import { useUnreadNotificationsCount } from '@/lib/queries/useNotifications'
 import { useAuthMe } from '@/lib/queries/useAuthMe'
 import { useMobileNavOptional } from '@/components/layout/MobileNavContext'
@@ -28,7 +29,7 @@ export function Header({ title }: HeaderProps) {
   }
 
   return (
-    <header className="relative z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-4 sm:px-6">
+    <header className="header-topbar relative z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-topbar-bg px-4 sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         {mobileNav ? (
           <button
@@ -43,6 +44,7 @@ export function Header({ title }: HeaderProps) {
         <h1 className="truncate text-base font-semibold text-text-primary sm:text-lg">{title}</h1>
       </div>
       <div className="flex shrink-0 items-center gap-3">
+        <ThemeToggleButton />
         <LanguageSwitcher />
         <Link
           href="/notifications"

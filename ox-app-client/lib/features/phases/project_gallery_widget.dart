@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_badge.dart';
 import 'evidence_media.dart';
 import 'phase_provider.dart';
@@ -68,16 +68,17 @@ class _ProjectGalleryWidgetState extends ConsumerState<ProjectGalleryWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final evidencesAsync =
         ref.watch(projectDirectEvidencesProvider(widget.projectId));
 
     return evidencesAsync.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.accent),
+      loading: () => Center(
+        child: CircularProgressIndicator(color: colors.accent),
       ),
       error: (e, _) => Text(
         'Erro ao carregar evidências: $e',
-        style: const TextStyle(color: AppColors.error),
+        style: TextStyle(color: colors.error),
       ),
       data: (directEvidences) {
         final unified = _buildUnified(directEvidences, widget.phases);
@@ -93,30 +94,30 @@ class _ProjectGalleryWidgetState extends ConsumerState<ProjectGalleryWidget> {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.divider),
+              border: Border.all(color: colors.divider),
             ),
-            child: const Column(
+            child: Column(
               children: [
                 Icon(LucideIcons.image,
-                    color: AppColors.textDisabled, size: 40),
-                SizedBox(height: 8),
+                    color: colors.textDisabled, size: 40),
+                const SizedBox(height: 8),
                 Text(
                   'Nenhuma foto ainda',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: colors.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Inter',
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'O prestador ainda nao enviou evidencias do servico.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     fontFamily: 'Inter',
                   ),
                 ),
@@ -129,10 +130,10 @@ class _ProjectGalleryWidgetState extends ConsumerState<ProjectGalleryWidget> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (widget.showSectionTitle) ...[
-              const Text(
+              Text(
                 'GALERIA DO PROJETO',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.2,
@@ -165,14 +166,14 @@ class _ProjectGalleryWidgetState extends ConsumerState<ProjectGalleryWidget> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.divider),
+                  border: Border.all(color: colors.divider),
                 ),
-                child: const Text(
+                child: Text(
                   'Nenhuma evidencia para este filtro.',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     fontFamily: 'Inter',
                   ),
                 ),
@@ -198,10 +199,12 @@ class _ProjectGalleryWidgetState extends ConsumerState<ProjectGalleryWidget> {
                       if (ev.phaseId == null) {
                         q['projectId'] = widget.projectId;
                       }
-                      if (ev.latitude != null)
+                      if (ev.latitude != null) {
                         q['lat'] = ev.latitude!.toString();
-                      if (ev.longitude != null)
+                      }
+                      if (ev.longitude != null) {
                         q['lng'] = ev.longitude!.toString();
+                      }
                       context.push(
                         Uri(path: '/evidence/${ev.id}', queryParameters: q)
                             .toString(),
@@ -288,8 +291,9 @@ class _ProjectGalleryWidgetState extends ConsumerState<ProjectGalleryWidget> {
     String? filter,
   ) {
     if (filter == null || filter == 'all') return items;
-    if (filter == 'direct')
+    if (filter == 'direct') {
       return items.where((e) => e.phaseId == null).toList();
+    }
     if (filter.startsWith('phase:')) {
       final phaseId = filter.substring('phase:'.length);
       return items.where((e) => e.phaseId == phaseId).toList();

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/error_ui.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import 'auth_controller.dart';
@@ -33,6 +33,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final authState = ref.watch(authControllerProvider);
 
     ref.listen(authControllerProvider, (_, next) {
@@ -42,7 +43,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l.resetPasswordSuccess),
-            backgroundColor: AppColors.accent,
+            backgroundColor: colors.accent,
           ),
         );
         context.go('/home');
@@ -64,27 +65,27 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(LucideIcons.lockKeyhole,
-                          size: 36, color: AppColors.accent),
+                      child: Icon(LucideIcons.lockKeyhole,
+                          size: 36, color: colors.accent),
                     ),
                     const SizedBox(height: 24),
                     Text(
                       l.resetPasswordTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                         fontFamily: 'Inter',
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       l.resetPasswordSubtitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: colors.textSecondary,
                         fontFamily: 'Inter',
                       ),
                     ),

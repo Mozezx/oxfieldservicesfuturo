@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:percent_indicator/percent_indicator.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme_colors.dart';
 import '../../../core/widgets/ox_badge.dart';
 import '../../phases/evidence_media.dart';
 import '../../phases/phase_provider.dart';
@@ -32,115 +33,173 @@ class ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final coverEvidence = _firstCoverEvidence(project);
-    final progress = project.phases.isEmpty
-        ? 0.0
-        : project.validatedPhases / project.phases.length;
+    final completedPhases = project.validatedPhases;
+    final totalPhases = project.phases.length;
+    final progress =
+        totalPhases == 0 ? 0.0 : completedPhases / totalPhases;
 
     return GestureDetector(
       onTap: () => context.push('/projects/${project.id}'),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          height: 212,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border.all(color: AppColors.divider),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
+      child: Container(
+        height: 216,
+        decoration: BoxDecoration(
+          color: colors.bgElevated,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.borderDefault),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Column(
             children: [
-              if (coverEvidence != null)
-                EvidenceThumbnail(evidence: coverEvidence)
-              else
-                Container(
-                  color: AppColors.surface2,
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.image_outlined,
-                    color: AppColors.textDisabled,
-                    size: 30,
-                  ),
-                ),
-              Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0x66000000),
-                      Color(0x11000000),
-                      Color(0xB3000000),
-                    ],
-                  ),
+              // ── Image section ──────────────────────────────────────────────
+              SizedBox(
+                height: 110,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (coverEvidence != null)
+                      EvidenceThumbnail(evidence: coverEvidence)
+                    else
+                      Container(
+                        color: colors.bgSubtle,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.image_outlined,
+                          color: colors.textMuted,
+                          size: 32,
+                        ),
+                      ),
+                    // Gradient fading image into card background
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            colors.bgElevated,
+                          ],
+                          stops: const [0.45, 1.0],
+                        ),
+                      ),
+                    ),
+                    if (project.workerVisibleLabelIds.isNotEmpty)
+                      Positioned(
+                        top: 10,
+                        left: 12,
+                        child: WorkerVisibleLabelsChips(
+                          labelIds: project.workerVisibleLabelIds,
+                          compact: true,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            project.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+
+              // ── Content section ────────────────────────────────────────────
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title + badge
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              project.title,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Inter',
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OxBadge(
+                            label: _statusLabel(context, project.status),
+                            status: projectStatusToBadge(project.status),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+
+                      // Worker + budget row
+                      Row(
+                        children: [
+                          Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: colors.primaryDim,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              project.workerName ?? '',
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 12,
+                                fontFamily: 'Inter',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            '€ ${project.budget.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              color: colors.textMuted,
+                              fontSize: 12,
                               fontFamily: 'Inter',
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
+                        ],
+                      ),
+
+                      // Progress bar + label
+                      if (totalPhases > 0) ...[
+                        const SizedBox(height: 8),
+                        LinearPercentIndicator(
+                          padding: EdgeInsets.zero,
+                          lineHeight: 5,
+                          percent: progress.clamp(0.0, 1.0),
+                          backgroundColor: colors.bgSubtle,
+                          progressColor: colors.emeraldAccent,
+                          barRadius: const Radius.circular(4),
                         ),
-                        const SizedBox(width: 8),
-                        OxBadge(
-                          label: _statusLabel(context, project.status),
-                          status: projectStatusToBadge(project.status),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              LucideIcons.checkCircle2,
+                              size: 11,
+                              color: colors.emeraldAccent,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l.projectCardPhase(completedPhases, totalPhases),
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 11,
+                                fontFamily: 'Inter',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                    if (project.workerVisibleLabelIds.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      WorkerVisibleLabelsChips(
-                        labelIds: project.workerVisibleLabelIds,
-                        compact: true,
-                      ),
                     ],
-                    const Spacer(),
-                    if (project.phases.isNotEmpty) ...[
-                      LinearPercentIndicator(
-                        padding: EdgeInsets.zero,
-                        lineHeight: 6,
-                        percent: progress.clamp(0.0, 1.0),
-                        backgroundColor: Colors.white24,
-                        progressColor: AppColors.accent,
-                        barRadius: const Radius.circular(4),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l.projectCardPhase(project.validatedPhases, project.phases.length),
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(
-                      '€ ${project.budget.toStringAsFixed(0)}'
-                      '${project.deadline != null ? ' · ${project.deadline!.difference(DateTime.now()).inDays} dias' : ''}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -151,7 +210,6 @@ class ProjectCard extends StatelessWidget {
   }
 }
 
-/// Mais recente primeiro; prefere imagem, senão vídeo (EvidenceThumbnail trata ambos).
 EvidenceModel? _firstCoverEvidence(ProjectModel project) {
   final candidates = <EvidenceModel>[
     ...project.phases.expand((p) => p.evidences),
@@ -160,9 +218,7 @@ EvidenceModel? _firstCoverEvidence(ProjectModel project) {
   if (candidates.isEmpty) return null;
 
   DateTime stamp(EvidenceModel e) =>
-      e.uploadedAt ??
-      e.capturedAt ??
-      DateTime.fromMillisecondsSinceEpoch(0);
+      e.uploadedAt ?? e.capturedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
 
   candidates.sort((a, b) => stamp(b).compareTo(stamp(a)));
 

@@ -5,7 +5,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:dio/dio.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
 import '../auth/auth_me_provider.dart';
@@ -144,6 +144,7 @@ class _EvidenceCommentsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final commentsAsync = ref.watch(evidenceCommentsListProvider(_commentsParams));
     final meAsync = ref.watch(authMeProvider);
     final myUserId = meAsync.valueOrNull?.id;
@@ -151,7 +152,7 @@ class _EvidenceCommentsScreenState
     return Scaffold(
       appBar: const OxAppBar(title: 'Evidência'),
       body: RefreshIndicator(
-        color: AppColors.accent,
+        color: colors.accent,
         onRefresh: () async => ref.invalidate(evidenceCommentsListProvider(_commentsParams)),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -176,17 +177,17 @@ class _EvidenceCommentsScreenState
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.divider),
+                    border: Border.all(color: colors.divider),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on,
                         size: 18,
-                        color: AppColors.accent,
+                        color: colors.accent,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -197,10 +198,10 @@ class _EvidenceCommentsScreenState
                                 '${widget.evidence.latitude!.toStringAsFixed(5)}, '
                                 '${widget.evidence.longitude!.toStringAsFixed(5)}';
                             if (snapshot.connectionState != ConnectionState.done) {
-                              return const Text(
+                              return Text(
                                 'Buscando endereço da evidência...',
                                 style: TextStyle(
-                                  color: AppColors.textSecondary,
+                                  color: colors.textSecondary,
                                   fontSize: 13,
                                   fontFamily: 'Inter',
                                 ),
@@ -210,8 +211,8 @@ class _EvidenceCommentsScreenState
                             if (address == null || address.isEmpty) {
                               return Text(
                                 'Localização: $coords',
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
                                   fontSize: 13,
                                   fontFamily: 'Inter',
                                 ),
@@ -222,8 +223,8 @@ class _EvidenceCommentsScreenState
                               children: [
                                 Text(
                                   address,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
                                     fontSize: 13,
                                     fontFamily: 'Inter',
                                   ),
@@ -231,8 +232,8 @@ class _EvidenceCommentsScreenState
                                 const SizedBox(height: 4),
                                 Text(
                                   coords,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
                                     fontSize: 12,
                                     fontFamily: 'Inter',
                                   ),
@@ -248,17 +249,17 @@ class _EvidenceCommentsScreenState
               ],
               const SizedBox(height: 16),
               commentsAsync.when(
-                loading: () => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 32),
-                    child: CircularProgressIndicator(color: AppColors.accent),
+                loading: () => Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Center(
+                    child: CircularProgressIndicator(color: colors.accent),
                   ),
                 ),
                 error: (e, _) => Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     'Erro ao carregar comentários: $e',
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(color: colors.error),
                   ),
                 ),
                 data: (comments) {
@@ -267,8 +268,8 @@ class _EvidenceCommentsScreenState
                     children: [
                       Text(
                         'Comentários (${comments.length})',
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Inter',
@@ -280,14 +281,14 @@ class _EvidenceCommentsScreenState
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
+                            color: colors.surface,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.divider),
+                            border: Border.all(color: colors.divider),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Nenhum comentário ainda.',
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: colors.textSecondary,
                               fontFamily: 'Inter',
                             ),
                           ),
@@ -307,9 +308,9 @@ class _EvidenceCommentsScreenState
                                     context: context,
                                     builder: (ctx) => SafeArea(
                                       child: ListTile(
-                                        leading: const Icon(
+                                        leading: Icon(
                                           LucideIcons.trash2,
-                                          color: AppColors.error,
+                                          color: colors.error,
                                         ),
                                         title: const Text('Excluir comentário'),
                                         onTap: () => Navigator.pop(ctx, true),
@@ -325,20 +326,20 @@ class _EvidenceCommentsScreenState
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: colors.surface,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.divider),
+                              border: Border.all(color: colors.divider),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 CircleAvatar(
                                   radius: 16,
-                                  backgroundColor: AppColors.surface2,
+                                  backgroundColor: colors.surface2,
                                   child: Text(
                                     initial,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      color: colors.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -350,8 +351,8 @@ class _EvidenceCommentsScreenState
                                     children: [
                                       Text(
                                         comment.author.name,
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
+                                        style: TextStyle(
+                                          color: colors.textPrimary,
                                           fontWeight: FontWeight.w600,
                                           fontFamily: 'Inter',
                                         ),
@@ -359,8 +360,8 @@ class _EvidenceCommentsScreenState
                                       const SizedBox(height: 4),
                                       Text(
                                         comment.content,
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
+                                        style: TextStyle(
+                                          color: colors.textSecondary,
                                           fontFamily: 'Inter',
                                         ),
                                       ),
@@ -373,17 +374,17 @@ class _EvidenceCommentsScreenState
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(
+                                              Icon(
                                                 LucideIcons.mic,
                                                 size: 16,
-                                                color: AppColors.accent,
+                                                color: colors.accent,
                                               ),
                                               const SizedBox(width: 6),
                                               Text(
                                                 comment.transcript ??
                                                     'Ouvir áudio',
-                                                style: const TextStyle(
-                                                  color: AppColors.accent,
+                                                style: TextStyle(
+                                                  color: colors.accent,
                                                   fontWeight: FontWeight.w600,
                                                   fontFamily: 'Inter',
                                                   fontSize: 13,
@@ -396,8 +397,8 @@ class _EvidenceCommentsScreenState
                                       const SizedBox(height: 6),
                                       Text(
                                         _formatRelative(comment.createdAt),
-                                        style: const TextStyle(
-                                          color: AppColors.textDisabled,
+                                        style: TextStyle(
+                                          color: colors.textDisabled,
                                           fontSize: 12,
                                           fontFamily: 'Inter',
                                         ),
@@ -426,16 +427,16 @@ class _EvidenceCommentsScreenState
                       decoration: InputDecoration(
                         hintText: 'Adicionar comentário...',
                         filled: true,
-                        fillColor: AppColors.surface,
+                        fillColor: colors.surface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide:
-                              const BorderSide(color: AppColors.divider),
+                              BorderSide(color: colors.divider),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide:
-                              const BorderSide(color: AppColors.divider),
+                              BorderSide(color: colors.divider),
                         ),
                       ),
                     ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/api/api_endpoints.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import 'phase_provider.dart';
 
@@ -19,11 +19,12 @@ class EvidenceThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     if (evidence.url.trim().isEmpty) {
       return Container(
-        color: AppColors.surface2,
-        child: const Center(
-          child: Icon(LucideIcons.image, color: AppColors.textSecondary),
+        color: colors.surface2,
+        child: Center(
+          child: Icon(LucideIcons.image, color: colors.textSecondary),
         ),
       );
     }
@@ -40,8 +41,8 @@ class EvidenceThumbnail extends StatelessWidget {
       fit: fit,
       placeholderBorderRadius: 8,
       errorWidget: (_, __, ___) => Container(
-        color: AppColors.surface2,
-        child: const Icon(LucideIcons.image, color: AppColors.textSecondary),
+        color: colors.surface2,
+        child: Icon(LucideIcons.image, color: colors.textSecondary),
       ),
     );
   }
@@ -83,7 +84,7 @@ class _VideoEvidenceThumbnailState extends State<_VideoEvidenceThumbnail> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null || _init == null) {
-      return _videoFallback();
+      return _videoFallback(context);
     }
 
     return FutureBuilder<void>(
@@ -92,6 +93,7 @@ class _VideoEvidenceThumbnailState extends State<_VideoEvidenceThumbnail> {
         final initialized = controller.value.isInitialized;
         if (!initialized) {
           return _videoFallback(
+            context,
             loading: snapshot.connectionState != ConnectionState.done,
           );
         }
@@ -121,22 +123,23 @@ class _VideoEvidenceThumbnailState extends State<_VideoEvidenceThumbnail> {
     );
   }
 
-  Widget _videoFallback({bool loading = false}) {
+  Widget _videoFallback(BuildContext context, {bool loading = false}) {
+    final colors = context.colors;
     return ColoredBox(
-      color: AppColors.surface2,
+      color: colors.surface2,
       child: Center(
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.accent,
+                  color: colors.accent,
                 ),
               )
             : Icon(
                 LucideIcons.play,
-                color: AppColors.textSecondary.withValues(alpha: 0.9),
+                color: colors.textSecondary.withValues(alpha: 0.9),
                 size: 36,
               ),
       ),
@@ -242,11 +245,11 @@ class _VideoEvidenceDialogState extends State<_VideoEvidenceDialog> {
         future: _init,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const SizedBox(
+            return SizedBox(
               width: 200,
               height: 160,
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
+                child: CircularProgressIndicator(color: context.colors.accent),
               ),
             );
           }

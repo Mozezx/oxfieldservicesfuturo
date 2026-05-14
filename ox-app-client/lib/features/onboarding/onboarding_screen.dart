@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/auth/token_storage.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -23,8 +23,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _next() {
     if (_page < _pageCount - 1) {
       _controller.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
       );
     } else {
       _finish();
@@ -39,6 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
 
     final pages = [
       (icon: LucideIcons.layoutList, title: l.onboardingPage1Title, subtitle: l.onboardingPage1Subtitle),
@@ -50,58 +51,98 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: Container(
         decoration: const BoxDecoration(gradient: AppGradients.hero),
         child: SafeArea(
-          child: Column(
+          child: Stack(
             children: [
-              Align(
-                alignment: Alignment.topRight,
-                child: TextButton(
-                  onPressed: _finish,
-                  child: Text(
-                    l.onboardingSkip,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontFamily: 'Inter',
+              // decorative shape top-right
+              Positioned(
+                top: -60,
+                right: -60,
+                child: Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.primary.withValues(alpha: 0.06),
+                  ),
+                ),
+              ),
+              // decorative shape bottom-left
+              Positioned(
+                bottom: -40,
+                left: -40,
+                child: Container(
+                  width: 160,
+                  height: 160,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.accent.withValues(alpha: 0.07),
+                  ),
+                ),
+              ),
+              Column(
+                children: [
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8, right: 8),
+                      child: TextButton(
+                        onPressed: _finish,
+                        child: Text(
+                          l.onboardingSkip,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _controller,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  itemCount: pages.length,
-                  itemBuilder: (context, i) => _OnboardingPageWidget(
-                    icon: pages[i].icon,
-                    title: pages[i].title,
-                    subtitle: pages[i].subtitle,
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  pages.length,
-                  (i) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: i == _page ? 24 : 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: i == _page ? AppColors.accent : AppColors.divider,
-                      borderRadius: BorderRadius.circular(4),
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _controller,
+                      onPageChanged: (i) => setState(() => _page = i),
+                      itemCount: pages.length,
+                      itemBuilder: (context, i) => _OnboardingPageWidget(
+                        icon: pages[i].icon,
+                        title: pages[i].title,
+                        subtitle: pages[i].subtitle,
+                      ),
                     ),
                   ),
-                ),
+                  // Dot indicators
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      pages.length,
+                      (i) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOutCubic,
+                        width: i == _page ? 36 : 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: i == _page
+                              ? colors.primaryBlue
+                              : colors.borderDefault,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: OxButton(
+                      label: _page == pages.length - 1
+                          ? l.onboardingStart
+                          : l.createProjectNextButton,
+                      onPressed: _next,
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                ],
               ),
-              const SizedBox(height: 32),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: OxButton(
-                  label: _page == pages.length - 1 ? l.onboardingStart : l.createProjectNextButton,
-                  onPressed: _next,
-                ),
-              ),
-              const SizedBox(height: 32),
             ],
           ),
         ),
@@ -123,40 +164,49 @@ class _OnboardingPageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 120,
-            height: 120,
+            width: 88,
+            height: 88,
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.divider),
+              gradient: AppGradients.primaryButton,
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primaryGlow,
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            child: Icon(icon, size: 52, color: AppColors.accent),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 42, color: Colors.white),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 44),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: colors.textPrimary,
               fontFamily: 'Inter',
+              height: 1.2,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           Text(
             subtitle,
-            style: const TextStyle(
-              fontSize: 15,
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              fontSize: 16,
+              color: colors.textSecondary,
               fontFamily: 'Inter',
-              height: 1.5,
+              height: 1.6,
             ),
             textAlign: TextAlign.center,
           ),

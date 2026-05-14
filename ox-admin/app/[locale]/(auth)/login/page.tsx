@@ -8,6 +8,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from '@/i18n/navigation'
 import toast from 'react-hot-toast'
 
+import { ThemeToggleButton } from '@/components/layout/ThemeToggleButton'
+
 export default function LoginPage() {
   const t = useTranslations('login')
   const [email, setEmail] = useState('')
@@ -32,7 +34,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-primary flex items-center justify-center p-4">
+    <div className="relative min-h-screen bg-primary flex items-center justify-center p-4">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggleButton className="text-text-primary hover:bg-surface/20 hover:text-text-primary" />
+      </div>
       <div className="w-full max-w-md bg-surface border border-border rounded-card p-10">
         <div className="text-center mb-8">
           <div className="text-accent text-4xl font-black mb-2">OX</div>

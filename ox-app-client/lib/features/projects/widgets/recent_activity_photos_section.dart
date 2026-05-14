@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:shimmer/shimmer.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme_colors.dart';
 import '../../../core/widgets/ox_cached_network_image.dart';
 import '../../../l10n/app_localizations.dart';
 import '../recent_work_images_provider.dart';
@@ -40,6 +40,7 @@ class RecentActivityPhotosSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
     final l = AppLocalizations.of(context)!;
     final imagesAsync = ref.watch(recentWorkImagesProvider);
 
@@ -51,8 +52,8 @@ class RecentActivityPhotosSection extends ConsumerWidget {
             Expanded(
               child: Text(
                 l.projectsRecentActivityTitle,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: colors.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Inter',
@@ -63,8 +64,8 @@ class RecentActivityPhotosSection extends ConsumerWidget {
               onPressed: () => context.go('/notifications'),
               child: Text(
                 l.projectsActivitySeeAll,
-                style: const TextStyle(
-                  color: AppColors.accent,
+                style: TextStyle(
+                  color: colors.accent,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   fontFamily: 'Inter',
@@ -83,15 +84,15 @@ class RecentActivityPhotosSection extends ConsumerWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.divider),
+                  border: Border.all(color: colors.divider),
                 ),
                 child: Text(
                   l.projectsRecentPhotosEmpty,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 13,
                     fontFamily: 'Inter',
                   ),
@@ -142,6 +143,7 @@ class _RecentImageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return GestureDetector(
       onTap: onTap,
       child: SizedBox(
@@ -164,11 +166,11 @@ class _RecentImageTile extends StatelessWidget {
                       fit: BoxFit.cover,
                       placeholderBorderRadius: 14,
                       errorWidget: (_, __, ___) => Container(
-                        color: AppColors.surface2,
+                        color: colors.surface2,
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.imageOff,
-                          color: AppColors.textDisabled,
+                          color: colors.textDisabled,
                           size: 28,
                         ),
                       ),
@@ -204,8 +206,8 @@ class _RecentImageTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 12,
                 fontFamily: 'Inter',
               ),
@@ -222,9 +224,10 @@ class _RecentActivitySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Shimmer.fromColors(
-      baseColor: AppColors.surface2,
-      highlightColor: AppColors.surface,
+      baseColor: colors.surface2,
+      highlightColor: colors.surface,
       child: SizedBox(
         height: 148,
         child: Row(
@@ -238,7 +241,7 @@ class _RecentActivitySkeleton extends StatelessWidget {
                     width: 104,
                     height: 104,
                     decoration: BoxDecoration(
-                      color: AppColors.surface2,
+                      color: colors.surface2,
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
@@ -247,7 +250,7 @@ class _RecentActivitySkeleton extends StatelessWidget {
                     width: 72,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: AppColors.surface2,
+                      color: colors.surface2,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

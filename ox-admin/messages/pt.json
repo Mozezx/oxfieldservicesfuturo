@@ -15,6 +15,7 @@
   },
   "nav": {
     "brand": "OX Admin",
+    "brandShort": "Field Services",
     "projects": "Projetos",
     "workers": "Workers",
     "crews": "Equipes",
@@ -113,7 +114,9 @@
     "notificationsAria": "Abrir central de notificações",
     "notificationsTitle": "Notificações",
     "loadingUser": "A carregar…",
-    "language": "Idioma"
+    "language": "Idioma",
+    "themeLight": "Tema claro",
+    "themeDark": "Tema escuro"
   },
   "roles": {
     "admin": "Administrador",
@@ -624,6 +627,7 @@
       "retryCommunicateAt": "Re-comunicar AT",
       "toastCommunicateOk": "Comunicação à AT concluída.",
       "toastCommunicateErr": "Não foi possível comunicar à AT."
+    }
   },
   "notifications": {
     "title": "Notificações",

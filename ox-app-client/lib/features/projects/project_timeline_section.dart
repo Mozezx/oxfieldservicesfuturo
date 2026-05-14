@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/api/api_endpoints.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../l10n/app_localizations.dart';
 import '../phases/evidence_media.dart';
@@ -67,6 +67,7 @@ class ProjectTimelineSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
     final l = AppLocalizations.of(context)!;
     final async = ref.watch(projectTimelineProvider(projectId));
     final fmt = DateFormat('dd/MM/yyyy HH:mm');
@@ -79,8 +80,8 @@ class ProjectTimelineSection extends ConsumerWidget {
             Expanded(
               child: Text(
                 l.projectTimelineSection,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: colors.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.2,
@@ -91,22 +92,22 @@ class ProjectTimelineSection extends ConsumerWidget {
             IconButton(
               tooltip: l.projectTimelineFilter,
               onPressed: () => _openFilter(context, ref, projectId),
-              icon: const Icon(LucideIcons.listFilter,
-                  color: AppColors.textSecondary, size: 22),
+              icon: Icon(LucideIcons.listFilter,
+                  color: colors.textSecondary, size: 22),
             ),
           ],
         ),
         const SizedBox(height: 12),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
+          loading: () => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: CircularProgressIndicator(color: AppColors.accent),
+              child: CircularProgressIndicator(color: colors.accent),
             ),
           ),
           error: (e, _) => Text(
             '$e',
-            style: const TextStyle(color: AppColors.error, fontSize: 13),
+            style: TextStyle(color: colors.error, fontSize: 13),
           ),
           data: (data) {
             if (data.events.isEmpty) {
@@ -114,8 +115,8 @@ class ProjectTimelineSection extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   l.projectTimelineEmpty,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 14,
                     fontFamily: 'Inter',
                   ),
@@ -141,12 +142,12 @@ class ProjectTimelineSection extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: Center(
                       child: data.loadingMore
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 36,
                               width: 36,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.accent,
+                                color: colors.accent,
                               ),
                             )
                           : TextButton(
@@ -156,8 +157,8 @@ class ProjectTimelineSection extends ConsumerWidget {
                                   .loadMore(),
                               child: Text(
                                 l.projectTimelineLoadMore,
-                                style: const TextStyle(
-                                  color: AppColors.accent,
+                                style: TextStyle(
+                                  color: colors.accent,
                                   fontWeight: FontWeight.w600,
                                   fontFamily: 'Inter',
                                 ),
@@ -176,6 +177,7 @@ class ProjectTimelineSection extends ConsumerWidget {
 
 Future<void> _openFilter(
     BuildContext context, WidgetRef ref, String projectId) async {
+  final colors = context.colors;
   final l = AppLocalizations.of(context)!;
   final initial =
       ref.read(projectTimelineProvider(projectId)).valueOrNull?.activeTypes ??
@@ -185,7 +187,7 @@ Future<void> _openFilter(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
@@ -207,8 +209,8 @@ Future<void> _openFilter(
                   children: [
                     Text(
                       l.projectTimelineFilterTitle,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
@@ -217,8 +219,8 @@ Future<void> _openFilter(
                     const SizedBox(height: 8),
                     Text(
                       l.projectTimelineFilterHint,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: colors.textSecondary,
                         fontSize: 13,
                         fontFamily: 'Inter',
                       ),
@@ -229,8 +231,8 @@ Future<void> _openFilter(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           _timelineTypeTitle(l, t),
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: colors.textPrimary,
                             fontFamily: 'Inter',
                           ),
                         ),
@@ -307,6 +309,7 @@ class _TimelineEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final l = AppLocalizations.of(context)!;
     final title = _timelineTypeTitle(l, event.type);
     final subtitle = l.projectTimelineEventPhase(event.phase.name);
@@ -361,15 +364,15 @@ class _TimelineEventCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.divider),
+            border: Border.all(color: colors.divider),
           ),
           clipBehavior: Clip.antiAlias,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(width: 4, color: AppColors.accent),
+              Container(width: 4, color: colors.accent),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -378,7 +381,7 @@ class _TimelineEventCard extends StatelessWidget {
                     children: [
                       Icon(
                         _timelineIcon(event.type),
-                        color: AppColors.accent,
+                        color: colors.accent,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -388,8 +391,8 @@ class _TimelineEventCard extends StatelessWidget {
                           children: [
                             Text(
                               title,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                              style: TextStyle(
+                                color: colors.textPrimary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
                                 fontFamily: 'Inter',
@@ -398,8 +401,8 @@ class _TimelineEventCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               subtitle,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: colors.textSecondary,
                                 fontSize: 12,
                                 fontFamily: 'Inter',
                               ),
@@ -407,8 +410,8 @@ class _TimelineEventCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               timeLabel,
-                              style: const TextStyle(
-                                color: AppColors.textDisabled,
+                              style: TextStyle(
+                                color: colors.textDisabled,
                                 fontSize: 11,
                                 fontFamily: 'Inter',
                               ),
@@ -421,8 +424,8 @@ class _TimelineEventCard extends StatelessWidget {
                                 event.comment!.trim(),
                                 maxLines: 4,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
                                   fontSize: 13,
                                   fontFamily: 'Inter',
                                 ),
@@ -434,13 +437,13 @@ class _TimelineEventCard extends StatelessWidget {
                               const SizedBox(height: 6),
                               Row(
                                 children: [
-                                  const Icon(LucideIcons.mic,
-                                      size: 14, color: AppColors.accent),
+                                  Icon(LucideIcons.mic,
+                                      size: 14, color: colors.accent),
                                   const SizedBox(width: 6),
                                   Text(
                                     l.projectTimelineTypeWorkerComment,
-                                    style: const TextStyle(
-                                      color: AppColors.accent,
+                                    style: TextStyle(
+                                      color: colors.accent,
                                       fontSize: 12,
                                       fontFamily: 'Inter',
                                     ),
@@ -452,8 +455,8 @@ class _TimelineEventCard extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 _paymentCaption(l, event.metadata),
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
                                   fontSize: 13,
                                   fontFamily: 'Inter',
                                 ),

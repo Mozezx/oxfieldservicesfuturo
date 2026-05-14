@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 import 'locale_provider.dart';
 
 class LanguageSelectorWidget extends ConsumerWidget {
@@ -8,6 +8,7 @@ class LanguageSelectorWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
     final currentLocale = ref.watch(localeProvider);
 
     return InkWell(
@@ -16,9 +17,9 @@ class LanguageSelectorWidget extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
+          border: Border.all(color: colors.divider),
         ),
         child: Row(
           children: [
@@ -26,20 +27,20 @@ class LanguageSelectorWidget extends ConsumerWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.12),
+                color: colors.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.language, size: 18, color: AppColors.accent),
+              child: Icon(Icons.language, size: 18, color: colors.accent),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Idioma / Language',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Inter',
                       fontSize: 14,
@@ -48,8 +49,8 @@ class LanguageSelectorWidget extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     localeDisplayNames[currentLocale.languageCode] ?? currentLocale.languageCode,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontSize: 12,
                       fontFamily: 'Inter',
                     ),
@@ -57,7 +58,7 @@ class LanguageSelectorWidget extends ConsumerWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right, size: 18, color: colors.textSecondary),
           ],
         ),
       ),
@@ -67,7 +68,7 @@ class LanguageSelectorWidget extends ConsumerWidget {
   void _showLanguageSheet(BuildContext context, WidgetRef ref, Locale currentLocale) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -84,6 +85,7 @@ class _LanguageSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
       child: Column(
@@ -95,16 +97,16 @@ class _LanguageSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.divider,
+                color: colors.divider,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Idioma / Language',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
               fontWeight: FontWeight.w700,
               fontFamily: 'Inter',
               fontSize: 16,
@@ -141,6 +143,7 @@ class _LocaleOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -149,11 +152,11 @@ class _LocaleOption extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.accent.withValues(alpha: 0.12)
+              ? colors.accent.withValues(alpha: 0.12)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.divider,
+            color: isSelected ? colors.accent : colors.divider,
           ),
         ),
         child: Row(
@@ -162,7 +165,7 @@ class _LocaleOption extends StatelessWidget {
               child: Text(
                 localeDisplayNames[locale.languageCode] ?? locale.languageCode,
                 style: TextStyle(
-                  color: isSelected ? AppColors.accent : AppColors.textPrimary,
+                  color: isSelected ? colors.accent : colors.textPrimary,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   fontFamily: 'Inter',
                   fontSize: 15,
@@ -170,7 +173,7 @@ class _LocaleOption extends StatelessWidget {
               ),
             ),
             if (isSelected)
-              const Icon(Icons.check, size: 18, color: AppColors.accent),
+              Icon(Icons.check, size: 18, color: colors.accent),
           ],
         ),
       ),

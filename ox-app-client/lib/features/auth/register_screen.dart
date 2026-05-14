@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/error_ui.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import 'auth_controller.dart';
@@ -36,6 +36,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final authState = ref.watch(authControllerProvider);
 
     ref.listen(authControllerProvider, (_, next) {
@@ -58,17 +59,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconButton(
-                    icon: const Icon(LucideIcons.arrowLeft,
-                        color: AppColors.textPrimary),
+                    icon: Icon(LucideIcons.arrowLeft, color: colors.textPrimary),
                     onPressed: () => context.pop(),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     l.registerTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                       fontFamily: 'Inter',
                     ),
                   ),
@@ -138,8 +138,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       onTap: () => context.pop(),
                       child: Text(
                         l.registerHasAccount,
-                        style: const TextStyle(
-                          color: AppColors.accent,
+                        style: TextStyle(
+                          color: colors.accent,
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w600,
                         ),

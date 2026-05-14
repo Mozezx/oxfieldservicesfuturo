@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 
 enum OxBadgeStatus {
   active,
@@ -17,11 +17,14 @@ class OxBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final bg = _bgColor(colors);
+    final fg = _textColor(colors);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: _bgColor,
-        borderRadius: BorderRadius.circular(20),
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -29,13 +32,13 @@ class OxBadge extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: _textColor, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
-              color: _textColor,
+              color: fg,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               fontFamily: 'Inter',
@@ -46,33 +49,33 @@ class OxBadge extends StatelessWidget {
     );
   }
 
-  Color get _bgColor {
+  Color _bgColor(AppThemeColors colors) {
     switch (status) {
       case OxBadgeStatus.active:
-        return const Color(0xFF03FC30).withValues(alpha: 0.15);
+        return colors.emeraldDim;
       case OxBadgeStatus.pending:
-        return const Color(0xFFFFA500).withValues(alpha: 0.15);
+        return colors.warningAmber.withValues(alpha: 0.15);
       case OxBadgeStatus.rejected:
-        return const Color(0xFFFF4C4C).withValues(alpha: 0.15);
+        return colors.errorRed.withValues(alpha: 0.15);
       case OxBadgeStatus.neutral:
-        return AppColors.secondary.withValues(alpha: 0.08);
+        return colors.bgSubtle;
       case OxBadgeStatus.inProgress:
-        return const Color(0xFF2563EB).withValues(alpha: 0.12);
+        return colors.primaryDim;
     }
   }
 
-  Color get _textColor {
+  Color _textColor(AppThemeColors colors) {
     switch (status) {
       case OxBadgeStatus.active:
-        return AppColors.accent;
+        return colors.emeraldAccent;
       case OxBadgeStatus.pending:
-        return AppColors.warning;
+        return colors.warningAmber;
       case OxBadgeStatus.rejected:
-        return AppColors.error;
+        return colors.errorRed;
       case OxBadgeStatus.neutral:
-        return AppColors.textSecondary;
+        return colors.textSecondary;
       case OxBadgeStatus.inProgress:
-        return const Color(0xFF2563EB);
+        return colors.primaryBlue;
     }
   }
 }

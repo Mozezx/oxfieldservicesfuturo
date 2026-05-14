@@ -1,9 +1,9 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_button.dart';
@@ -19,7 +19,6 @@ class PaymentScreen extends ConsumerStatefulWidget {
   });
 
   final String contractId;
-  /// Quando o utilizador veio do detalhe do projeto, invalida o cache após pagamento.
   final String? projectId;
 
   @override
@@ -54,7 +53,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(loc.paymentAlreadyPaidSnack),
-              backgroundColor: AppColors.accent,
+              backgroundColor: context.colors.accent,
             ),
           );
         }
@@ -78,7 +77,6 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
       await Stripe.instance.presentPaymentSheet();
 
-      // Se o webhook Stripe não chegou ao servidor, o POST re-sincroniza o PI (self-heal no backend).
       await ref
           .read(paymentNotifierProvider.notifier)
           .createOrFetchIntent(widget.contractId);
@@ -86,7 +84,6 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       ref.invalidate(escrowProvider(widget.contractId));
       ref.invalidate(projectsProvider);
 
-      // Sucesso — aguarda confirmação do escrow na API
       await _pollEscrow();
 
       final pid = widget.projectId;
@@ -99,7 +96,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loc.paymentDoneWaitingSnack),
-            backgroundColor: AppColors.accent,
+            backgroundColor: context.colors.accent,
           ),
         );
       }
@@ -118,7 +115,6 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   Future<void> _pollEscrow() async {
-    // Aguarda até 15s pelo webhook que ativa o EscrowTxn
     for (var i = 0; i < 15; i++) {
       await Future.delayed(const Duration(seconds: 1));
       ref.invalidate(escrowProvider(widget.contractId));
@@ -131,22 +127,23 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = context.colors;
     final escrowAsync = ref.watch(escrowProvider(widget.contractId));
 
     return Scaffold(
       appBar: OxAppBar(title: l.paymentTitle),
       body: escrowAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: colors.accent),
         ),
         error: (e, _) => Center(
           child: Text(
             l.paymentErrorLine(e.toString()),
-            style: const TextStyle(color: AppColors.error),
+            style: TextStyle(color: colors.error),
           ),
         ),
         data: (escrow) => RefreshIndicator(
-          color: AppColors.accent,
+          color: colors.accent,
           onRefresh: () async => ref.invalidate(escrowProvider(widget.contractId)),
           child: escrow == null
               ? _NotPaidView(
@@ -177,6 +174,7 @@ class _NotPaidView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
@@ -186,22 +184,21 @@ class _NotPaidView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.divider),
+              border: Border.all(color: colors.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(LucideIcons.creditCard,
-                        size: 24, color: AppColors.accent),
+                    Icon(LucideIcons.creditCard, size: 24, color: colors.accent),
                     const SizedBox(width: 10),
                     Text(
                       l.paymentConfirmTitle,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
@@ -212,8 +209,8 @@ class _NotPaidView extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   l.paymentConfirmBody,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 14,
                     fontFamily: 'Inter',
                   ),
@@ -225,20 +222,19 @@ class _NotPaidView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.08),
+              color: colors.accent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
+              border: Border.all(color: colors.accent.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.shieldCheck,
-                    size: 18, color: AppColors.accent),
+                Icon(LucideIcons.shieldCheck, size: 18, color: colors.accent),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     l.paymentTestModeHint,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontSize: 12,
                       fontFamily: 'Inter',
                     ),
@@ -252,20 +248,19 @@ class _NotPaidView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.08),
+                color: colors.error.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+                border: Border.all(color: colors.error.withValues(alpha: 0.4)),
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.circleAlert,
-                      size: 18, color: AppColors.error),
+                  Icon(LucideIcons.circleAlert, size: 18, color: colors.error),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       error!,
-                      style: const TextStyle(
-                        color: AppColors.error,
+                      style: TextStyle(
+                        color: colors.error,
                         fontSize: 13,
                         fontFamily: 'Inter',
                       ),
@@ -296,6 +291,7 @@ class _PaidView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final statusLabel = escrow.status == 'released'
         ? l.paymentEscrowStatusReleased
         : escrow.status == 'held'
@@ -315,8 +311,8 @@ class _PaidView extends StatelessWidget {
         children: [
           Text(
             l.paymentEscrowStatusHeading,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.textPrimary,
               fontSize: 22,
               fontWeight: FontWeight.w700,
               fontFamily: 'Inter',
@@ -327,22 +323,21 @@ class _PaidView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.divider),
+              border: Border.all(color: colors.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(LucideIcons.lock,
-                        size: 20, color: AppColors.accent),
+                    Icon(LucideIcons.lock, size: 20, color: colors.accent),
                     const SizedBox(width: 10),
                     Text(
                       l.paymentEscrowBrand,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: colors.textSecondary,
                         fontFamily: 'Inter',
                       ),
                     ),
@@ -353,8 +348,8 @@ class _PaidView extends StatelessWidget {
                 const SizedBox(height: 20),
                 Text(
                   '€ ${escrow.amount.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: AppColors.accent,
+                  style: TextStyle(
+                    color: colors.accent,
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'Inter',
@@ -363,8 +358,8 @@ class _PaidView extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   l.paymentTotalContractValue,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 13,
                     fontFamily: 'Inter',
                   ),
@@ -376,17 +371,17 @@ class _PaidView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.divider),
+              border: Border.all(color: colors.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l.paymentDistributionHeading,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1.2,
@@ -411,20 +406,19 @@ class _PaidView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.08),
+              color: colors.accent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
+              border: Border.all(color: colors.accent.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.shieldCheck,
-                    size: 18, color: AppColors.accent),
+                Icon(LucideIcons.shieldCheck, size: 18, color: colors.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     l.paymentEscrowReleaseInfo,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontSize: 13,
                       fontFamily: 'Inter',
                     ),
@@ -447,23 +441,23 @@ class _SplitRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: colors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontFamily: 'Inter'),
+              style: TextStyle(color: colors.textSecondary, fontFamily: 'Inter'),
             ),
           ),
           Text(
             '€ ${amount.toStringAsFixed(2)}',
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w600,
               fontFamily: 'Inter',
             ),

@@ -15,6 +15,7 @@
   },
   "nav": {
     "brand": "OX Admin",
+    "brandShort": "Field Services",
     "projects": "Proyectos",
     "workers": "Workers",
     "crews": "Equipos",
@@ -113,7 +114,9 @@
     "notificationsAria": "Abrir centro de notificaciones",
     "notificationsTitle": "Notificaciones",
     "loadingUser": "Cargando…",
-    "language": "Idioma"
+    "language": "Idioma",
+    "themeLight": "Tema claro",
+    "themeDark": "Tema oscuro"
   },
   "roles": {
     "admin": "Administrador",
@@ -623,6 +626,7 @@
       "retryCommunicateAt": "Reintentar envío a la AEAT",
       "toastCommunicateOk": "Comunicación a la AEAT completada.",
       "toastCommunicateErr": "No se pudo completar la comunicación."
+    }
   },
   "notifications": {
     "title": "Notificaciones",

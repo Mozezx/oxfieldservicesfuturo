@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import 'invite_provider.dart';
@@ -181,6 +181,7 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -192,8 +193,8 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
           children: [
             Text(
               l.redeemSubtitle,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 14,
                 fontFamily: 'Inter',
               ),
@@ -206,23 +207,23 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    style: const TextStyle(color: AppColors.textPrimary, fontFamily: 'Inter', fontSize: 13),
+                    style: TextStyle(color: colors.textPrimary, fontFamily: 'Inter', fontSize: 13),
                     decoration: InputDecoration(
                       hintText: l.redeemInputHint,
-                      hintStyle: const TextStyle(color: AppColors.textDisabled, fontFamily: 'Inter'),
+                      hintStyle: TextStyle(color: colors.textDisabled, fontFamily: 'Inter'),
                       filled: true,
-                      fillColor: AppColors.surface,
+                      fillColor: colors.surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.divider),
+                        borderSide: BorderSide(color: colors.divider),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.divider),
+                        borderSide: BorderSide(color: colors.divider),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.accent),
+                        borderSide: BorderSide(color: colors.accent),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
@@ -245,22 +246,22 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.08),
+                  color: colors.accent.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
+                  border: Border.all(color: colors.accent.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(LucideIcons.briefcase, size: 16, color: AppColors.accent),
+                        Icon(LucideIcons.briefcase, size: 16, color: colors.accent),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _preview!.projectTitle,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w600,
                               fontSize: 15,
                               fontFamily: 'Inter',
@@ -272,12 +273,12 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
                     const SizedBox(height: 6),
                     Text(
                       l.redeemPreviewClient(_preview!.clientName),
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, fontFamily: 'Inter'),
+                      style: TextStyle(color: colors.textSecondary, fontSize: 13, fontFamily: 'Inter'),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       l.redeemPreviewExpires(_formatDate(_preview!.expiresAt)),
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontFamily: 'Inter'),
+                      style: TextStyle(color: colors.textSecondary, fontSize: 12, fontFamily: 'Inter'),
                     ),
                   ],
                 ),
@@ -288,16 +289,16 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
                 child: ElevatedButton(
                   onPressed: _redeeming ? null : _redeem,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.primary,
+                    backgroundColor: colors.accent,
+                    foregroundColor: colors.primary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: _redeeming
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
                         )
                       : Text(
                           l.redeemButton,
@@ -313,25 +314,25 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.08),
+                  color: colors.error.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                  border: Border.all(color: colors.error.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.alertCircle, size: 16, color: AppColors.error),
+                    Icon(LucideIcons.alertCircle, size: 16, color: colors.error),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: AppColors.error, fontSize: 13, fontFamily: 'Inter'),
+                        style: TextStyle(color: colors.error, fontSize: 13, fontFamily: 'Inter'),
                       ),
                     ),
                     TextButton(
                       onPressed: () => setState(() => _error = null),
                       child: Text(
                         l.redeemRetry,
-                        style: const TextStyle(color: AppColors.accent, fontSize: 12),
+                        style: TextStyle(color: colors.accent, fontSize: 12),
                       ),
                     ),
                   ],
@@ -358,23 +359,24 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: AppColors.accent,
+          color: colors.accent,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Center(
           child: loading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
                 )
-              : Icon(icon, size: 18, color: AppColors.primary),
+              : Icon(icon, size: 18, color: colors.primary),
         ),
       ),
     );

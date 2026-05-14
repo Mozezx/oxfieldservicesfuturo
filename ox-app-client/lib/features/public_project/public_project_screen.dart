@@ -7,7 +7,7 @@ import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api/api_endpoints.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_button.dart';
@@ -195,10 +195,10 @@ class _PublicProjectScreenState extends ConsumerState<PublicProjectScreen> {
                 children: [
                   Text(
                     l.publicProjectCommentSheetTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -256,9 +256,10 @@ class _PublicProjectScreenState extends ConsumerState<PublicProjectScreen> {
   }
 
   Widget _buildBody(AppLocalizations l) {
+    final colors = context.colors;
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.accent),
+      return Center(
+        child: CircularProgressIndicator(color: colors.accent),
       );
     }
     if (_error != null || _data == null) {
@@ -268,18 +269,18 @@ class _PublicProjectScreenState extends ConsumerState<PublicProjectScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-            Text(
-              l.publicProjectInvalidLink,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.error),
-            ),
-            const SizedBox(height: 16),
-            OxButton(
-              label: l.redeemRetry,
-              onPressed: _fetch,
-              fullWidth: true,
-            ),
-          ],
+              Text(
+                l.publicProjectInvalidLink,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.error),
+              ),
+              const SizedBox(height: 16),
+              OxButton(
+                label: l.redeemRetry,
+                onPressed: _fetch,
+                fullWidth: true,
+              ),
+            ],
           ),
         ),
       );
@@ -296,7 +297,7 @@ class _PublicProjectScreenState extends ConsumerState<PublicProjectScreen> {
     final currency = NumberFormat.simpleCurrency(name: 'EUR');
 
     return RefreshIndicator(
-      color: AppColors.accent,
+      color: colors.accent,
       onRefresh: _fetch,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -312,36 +313,36 @@ class _PublicProjectScreenState extends ConsumerState<PublicProjectScreen> {
           const SizedBox(height: 20),
           Text(
             l.publicProjectProgressTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 16,
-              color: AppColors.textPrimary,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
           LinearPercentIndicator(
             lineHeight: 10,
             percent: progressPct / 100,
-            progressColor: AppColors.accent,
-            backgroundColor: AppColors.surface2,
+            progressColor: colors.accent,
+            backgroundColor: colors.surface2,
             barRadius: const Radius.circular(8),
           ),
           const SizedBox(height: 8),
           Text(
             l.publicProjectProgressCounts(completed, phases.length),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           if (data.pendingInvoices.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text(
               l.publicProjectPendingInvoices,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
-                color: AppColors.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -364,11 +365,11 @@ class _PublicProjectScreenState extends ConsumerState<PublicProjectScreen> {
           const SizedBox(height: 24),
           Text(
             l.projectDetailPhasesSection,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,
               letterSpacing: 0.5,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -407,6 +408,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final logo = organizationLogo?.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,26 +438,26 @@ class _Header extends StatelessWidget {
                       organizationName!.trim().isNotEmpty)
                     Text(
                       organizationName!.trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.accent,
+                        color: colors.accent,
                       ),
                     ),
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     clientDisplayName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -482,6 +484,7 @@ class _PhaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -495,10 +498,10 @@ class _PhaseCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     phase.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
@@ -544,17 +547,17 @@ class _PhaseCard extends StatelessWidget {
                     children: [
                       Text(
                         c.authorName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
-                          color: AppColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                       Text(
                         c.body,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],

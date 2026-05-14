@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 import 'dio_error_mapper.dart';
 import 'user_error_message.dart';
 
@@ -21,7 +21,7 @@ class ErrorUi {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.error,
+        backgroundColor: context.colors.error,
         action: canRetry
             ? SnackBarAction(label: retryLabel, onPressed: onRetry)
             : null,
