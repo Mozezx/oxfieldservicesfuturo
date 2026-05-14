@@ -81,6 +81,8 @@ export function CreateInvoiceForm({
   const [clientName, setClientName] = useState('')
   const [clientEmail, setClientEmail] = useState('')
   const [clientPhone, setClientPhone] = useState('')
+  const [clientNif, setClientNif] = useState('')
+  const [clientAddress, setClientAddress] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [notes, setNotes] = useState('')
   const [feePercent, setFeePercent] = useState(() =>
@@ -104,6 +106,8 @@ export function CreateInvoiceForm({
     setClientName(existing.clientName)
     setClientEmail(existing.clientEmail)
     setClientPhone(existing.clientPhone ?? '')
+    setClientNif(existing.clientNif ?? '')
+    setClientAddress(existing.clientAddress ?? '')
     setDueDate(
       existing.dueDate ? existing.dueDate.slice(0, 10) : '',
     )
@@ -194,6 +198,8 @@ export function CreateInvoiceForm({
       clientName: clientName.trim(),
       clientEmail: clientEmail.trim(),
       clientPhone: clientPhone.trim() || undefined,
+      clientNif: clientNif.trim() || undefined,
+      clientAddress: clientAddress.trim() || undefined,
       dueDate: dueDate || undefined,
       notes: notes.trim() || undefined,
       feePercent: feeSafe,
@@ -314,6 +320,18 @@ export function CreateInvoiceForm({
           value={clientPhone}
           onChange={(e) => setClientPhone(e.target.value)}
         />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label={t('clientNif')}
+            value={clientNif}
+            onChange={(e) => setClientNif(e.target.value)}
+          />
+          <Input
+            label={t('clientAddress')}
+            value={clientAddress}
+            onChange={(e) => setClientAddress(e.target.value)}
+          />
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input

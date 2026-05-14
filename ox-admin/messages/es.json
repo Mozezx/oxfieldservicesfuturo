@@ -555,6 +555,8 @@
       "clientName": "Nombre del cliente",
       "clientEmail": "Email del cliente",
       "clientPhone": "Teléfono",
+      "clientNif": "NIF / IVA (opcional)",
+      "clientAddress": "Dirección (opcional, fiscal)",
       "dueDate": "Vencimiento",
       "feePercent": "Comisión OX (%)",
       "feeModel": "Modelo de comisión",
@@ -609,8 +611,18 @@
       "paidAtLabel": "Pagado el",
       "payLinkHint": "Comparte el enlace con el cliente final.",
       "openPayLink": "Abrir página de pago",
-      "editDraft": "Editar borrador"
-    }
+      "editDraft": "Editar borrador",
+      "fiscalTitle": "Factura fiscal (TOConline)",
+      "fiscalNumber": "Número fiscal",
+      "fiscalStatus": "Estado AEAT",
+      "fiscalStatusPending": "Pendiente",
+      "fiscalStatusSentAt": "Enviado a la AEAT",
+      "fiscalStatusError": "Error",
+      "fiscalStatusUnknown": "—",
+      "downloadFiscalPdf": "Descargar PDF fiscal",
+      "retryCommunicateAt": "Reintentar envío a la AEAT",
+      "toastCommunicateOk": "Comunicación a la AEAT completada.",
+      "toastCommunicateErr": "No se pudo completar la comunicación."
   },
   "notifications": {
     "title": "Notificaciones",

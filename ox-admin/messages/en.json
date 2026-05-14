@@ -555,6 +555,8 @@
       "clientName": "Client name",
       "clientEmail": "Client email",
       "clientPhone": "Phone",
+      "clientNif": "VAT / Tax ID (optional)",
+      "clientAddress": "Address (optional, fiscal)",
       "dueDate": "Due date",
       "feePercent": "OX fee (%)",
       "feeModel": "Fee model",
@@ -609,7 +611,18 @@
       "paidAtLabel": "Paid on",
       "payLinkHint": "Share the link with the end client.",
       "openPayLink": "Open payment page",
-      "editDraft": "Edit draft"
+      "editDraft": "Edit draft",
+      "fiscalTitle": "Fiscal invoice (TOConline)",
+      "fiscalNumber": "Fiscal number",
+      "fiscalStatus": "AT status",
+      "fiscalStatusPending": "Pending",
+      "fiscalStatusSentAt": "Sent to AT",
+      "fiscalStatusError": "Error",
+      "fiscalStatusUnknown": "—",
+      "downloadFiscalPdf": "Download fiscal PDF",
+      "retryCommunicateAt": "Retry AT communication",
+      "toastCommunicateOk": "AT communication completed.",
+      "toastCommunicateErr": "Could not complete AT communication."
     }
   },
   "notifications": {

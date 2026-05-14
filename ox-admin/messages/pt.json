@@ -556,6 +556,8 @@
       "clientName": "Nome do cliente",
       "clientEmail": "E-mail do cliente",
       "clientPhone": "Telefone",
+      "clientNif": "NIF (opcional)",
+      "clientAddress": "Morada (opcional, fiscal)",
       "dueDate": "Vencimento",
       "feePercent": "Taxa OX (%)",
       "feeModel": "Modelo de taxa",
@@ -610,8 +612,18 @@
       "paidAtLabel": "Pago em",
       "payLinkHint": "Partilhe o link com o cliente final.",
       "openPayLink": "Abrir página de pagamento",
-      "editDraft": "Editar rascunho"
-    }
+      "editDraft": "Editar rascunho",
+      "fiscalTitle": "Fatura fiscal (TOConline)",
+      "fiscalNumber": "Número fiscal",
+      "fiscalStatus": "Estado AT",
+      "fiscalStatusPending": "Pendente",
+      "fiscalStatusSentAt": "Comunicado à AT",
+      "fiscalStatusError": "Erro",
+      "fiscalStatusUnknown": "—",
+      "downloadFiscalPdf": "Descarregar PDF fiscal",
+      "retryCommunicateAt": "Re-comunicar AT",
+      "toastCommunicateOk": "Comunicação à AT concluída.",
+      "toastCommunicateErr": "Não foi possível comunicar à AT."
   },
   "notifications": {
     "title": "Notificações",

@@ -555,6 +555,8 @@
       "clientName": "Naam klant",
       "clientEmail": "E-mail klant",
       "clientPhone": "Telefoon",
+      "clientNif": "BTW / identificatie (optioneel)",
+      "clientAddress": "Adres (optioneel, fiscaal)",
       "dueDate": "Vervaldatum",
       "feePercent": "OX-fee (%)",
       "feeModel": "Fee-model",
@@ -609,8 +611,18 @@
       "paidAtLabel": "Betaald op",
       "payLinkHint": "Deel de link met de eindklant.",
       "openPayLink": "Betaalpagina openen",
-      "editDraft": "Concept bewerken"
-    }
+      "editDraft": "Concept bewerken",
+      "fiscalTitle": "Fiscale factuur (TOConline)",
+      "fiscalNumber": "Fiscaal nummer",
+      "fiscalStatus": "Belastingdienst-status",
+      "fiscalStatusPending": "In behandeling",
+      "fiscalStatusSentAt": "Doorgegeven aan belastingdienst",
+      "fiscalStatusError": "Fout",
+      "fiscalStatusUnknown": "—",
+      "downloadFiscalPdf": "Fiscale PDF downloaden",
+      "retryCommunicateAt": "Opnieuw doorgeven aan belastingdienst",
+      "toastCommunicateOk": "Doorgeven aan de belastingdienst voltooid.",
+      "toastCommunicateErr": "Doorgeven aan de belastingdienst mislukt."
   },
   "notifications": {
     "title": "Meldingen",

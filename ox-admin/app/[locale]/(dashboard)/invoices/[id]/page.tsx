@@ -9,14 +9,23 @@ import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { useInvoice } from '@/lib/queries/useInvoices'
+import { useInvoice, useCommunicateInvoiceAt } from '@/lib/queries/useInvoices'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/lib/utils/formatDate'
+import toast from 'react-hot-toast'
 
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('invoices.detail')
   const { data: inv, isLoading, isError } = useInvoice(id)
+  const communicateMut = useCommunicateInvoiceAt()
+
+  function fiscalStatusLabel(s: string | null | undefined): string {
+    if (s === 'sent_at') return t('fiscalStatusSentAt')
+    if (s === 'pending') return t('fiscalStatusPending')
+    if (s === 'error') return t('fiscalStatusError')
+    return t('fiscalStatusUnknown')
+  }
 
   if (isLoading) {
     return (
@@ -157,6 +166,62 @@ export default function InvoiceDetailPage() {
               </span>
             </p>
             <p className="text-lg font-bold text-success">{formatCurrency(inv.totalAmount)}</p>
+          </Card>
+        )}
+
+        {(inv.toconlineDocNumber ||
+          inv.toconlineStatus ||
+          inv.toconlinePdfUrl ||
+          inv.toconlineDocId) && (
+          <Card className="p-6 space-y-3">
+            <h2 className="font-semibold text-text-primary">{t('fiscalTitle')}</h2>
+            {inv.toconlineDocNumber && (
+              <p className="text-sm">
+                <span className="text-text-secondary">{t('fiscalNumber')}: </span>
+                <span className="font-medium text-text-primary">{inv.toconlineDocNumber}</span>
+              </p>
+            )}
+            <p className="text-sm">
+              <span className="text-text-secondary">{t('fiscalStatus')}: </span>
+              <span
+                className={
+                  inv.toconlineStatus === 'sent_at'
+                    ? 'text-success font-medium'
+                    : inv.toconlineStatus === 'error'
+                      ? 'text-error font-medium'
+                      : 'text-text-primary'
+                }
+              >
+                {fiscalStatusLabel(inv.toconlineStatus)}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {inv.toconlinePdfUrl && (
+                <a href={inv.toconlinePdfUrl} target="_blank" rel="noopener noreferrer">
+                  <Button variant="secondary" type="button">
+                    {t('downloadFiscalPdf')} <ExternalLink className="w-4 h-4 inline ml-1" />
+                  </Button>
+                </a>
+              )}
+              {inv.toconlineDocId != null && inv.toconlineDocId !== '' && (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={communicateMut.isPending}
+                  onClick={async () => {
+                    try {
+                      const res = await communicateMut.mutateAsync(inv.id)
+                      if (res.ok) toast.success(t('toastCommunicateOk'))
+                      else toast.error(res.message || t('toastCommunicateErr'))
+                    } catch {
+                      toast.error(t('toastCommunicateErr'))
+                    }
+                  }}
+                >
+                  {t('retryCommunicateAt')}
+                </Button>
+              )}
+            </div>
           </Card>
         )}
 

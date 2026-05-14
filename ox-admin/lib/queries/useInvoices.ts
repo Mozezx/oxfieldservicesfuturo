@@ -25,6 +25,8 @@ export interface InvoiceListRow {
   clientName: string
   clientEmail: string
   clientPhone: string | null
+  clientNif: string | null
+  clientAddress: string | null
   status: InvoiceStatus
   subtotal: number
   feePercent: number
@@ -35,6 +37,10 @@ export interface InvoiceListRow {
   paidAt: string | null
   notes: string | null
   stripePaymentLinkUrl: string | null
+  toconlineDocId: string | null
+  toconlineDocNumber: string | null
+  toconlineStatus: string | null
+  toconlinePdfUrl: string | null
   createdAt: string
   project: { id: string; title: string }
   items: InvoiceItemRow[]
@@ -51,6 +57,8 @@ export interface CreateInvoicePayload {
   clientName: string
   clientEmail: string
   clientPhone?: string
+  clientNif?: string
+  clientAddress?: string
   dueDate?: string
   notes?: string
   feePercent?: number
@@ -83,6 +91,15 @@ function mapInvoice(raw: Record<string, unknown>): InvoiceListRow {
     feeAmount: num(raw.feeAmount),
     totalAmount: num(raw.totalAmount),
     feeModel,
+    clientNif: raw.clientNif != null ? String(raw.clientNif) : null,
+    clientAddress: raw.clientAddress != null ? String(raw.clientAddress) : null,
+    toconlineDocId: raw.toconlineDocId != null ? String(raw.toconlineDocId) : null,
+    toconlineDocNumber:
+      raw.toconlineDocNumber != null ? String(raw.toconlineDocNumber) : null,
+    toconlineStatus:
+      raw.toconlineStatus != null ? String(raw.toconlineStatus) : null,
+    toconlinePdfUrl:
+      raw.toconlinePdfUrl != null ? String(raw.toconlinePdfUrl) : null,
     items: Array.isArray(raw.items)
       ? (raw.items as Record<string, unknown>[]).map((it) => ({
           id: String(it.id),
@@ -180,6 +197,10 @@ export function useUpdateInvoiceDraft() {
         ...(payload.clientName !== undefined ? { clientName: payload.clientName } : {}),
         ...(payload.clientEmail !== undefined ? { clientEmail: payload.clientEmail } : {}),
         ...(payload.clientPhone !== undefined ? { clientPhone: payload.clientPhone } : {}),
+        ...(payload.clientNif !== undefined ? { clientNif: payload.clientNif } : {}),
+        ...(payload.clientAddress !== undefined
+          ? { clientAddress: payload.clientAddress }
+          : {}),
         ...(payload.dueDate !== undefined ? { dueDate: payload.dueDate } : {}),
         ...(payload.notes !== undefined ? { notes: payload.notes } : {}),
         ...(payload.feePercent !== undefined ? { feePercent: payload.feePercent } : {}),
@@ -199,6 +220,10 @@ export function useUpdateInvoiceDraft() {
           ...(payload.clientName !== undefined ? { clientName: payload.clientName } : {}),
           ...(payload.clientEmail !== undefined ? { clientEmail: payload.clientEmail } : {}),
           ...(payload.clientPhone !== undefined ? { clientPhone: payload.clientPhone } : {}),
+          ...(payload.clientNif !== undefined ? { clientNif: payload.clientNif } : {}),
+          ...(payload.clientAddress !== undefined
+            ? { clientAddress: payload.clientAddress }
+            : {}),
           ...(payload.dueDate !== undefined ? { dueDate: payload.dueDate } : {}),
           ...(payload.notes !== undefined ? { notes: payload.notes } : {}),
           ...(payload.feePercent !== undefined ? { feePercent: payload.feePercent } : {}),
@@ -215,6 +240,22 @@ export function useUpdateInvoiceDraft() {
       qc.invalidateQueries({ queryKey: ['invoices'] })
       qc.invalidateQueries({ queryKey: ['invoices', id] })
       qc.invalidateQueries({ queryKey: ['invoice-stats'] })
+    },
+  })
+}
+
+export function useCommunicateInvoiceAt() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.post<{ ok: boolean; message: string }>(
+        `/admin/invoices/${id}/communicate-at`,
+      )
+      return data
+    },
+    onSettled: (_d, _e, id) => {
+      qc.invalidateQueries({ queryKey: ['invoices', id] })
+      qc.invalidateQueries({ queryKey: ['invoices'] })
     },
   })
 }
