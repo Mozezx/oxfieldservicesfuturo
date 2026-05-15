@@ -59,7 +59,8 @@ class PendingReviewPhase {
             .map((e) => ReviewEvidence.fromJson(e as Map<String, dynamic>))
             .toList(),
         checklists: (json['checklists'] as List<dynamic>? ?? [])
-            .map((e) => ReviewChecklistItem.fromJson(e as Map<String, dynamic>))
+            .whereType<Map<String, dynamic>>()
+            .expand(ReviewChecklistItem.fromChecklistGroup)
             .toList(),
         assignedWorker: json['assignedWorker'] != null
             ? ReviewWorker.fromJson(json['assignedWorker'] as Map<String, dynamic>)
@@ -81,7 +82,7 @@ class ReviewProject {
   factory ReviewProject.fromJson(Map<String, dynamic> json) => ReviewProject(
         id: json['id'] as String,
         title: json['title'] as String,
-        address: json['address'] as String?,
+        address: json['location'] as String?,
       );
 }
 
@@ -117,27 +118,33 @@ class ReviewEvidence {
 
 class ReviewChecklistItem {
   const ReviewChecklistItem({
-    required this.id,
     required this.label,
-    required this.checked,
     required this.order,
     this.requiresPhoto = false,
+    this.done = false,
   });
 
-  final String id;
   final String label;
-  final bool checked;
   final int order;
   final bool requiresPhoto;
+  final bool done;
 
-  factory ReviewChecklistItem.fromJson(Map<String, dynamic> json) =>
-      ReviewChecklistItem(
-        id: json['id'] as String,
-        label: json['label'] as String,
-        checked: json['checked'] == true,
-        order: (json['order'] as num?)?.toInt() ?? 0,
-        requiresPhoto: json['requiresPhoto'] == true,
-      );
+  // Parses from a PhaseChecklist group: { id, items: [...], source }
+  static List<ReviewChecklistItem> fromChecklistGroup(Map<String, dynamic> group) {
+    final raw = group['items'];
+    if (raw is! List) return [];
+    return raw
+        .whereType<Map<String, dynamic>>()
+        .map((e) => ReviewChecklistItem(
+              label: (e['label'] as String?) ?? '',
+              order: (e['order'] as num?)?.toInt() ?? 0,
+              requiresPhoto: e['requiresPhoto'] == true,
+              done: e['done'] == true,
+            ))
+        .where((i) => i.label.isNotEmpty)
+        .toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+  }
 }
 
 class ReviewWorker {

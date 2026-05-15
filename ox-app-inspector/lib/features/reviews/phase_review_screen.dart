@@ -319,11 +319,11 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      item.checked
+                      item.done
                           ? LucideIcons.checkSquare
                           : LucideIcons.square,
                       size: 18,
-                      color: item.checked
+                      color: item.done
                           ? AppColors.success
                           : AppColors.textDisabled,
                     ),
@@ -332,12 +332,12 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
                       child: Text(
                         item.label,
                         style: TextStyle(
-                          color: item.checked
+                          color: item.done
                               ? AppColors.textPrimary
                               : AppColors.textSecondary,
                           fontSize: 14,
                           fontFamily: 'Inter',
-                          decoration: item.checked
+                          decoration: item.done
                               ? null
                               : TextDecoration.none,
                         ),
