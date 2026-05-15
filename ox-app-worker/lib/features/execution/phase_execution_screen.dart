@@ -26,6 +26,8 @@ Color _phaseStatusColor(String status) {
   switch (status) {
     case 'in_progress':
       return AppColors.primary;
+    case 'under_review':
+      return AppColors.warning;
     case 'completed':
       return AppColors.success;
     case 'rejected':
@@ -272,6 +274,88 @@ class PhaseExecutionScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  // Banner de rejeição — exibido quando o inspetor devolveu a fase
+                  if (phase.status == 'in_progress' &&
+                      phase.rejectionComment != null &&
+                      phase.rejectionComment!.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(LucideIcons.alertCircle,
+                              size: 18, color: AppColors.error),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Fase devolvida para correção',
+                                  style: TextStyle(
+                                    color: AppColors.error,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  phase.rejectionComment!,
+                                  style: const TextStyle(
+                                    color: AppColors.error,
+                                    fontSize: 12,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  // Banner de revisão — exibido quando a fase está aguardando inspeção
+                  if (phase.status == 'under_review') ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(LucideIcons.clock,
+                              size: 18, color: AppColors.warning),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'Fase enviada para inspeção de qualidade. Aguardando aprovação do inspetor.',
+                              style: TextStyle(
+                                color: AppColors.warning,
+                                fontSize: 13,
+                                fontFamily: 'Inter',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (submitState is AsyncLoading &&
                       submitProgress != null) ...[
                     const SizedBox(height: 20),
@@ -778,7 +862,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                       error: (_, __) => const SizedBox.shrink(),
                     ),
                     const SizedBox(height: 20),
-                    if (phase.status != 'completed')
+                    if (phase.status == 'in_progress')
                       OxButton(
                         label: t.phaseSubmitButton,
                         icon: LucideIcons.send,
@@ -802,7 +886,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                               }
                             : null,
                       ),
-                    if (phase.status != 'completed' &&
+                    if (phase.status == 'in_progress' &&
                         !((phase.canSubmit && phase.status == 'in_progress') ||
                             (phase.status == 'in_progress' &&
                                 draft.hasRequiredMedia)))

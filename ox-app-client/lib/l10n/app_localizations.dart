@@ -120,6 +120,18 @@ abstract class AppLocalizations {
   /// **'Entre na sua conta OX'**
   String get loginSubtitle;
 
+  /// No description provided for @loginTitleFirstTime.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bem-vindo à Ox'**
+  String get loginTitleFirstTime;
+
+  /// No description provided for @loginSubtitleFirstTime.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie a sua conta OX'**
+  String get loginSubtitleFirstTime;
+
   /// No description provided for @loginEmailLabel.
   ///
   /// In pt, this message translates to:

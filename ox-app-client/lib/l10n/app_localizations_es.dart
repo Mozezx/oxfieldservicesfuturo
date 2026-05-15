@@ -18,6 +18,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loginSubtitle => 'Inicia sesión en tu cuenta OX';
 
   @override
+  String get loginTitleFirstTime => 'Bienvenido a Ox';
+
+  @override
+  String get loginSubtitleFirstTime => 'Crea tu cuenta OX';
+
+  @override
   String get loginEmailLabel => 'Correo electrónico';
 
   @override

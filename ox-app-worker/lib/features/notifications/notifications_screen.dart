@@ -6,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/router/notification_route_helper.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
@@ -329,7 +330,7 @@ class NotificationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: Text(
               l.notificationsLoadErrorWithDetail(e.toString()),
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.ox.textMuted),
             ),
           ),
         ),
@@ -339,13 +340,13 @@ class NotificationsScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(LucideIcons.bellOff,
-                      size: 48, color: AppColors.textSecondary),
+                  Icon(LucideIcons.bellOff,
+                      size: 48, color: context.ox.textMuted),
                   const SizedBox(height: 16),
                   Text(
                     l.notificationsEmpty,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.ox.textMuted,
                       fontSize: 16,
                       fontFamily: 'Inter',
                     ),
@@ -375,7 +376,7 @@ class NotificationsScreen extends ConsumerWidget {
             },
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              padding: const EdgeInsets.only(top: 8, bottom: 120),
               itemCount: rows.length,
               itemBuilder: (context, index) {
                 final row = rows[index];
@@ -430,8 +431,8 @@ class _DateHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
       child: Text(
         label.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: context.ox.textMuted,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.4,
@@ -477,8 +478,8 @@ class _NotificationTile extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+                color: color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 18, color: color),
             ),
@@ -498,15 +499,15 @@ class _NotificationTile extends StatelessWidget {
                                 ? FontWeight.w600
                                 : FontWeight.w500,
                             fontSize: 14,
-                            color: AppColors.textPrimary,
+                            color: context.ox.textStrong,
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         time,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: context.ox.textMuted,
                           fontSize: 11,
                           fontFamily: 'Inter',
                         ),
@@ -529,8 +530,8 @@ class _NotificationTile extends StatelessWidget {
                     body,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.ox.textMuted,
                       fontFamily: 'Inter',
                       fontSize: 13,
                       height: 1.4,

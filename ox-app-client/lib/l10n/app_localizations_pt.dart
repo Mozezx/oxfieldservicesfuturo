@@ -18,6 +18,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get loginSubtitle => 'Entre na sua conta OX';
 
   @override
+  String get loginTitleFirstTime => 'Bem-vindo à Ox';
+
+  @override
+  String get loginSubtitleFirstTime => 'Crie a sua conta OX';
+
+  @override
   String get loginEmailLabel => 'E-mail';
 
   @override

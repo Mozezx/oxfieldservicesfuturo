@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/ox_app_bar.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_loading.dart';
@@ -16,6 +16,7 @@ import 'tools_provider.dart';
   AppLocalizations t,
   ToolInventoryBadgeKind kind,
   String holderName,
+  BuildContext context,
 ) {
   switch (kind) {
     case ToolInventoryBadgeKind.available:
@@ -39,8 +40,8 @@ import 'tools_provider.dart';
     case ToolInventoryBadgeKind.inUseOther:
       return (
         t.toolsInUseBy(holderName),
-        AppColors.surface3,
-        AppColors.textPrimary,
+        context.ox.surface3,
+        context.ox.textStrong,
       );
     case ToolInventoryBadgeKind.awaitingAdminOther:
       return (
@@ -79,58 +80,96 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
         return DefaultTabController(
           length: cats.length + 1,
           child: Scaffold(
-            appBar: OxAppBar(
-              title: t.toolsTitle,
-              bottom: TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorColor: AppColors.primary,
-                labelColor: AppColors.primary,
-                unselectedLabelColor: AppColors.textSecondary,
-                labelStyle: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w400,
-                  fontSize: 13,
-                ),
-                tabs: [
-                  Tab(text: t.toolsTabAll),
-                  ...cats.map((c) => Tab(text: c.name)),
-                ],
-              ),
-            ),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                  child: TextField(
-                    controller: _searchCtrl,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: t.toolsSearchHint,
-                      prefixIcon: const Icon(
-                        LucideIcons.search,
-                        size: 20,
-                        color: AppColors.textSecondary,
+                // Header
+                Container(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.of(context).padding.top + 12,
+                    left: 20,
+                    right: 20,
+                    bottom: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.toolsTitle,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontFamily: 'Inter',
+                        ),
                       ),
-                      filled: true,
-                      fillColor: AppColors.surface2,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
+                      const SizedBox(height: 14),
+                      // Search
+                      TextField(
+                        controller: _searchCtrl,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: t.toolsSearchHint,
+                          prefixIcon: Icon(
+                            LucideIcons.search,
+                            size: 18,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.4),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 12),
+                        ),
+                        onChanged: (_) => setState(() {}),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
+                      const SizedBox(height: 12),
+                      // Category tabs as chips
+                      TabBar(
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        dividerColor: Colors.transparent,
+                        indicator: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        labelColor: Colors.white,
+                        unselectedLabelColor: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.55),
+                        labelStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                        unselectedLabelStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                        ),
+                        tabs: [
+                          Tab(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: Text(t.toolsTabAll),
+                            ),
+                          ),
+                          ...cats.map(
+                            (c) => Tab(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                                child: Text(c.name),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      isDense: true,
-                    ),
-                    onChanged: (_) => setState(() {}),
+                    ],
                   ),
                 ),
                 Expanded(
@@ -156,22 +195,20 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
           ),
         );
       },
-      loading: () => Scaffold(
-        appBar: OxAppBar(title: t.toolsTitle),
-        body: const Center(
+      loading: () => const Scaffold(
+        body: Center(
           child: CircularProgressIndicator(color: AppColors.primary),
         ),
       ),
       error: (e, _) => Scaffold(
-        appBar: OxAppBar(title: t.toolsTitle),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
               '${t.toolsLoadError}: $e',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.ox.textMuted,
                 fontFamily: 'Inter',
               ),
             ),
@@ -295,14 +332,14 @@ class _ToolTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final style = _badgeLabelAndColors(t, badgeKind, holderName);
+    final style = _badgeLabelAndColors(t, badgeKind, holderName, context);
     final label = style.$1;
     final bg = style.$2;
     final fg = style.$3;
 
     return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -319,24 +356,24 @@ class _ToolTile extends StatelessWidget {
                       fit: BoxFit.cover,
                       placeholderBorderRadius: 12,
                       errorWidget: (_, __, ___) => Container(
-                        color: AppColors.surface2,
-                        child: const Center(
+                        color: context.ox.surface2,
+                        child: Center(
                           child: Icon(
                             LucideIcons.wrench,
                             size: 32,
-                            color: AppColors.textSecondary,
+                            color: context.ox.textMuted,
                           ),
                         ),
                       ),
                     )
                   else
                     Container(
-                      color: AppColors.surface2,
-                      child: const Center(
+                      color: context.ox.surface2,
+                      child: Center(
                         child: Icon(
                           LucideIcons.wrench,
                           size: 36,
-                          color: AppColors.textSecondary,
+                          color: context.ox.textMuted,
                         ),
                       ),
                     ),
@@ -351,7 +388,7 @@ class _ToolTile extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: bg.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         label,
@@ -374,10 +411,10 @@ class _ToolTile extends StatelessWidget {
                 tool.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: context.ox.textStrong,
                 ),
               ),
             ),

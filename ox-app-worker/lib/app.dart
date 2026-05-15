@@ -13,6 +13,7 @@ import 'core/router/app_router.dart';
 import 'core/sync/evidence_sync.dart';
 import 'core/sync/prefetch_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'core/widgets/ox_offline_banner.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/profile/profile_photo_prompt.dart';
@@ -134,11 +135,15 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
     final router = ref.watch(routerProvider);
     final locale = ref.watch(localeProvider);
 
+    final themeMode = ref.watch(themeModeProvider);
+
     return RealtimeSyncListener(
       child: MaterialApp.router(
         title: lookupAppLocalizations(locale).appTitle,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeMode,
         routerConfig: router,
         locale: locale,
         localizationsDelegates: const [

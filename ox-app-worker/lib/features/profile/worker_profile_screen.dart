@@ -7,6 +7,8 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/user_error_message.dart';
 import '../../core/l10n/language_selector_widget.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
+import '../../core/theme/theme_provider.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_empty_state.dart';
@@ -55,13 +57,13 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
   Future<void> _confirmRemove(AppLocalizations t) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.ox.surface,
         title: Text(t.profilePhotoRemove,
-            style: const TextStyle(color: AppColors.textPrimary)),
+            style: TextStyle(color: ctx.ox.textStrong)),
         content: Text(
           t.profilePhotoRemoveMessage,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: ctx.ox.textMuted),
         ),
         actions: [
           TextButton(
@@ -95,7 +97,7 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
   void _showAvatarSheet(AppLocalizations t, WorkerProfileModel? worker) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -153,18 +155,18 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                 builder: (dialogContext) {
                   final dt = AppLocalizations.of(dialogContext)!;
                   return AlertDialog(
-                    backgroundColor: AppColors.surface,
+                    backgroundColor: dialogContext.ox.surface,
                     title: Text(
                       dt.profileLogoutTitle,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: dialogContext.ox.textStrong,
                         fontFamily: 'Inter',
                       ),
                     ),
                     content: Text(
                       dt.profileLogoutConfirm,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: dialogContext.ox.textMuted,
                         fontFamily: 'Inter',
                       ),
                     ),
@@ -242,9 +244,9 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.ox.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
+                  border: Border.all(color: context.ox.divider),
                 ),
                 child: Column(
                   children: [
@@ -273,8 +275,8 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                     const SizedBox(height: 8),
                     Text(
                       t.profilePhotoChangeHint,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: context.ox.textMuted,
                         fontSize: 12,
                         fontFamily: 'Inter',
                       ),
@@ -282,8 +284,8 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                     const SizedBox(height: 16),
                     Text(
                       worker?.name ?? t.defaultWorkerName,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: context.ox.textStrong,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
@@ -293,8 +295,8 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                       const SizedBox(height: 4),
                       Text(
                         worker!.email!,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: context.ox.textMuted,
                           fontFamily: 'Inter',
                           fontSize: 13,
                         ),
@@ -311,14 +313,14 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                             size: 20,
                             color: i < full
                                 ? AppColors.warning
-                                : AppColors.textDisabled,
+                                : context.ox.textMuted,
                           );
                         }),
                         const SizedBox(width: 8),
                         Text(
                           worker?.rating.toStringAsFixed(1) ?? '0.0',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: context.ox.textStrong,
                             fontWeight: FontWeight.w600,
                             fontFamily: 'Inter',
                           ),
@@ -333,17 +335,17 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.ox.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.divider),
+                  border: Border.all(color: context.ox.divider),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       t.profileStatusSection,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: context.ox.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.2,
@@ -359,7 +361,7 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                           : t.workerStatusUnavailable,
                       valueColor: (worker?.available ?? false)
                           ? AppColors.accent
-                          : AppColors.textSecondary,
+                          : context.ox.textMuted,
                     ),
                     _StatusRow(
                       icon: LucideIcons.shield,
@@ -369,7 +371,7 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                           : t.profileNotCertifiedValue,
                       valueColor: (worker?.shelterCertified ?? false)
                           ? AppColors.accent
-                          : AppColors.textSecondary,
+                          : context.ox.textMuted,
                     ),
                   ],
                 ),
@@ -387,6 +389,9 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
               const LanguageSelectorWidget(),
               const SizedBox(height: 16),
 
+              const _ThemeToggleCard(),
+              const SizedBox(height: 16),
+
               OxButton(
                 label: (worker?.available ?? false)
                     ? t.profileMarkUnavailable
@@ -399,6 +404,7 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                     .read(workerProfileNotifierProvider.notifier)
                     .toggleAvailability(!(worker?.available ?? false)),
               ),
+              const SizedBox(height: 100),
             ],
           ),
         ),
@@ -439,9 +445,9 @@ class _SkillsSection extends ConsumerWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.ox.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.divider),
+            border: Border.all(color: context.ox.divider),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,8 +457,8 @@ class _SkillsSection extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       t.profileSkillsSection,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: context.ox.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.2,
@@ -497,12 +503,12 @@ class _SkillsSection extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.accent.withValues(alpha: 0.15)
-                            : AppColors.surface2,
+                            : context.ox.surface2,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.accent.withValues(alpha: 0.6)
-                              : AppColors.divider,
+                              : context.ox.divider,
                         ),
                       ),
                       child: Text(
@@ -510,7 +516,7 @@ class _SkillsSection extends ConsumerWidget {
                         style: TextStyle(
                           color: isSelected
                               ? AppColors.accent
-                              : AppColors.textSecondary,
+                              : context.ox.textMuted,
                           fontSize: 13,
                           fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                           fontFamily: 'Inter',
@@ -524,8 +530,8 @@ class _SkillsSection extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Text(
                   t.profileSkillsHint,
-                  style: const TextStyle(
-                    color: AppColors.textDisabled,
+                  style: TextStyle(
+                    color: context.ox.textMuted,
                     fontSize: 12,
                     fontFamily: 'Inter',
                   ),
@@ -535,6 +541,109 @@ class _SkillsSection extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _ThemeToggleCard extends ConsumerWidget {
+  const _ThemeToggleCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+
+    return GestureDetector(
+      onTap: () => ref.read(themeModeProvider.notifier).toggle(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                isDark ? LucideIcons.moon : LucideIcons.sun,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tema',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                  Text(
+                    isDark ? 'Escuro' : 'Claro',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.5),
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Toggle switch
+            GestureDetector(
+              onTap: () => ref.read(themeModeProvider.notifier).toggle(),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 48,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.primary : context.ox.surface3,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment:
+                        isDark ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x33000000),
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -558,12 +667,12 @@ class _StatusRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: context.ox.textMuted),
           const SizedBox(width: 10),
           Text(
             '$label: ',
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 13,
               fontFamily: 'Inter',
             ),

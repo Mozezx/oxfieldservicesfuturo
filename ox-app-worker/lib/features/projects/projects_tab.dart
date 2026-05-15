@@ -7,6 +7,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../jobs/jobs_provider.dart';
@@ -70,115 +71,116 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.appBackground,
       body: Column(
         children: [
           // Top bar
           Container(
-            color: AppColors.navBackground,
+            color: Theme.of(context).scaffoldBackgroundColor,
             padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 8,
-              left: 16,
-              right: 16,
+              top: MediaQuery.of(context).padding.top + 12,
+              left: 20,
+              right: 20,
               bottom: 12,
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Title row
                 Row(
                   children: [
                     Text(
                       t.projectsTitle,
-                      style: const TextStyle(
-                        fontSize: 22,
+                      style: TextStyle(
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontFamily: 'Inter',
                       ),
                     ),
                     const Spacer(),
-                    IconButton(
-                      onPressed: () async {
+                    GestureDetector(
+                      onTap: () async {
                         await evictWorkerJobsListCaches(ref);
                         ref.invalidate(activeJobsProvider);
                       },
-                      icon: const Icon(LucideIcons.refreshCw, size: 20),
-                      color: AppColors.textSecondary,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(LucideIcons.refreshCw,
+                            size: 18, color: Colors.white),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 // Search
                 TextField(
                   controller: _searchController,
                   onChanged: (v) => setState(() => _query = v),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontFamily: 'Inter',
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                   decoration: InputDecoration(
                     hintText: t.projectsSearchHint,
-                    prefixIcon: const Icon(LucideIcons.search,
-                        size: 18, color: AppColors.textTertiary),
+                    prefixIcon: Icon(LucideIcons.search,
+                        size: 18,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.4)),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(LucideIcons.x,
-                                size: 16, color: AppColors.textTertiary),
+                            icon: const Icon(LucideIcons.x, size: 16),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
                             },
                           )
                         : null,
-                    filled: true,
-                    fillColor: AppColors.surface2,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
-                          color: AppColors.primary, width: 1.5),
-                    ),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
+                        horizontal: 12, vertical: 12),
                   ),
                 ),
-                const SizedBox(height: 10),
-                // Filter chips
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                const SizedBox(height: 12),
+                // Filter pills in a full-width row
+                Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  padding: const EdgeInsets.all(4),
                   child: Row(
                     children: List.generate(filters.length, (i) {
                       final sel = _filterIndex == i;
-                      return Padding(
-                        padding: EdgeInsets.only(
-                            right: i < filters.length - 1 ? 8 : 0),
+                      return Expanded(
                         child: GestureDetector(
                           onTap: () => setState(() => _filterIndex = i),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 7),
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
-                              color:
-                                  sel ? AppColors.primary : AppColors.surface2,
-                              borderRadius: BorderRadius.circular(20),
+                              color: sel ? AppColors.primary : Colors.transparent,
+                              borderRadius: BorderRadius.circular(28),
                             ),
+                            alignment: Alignment.center,
                             child: Text(
                               filters[i],
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                                 color: sel
                                     ? Colors.white
-                                    : AppColors.textSecondary,
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.55),
                                 fontFamily: 'Inter',
                               ),
                             ),
@@ -236,7 +238,7 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
                     ref.invalidate(activeJobsProvider);
                   },
                   child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
                     itemCount: filtered.length,
                     itemBuilder: (_, i) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -302,19 +304,6 @@ class _ProjectListCard extends ConsumerWidget {
     }
   }
 
-  String _roleLabel(AppLocalizations t) {
-    switch (job.assignmentRole) {
-      case 'lead_worker':
-        return t.projectsRoleLead;
-      case 'supervisor':
-        return t.jobRoleSupervisor;
-      case 'field_worker':
-        return t.projectsRoleField;
-      default:
-        return '';
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context)!;
@@ -328,147 +317,105 @@ class _ProjectListCard extends ConsumerWidget {
     return GestureDetector(
       onTap: () => context.push('/jobs/${job.id}'),
       child: Container(
-        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border(
+            left: BorderSide(color: _statusColor, width: 4),
+          ),
         ),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Color indicator thumbnail
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: _statusColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(LucideIcons.briefcase, size: 24, color: _statusColor),
-            ),
-            const SizedBox(width: 12),
-            // Info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          job.title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                      Text(
+                        job.title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontFamily: 'Inter',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (job.location.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          job.location,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.5),
                             fontFamily: 'Inter',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      // Status badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: (pinnedLabel?.backgroundColor ??
-                                  _statusColor.withValues(alpha: 0.12))
-                              .withValues(
-                            alpha: pinnedLabel == null ? 0.12 : 1,
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          pinnedLabel?.label ?? _statusLabel(t),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: pinnedLabel?.textColor ?? _statusColor,
-                            fontFamily: 'Inter',
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
-                  if (job.location.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(LucideIcons.mapPin,
-                            size: 11, color: AppColors.textTertiary),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            job.location,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                              fontFamily: 'Inter',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
+                ),
+                const SizedBox(width: 8),
+                // Status chip
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _statusColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    pinnedLabel?.label ?? _statusLabel(t),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: pinnedLabel?.textColor ?? _statusColor,
+                      fontFamily: 'Inter',
                     ),
-                  ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (job.phases.isNotEmpty) ...[
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              backgroundColor: AppColors.surface2,
-                              valueColor: AlwaysStoppedAnimation(_statusColor),
-                              minHeight: 3,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          t.projectsPhasesProgress(
-                            job.completedPhases,
-                            job.phases.length,
-                          ),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textTertiary,
-                            fontFamily: 'Inter',
-                          ),
-                        ),
-                      ],
-                      if (_roleLabel(t).isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface2,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            _roleLabel(t),
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: AppColors.textSecondary,
-                              fontFamily: 'Inter',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (job.phases.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        backgroundColor: context.ox.surface3,
+                        valueColor:
+                            const AlwaysStoppedAnimation(AppColors.primary),
+                        minHeight: 5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    t.projectsPhasesProgress(
+                        job.completedPhases, job.phases.length),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontFamily: 'Inter',
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(LucideIcons.chevronRight,
-                size: 16, color: AppColors.textTertiary),
+            ],
           ],
         ),
       ),
@@ -482,12 +429,12 @@ class _ProjectListCardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: AppColors.surface2,
-      highlightColor: AppColors.surface3,
+      baseColor: context.ox.surface2,
+      highlightColor: context.ox.surface3,
       child: Container(
         height: 80,
         decoration: BoxDecoration(
-          color: AppColors.surface2,
+          color: context.ox.surface2,
           borderRadius: BorderRadius.circular(14),
         ),
       ),

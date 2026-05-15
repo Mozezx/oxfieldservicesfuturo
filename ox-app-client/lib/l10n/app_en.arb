@@ -5,6 +5,8 @@
 
   "loginTitle": "Welcome back",
   "loginSubtitle": "Sign in to your OX account",
+  "loginTitleFirstTime": "Welcome to Ox",
+  "loginSubtitleFirstTime": "Create your OX account",
   "loginEmailLabel": "Email",
   "loginPasswordLabel": "Password",
   "loginButton": "Sign in",

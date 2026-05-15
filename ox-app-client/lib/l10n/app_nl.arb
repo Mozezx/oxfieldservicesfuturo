@@ -5,6 +5,8 @@
 
   "loginTitle": "Welkom terug",
   "loginSubtitle": "Log in op je OX-account",
+  "loginTitleFirstTime": "Welkom bij Ox",
+  "loginSubtitleFirstTime": "Maak je OX-account aan",
   "loginEmailLabel": "E-mail",
   "loginPasswordLabel": "Wachtwoord",
   "loginButton": "Inloggen",

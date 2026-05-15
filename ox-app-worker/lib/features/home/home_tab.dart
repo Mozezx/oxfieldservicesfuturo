@@ -1,5 +1,4 @@
 import '../../core/widgets/ox_cached_network_image.dart';
-import '../../core/widgets/video_evidence_thumb.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,13 +9,13 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../jobs/jobs_provider.dart';
 import '../notifications/notifications_provider.dart';
 import '../profile/profile_provider.dart';
 import 'crew_context_provider.dart';
-import '../projects/project_labels_store.dart';
 import 'recent_work_images_provider.dart';
 
 class HomeTab extends ConsumerWidget {
@@ -28,7 +27,6 @@ class HomeTab extends ConsumerWidget {
     final jobsAsync = ref.watch(activeJobsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.appBackground,
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () async {
@@ -62,7 +60,8 @@ class HomeTab extends ConsumerWidget {
 
             const SliverToBoxAdapter(child: _MyTeamSection()),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            // Extra bottom padding for floating nav bar
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         ),
       ),
@@ -83,6 +82,12 @@ class _HomeHeader extends ConsumerWidget {
     return t.homeGreetingEvening;
   }
 
+  String _formattedDate(BuildContext context) {
+    final now = DateTime.now();
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat('EEEE, d \'de\' MMMM', locale).format(now);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context)!;
@@ -90,62 +95,71 @@ class _HomeHeader extends ConsumerWidget {
       data: (w) => w?.name?.split(' ').first ?? t.defaultWorkerName,
       orElse: () => t.defaultWorkerName,
     );
-    final avatarUrl = workerAsync.maybeWhen(
-      data: (w) => w?.avatarUrl,
-      orElse: () => null,
-    );
+    final unreadAsync = ref.watch(unreadNotificationsCountProvider);
+    final unread = unreadAsync.valueOrNull ?? 0;
 
-    return Container(
-      color: AppColors.navBackground,
+    return Padding(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 12,
-        left: 16,
-        right: 16,
-        bottom: 16,
+        top: MediaQuery.of(context).padding.top + 16,
+        left: 20,
+        right: 20,
+        bottom: 4,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Avatar
-          GestureDetector(
-            onTap: () => context.push('/profile'),
-            child: _AvatarCircle(url: avatarUrl, name: name),
-          ),
-          const SizedBox(width: 12),
-          // Greeting
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${_greeting(t)}, $name',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                  _formattedDate(context),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
                     fontFamily: 'Inter',
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  t.homeHeaderSubtitle,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
+                  '${_greeting(t)}, $name',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontFamily: 'Inter',
                   ),
                 ),
               ],
             ),
           ),
-          // Actions
-          IconButton(
-            onPressed: () => context.push('/notifications'),
-            icon: const Icon(LucideIcons.bell, size: 22),
-            color: AppColors.textSecondary,
-          ),
-          IconButton(
-            onPressed: () => context.push('/sync'),
-            icon: const Icon(LucideIcons.arrowUpFromLine, size: 20),
-            color: AppColors.textSecondary,
+          const SizedBox(width: 12),
+          Row(
+            children: [
+              // Notification bell with badge
+              _NotificationBell(
+                count: unread,
+                onTap: () => context.push('/notifications'),
+              ),
+              const SizedBox(width: 8),
+              // Sync icon
+              GestureDetector(
+                onTap: () => context.push('/sync'),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    LucideIcons.arrowUpFromLine,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -153,63 +167,55 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-class _AvatarCircle extends StatelessWidget {
-  const _AvatarCircle({this.url, required this.name});
-  final String? url;
-  final String name;
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final u = url?.trim();
-    if (u == null || u.isEmpty) {
-      return CircleAvatar(
-        radius: 20,
-        backgroundColor: Colors.white,
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            name.isNotEmpty ? name[0].toUpperCase() : 'W',
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              fontFamily: 'Inter',
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              LucideIcons.bell,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
-        ),
-      );
-    }
-    return ClipOval(
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: OxCachedNetworkImage(
-          imageUrl: u,
-          width: 40,
-          height: 40,
-          fit: BoxFit.cover,
-          placeholderBorderRadius: 20,
-          errorWidget: (_, __, ___) => CircleAvatar(
-            radius: 20,
-            backgroundColor: Colors.white,
-            child: Text(
-              name.isNotEmpty ? name[0].toUpperCase() : 'W',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                fontFamily: 'Inter',
+          if (count > 0)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: Container(
+                width: 18,
+                height: 18,
+                decoration: const BoxDecoration(
+                  color: AppColors.error,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  count > 9 ? '9+' : '$count',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -223,33 +229,30 @@ class _QuickActionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final actions = [
+      (LucideIcons.camera, 'Evidência', () => context.push('/camera')),
+      (LucideIcons.wrench, t.navTools, () => context.go('/tools')),
+      (LucideIcons.mapPin, t.homeQuickActionMap, () => context.push('/worker-map')),
+      (LucideIcons.arrowUpFromLine, 'Sync', () => context.push('/sync')),
+    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       child: Row(
-        children: [
-          Expanded(
-            child: _QuickActionCard(
-              icon: LucideIcons.briefcase,
-              label: t.homeQuickActionMyProjects,
-              onTap: () => context.go('/projects'),
+        children: actions.map((a) {
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: a == actions.last ? 0 : 10),
+              child: _QuickActionTile(icon: a.$1, label: a.$2, onTap: a.$3),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _QuickActionCard(
-              icon: LucideIcons.mapPin,
-              label: t.homeQuickActionMap,
-              onTap: () => context.push('/worker-map'),
-            ),
-          ),
-        ],
+          );
+        }).toList(),
       ),
     );
   }
 }
 
-class _QuickActionCard extends StatelessWidget {
-  const _QuickActionCard({
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -264,33 +267,34 @@ class _QuickActionCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.divider),
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
         ),
-        child: Row(
+        child: Column(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                color: AppColors.primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 18, color: AppColors.primary),
+              child: Icon(icon, size: 20, color: AppColors.primary),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(height: 8),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurface,
                 fontFamily: 'Inter',
               ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -319,28 +323,28 @@ class _MyTeamSection extends ConsumerWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.ox.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: context.ox.divider),
               ),
               child: Shimmer.fromColors(
-                baseColor: AppColors.surface2,
-                highlightColor: AppColors.surface3,
+                baseColor: context.ox.surface2,
+                highlightColor: context.ox.surface3,
                 child: Container(
                   height: 72,
                   decoration: BoxDecoration(
-                    color: AppColors.surface2,
+                    color: context.ox.surface2,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
               ),
             ),
-            error: (_, __) => _teamEmptyCard(t.homeTeamEmpty),
+            error: (_, __) => _teamEmptyCard(t.homeTeamEmpty, context),
             data: (payload) {
               final hasProjects = payload.projectTeams.isNotEmpty;
               final hasCrews = payload.crews.isNotEmpty;
               if (!hasProjects && !hasCrews) {
-                return _teamEmptyCard(t.homeTeamEmpty);
+                return _teamEmptyCard(t.homeTeamEmpty, context);
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,10 +354,10 @@ class _MyTeamSection extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         t.homeProjectPeersTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: context.ox.textMuted,
                           fontFamily: 'Inter',
                         ),
                       ),
@@ -371,10 +375,10 @@ class _MyTeamSection extends ConsumerWidget {
                       padding: EdgeInsets.only(bottom: 8, top: hasProjects ? 4 : 0),
                       child: Text(
                         t.homeCrewGroupsTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: context.ox.textMuted,
                           fontFamily: 'Inter',
                         ),
                       ),
@@ -395,25 +399,24 @@ class _MyTeamSection extends ConsumerWidget {
     );
   }
 
-  Widget _teamEmptyCard(String message) {
+  Widget _teamEmptyCard(String message, BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.ox.surface,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(LucideIcons.users, size: 18, color: AppColors.textSecondary),
+          Icon(LucideIcons.users, size: 18, color: context.ox.textMuted),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.ox.textMuted,
                 fontSize: 13,
                 fontFamily: 'Inter',
               ),
@@ -467,16 +470,16 @@ class _MemberAvatarRow extends StatelessWidget {
             height: _size,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.surface2,
+              color: context.ox.surface2,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.divider),
+              border: Border.all(color: context.ox.divider),
             ),
             child: Text(
               '+${members.length - 3}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+                color: context.ox.textMuted,
                 fontFamily: 'Inter',
               ),
             ),
@@ -501,11 +504,12 @@ class _MemberAvatarChip extends StatelessWidget {
     final ring = BoxDecoration(
       shape: BoxShape.circle,
       border: Border.all(
-        color: member.isMe ? AppColors.primary : AppColors.divider,
+        color: member.isMe ? AppColors.primary : context.ox.divider,
         width: member.isMe ? 1.5 : 1,
       ),
     );
 
+    final fallback = _initialsFallback(initials, member.isMe, context);
     Widget child;
     if (url != null && url.isNotEmpty) {
       child = ClipOval(
@@ -518,12 +522,12 @@ class _MemberAvatarChip extends StatelessWidget {
             height: size,
             fit: BoxFit.cover,
             placeholderBorderRadius: size / 2,
-            errorWidget: (_, __, ___) => _initialsFallback(initials, member.isMe),
+            errorWidget: (_, __, ___) => fallback,
           ),
         ),
       );
     } else {
-      child = _initialsFallback(initials, member.isMe);
+      child = fallback;
     }
 
     return Container(
@@ -535,18 +539,18 @@ class _MemberAvatarChip extends StatelessWidget {
     );
   }
 
-  Widget _initialsFallback(String initials, bool isMe) {
+  Widget _initialsFallback(String initials, bool isMe, BuildContext context) {
     return Container(
       width: _MemberAvatarRow._size,
       height: _MemberAvatarRow._size,
-      color: isMe ? AppColors.primary : AppColors.surface2,
+      color: isMe ? AppColors.primary : context.ox.surface2,
       alignment: Alignment.center,
       child: Text(
         initials,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: isMe ? Colors.white : AppColors.textSecondary,
+          color: isMe ? Colors.white : context.ox.textMuted,
           fontFamily: 'Inter',
         ),
       ),
@@ -563,14 +567,13 @@ class _ProjectTeamCard extends StatelessWidget {
     final p = team.project;
     return InkWell(
       onTap: () => context.push('/jobs/${p.id}'),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.divider),
+          color: context.ox.surface,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
@@ -585,10 +588,10 @@ class _ProjectTeamCard extends StatelessWidget {
                 p.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.ox.textStrong,
                   fontFamily: 'Inter',
                 ),
               ),
@@ -612,9 +615,8 @@ class _CrewCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: context.ox.surface,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
@@ -629,10 +631,10 @@ class _CrewCard extends StatelessWidget {
               crew.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.ox.textStrong,
                 fontFamily: 'Inter',
               ),
             ),
@@ -698,15 +700,14 @@ class _RecentActivitySection extends ConsumerWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.divider),
+                    color: context.ox.surface,
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
                     t.homeNoRecentPhotos,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.ox.textMuted,
                       fontSize: 13,
                       fontFamily: 'Inter',
                     ),
@@ -780,11 +781,11 @@ class _RecentImageTile extends StatelessWidget {
                       fit: BoxFit.cover,
                       placeholderBorderRadius: 14,
                       errorWidget: (_, __, ___) => Container(
-                        color: AppColors.surface2,
+                        color: context.ox.surface2,
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.imageOff,
-                          color: AppColors.textTertiary,
+                          color: context.ox.textMuted,
                           size: 28,
                         ),
                       ),
@@ -820,8 +821,8 @@ class _RecentImageTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.ox.textMuted,
                 fontSize: 12,
                 fontFamily: 'Inter',
               ),
@@ -839,8 +840,8 @@ class _RecentActivitySkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: AppColors.surface2,
-      highlightColor: AppColors.surface3,
+      baseColor: context.ox.surface2,
+      highlightColor: context.ox.surface3,
       child: SizedBox(
         height: 148,
         child: Row(
@@ -854,7 +855,7 @@ class _RecentActivitySkeleton extends StatelessWidget {
                     width: 104,
                     height: 104,
                     decoration: BoxDecoration(
-                      color: AppColors.surface2,
+                      color: context.ox.surface2,
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
@@ -863,7 +864,7 @@ class _RecentActivitySkeleton extends StatelessWidget {
                     width: 72,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: AppColors.surface2,
+                      color: context.ox.surface2,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -931,10 +932,10 @@ class _WorkspaceSectionState extends State<_WorkspaceSection> {
                       duration: const Duration(milliseconds: 150),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : AppColors.surface,
+                        color: selected ? AppColors.primary : context.ox.surface,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: selected ? AppColors.primary : AppColors.divider,
+                          color: selected ? AppColors.primary : context.ox.divider,
                         ),
                       ),
                       child: Text(
@@ -942,7 +943,7 @@ class _WorkspaceSectionState extends State<_WorkspaceSection> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: selected ? Colors.white : AppColors.textSecondary,
+                          color: selected ? Colors.white : context.ox.textMuted,
                           fontFamily: 'Inter',
                         ),
                       ),
@@ -1017,22 +1018,6 @@ class _ProjectCard extends StatelessWidget {
   const _ProjectCard({required this.job});
   final JobModel job;
 
-  Color get _statusColor {
-    switch (job.status) {
-      case 'in_execution':
-        return AppColors.primary;
-      case 'contract_signed':
-      case 'active_escrow':
-        return AppColors.info;
-      case 'closing':
-        return AppColors.warning;
-      case 'closed':
-        return AppColors.success;
-      default:
-        return AppColors.textSecondary;
-    }
-  }
-
   String _statusLabel(AppLocalizations t) {
     switch (job.status) {
       case 'in_execution':
@@ -1058,218 +1043,132 @@ class _ProjectCard extends StatelessWidget {
     final progress = job.phases.isEmpty
         ? 0.0
         : job.completedPhases / job.phases.length;
-    final selectedLabels = job.workerVisibleLabelIds;
-    final pinnedLabel = selectedLabels.isNotEmpty
-        ? projectLabelById(selectedLabels.first)
-        : null;
-    final cover = firstCoverEvidenceForJob(job);
-
     return GestureDetector(
       onTap: () => context.push('/jobs/${job.id}'),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0B5C6B), Color(0xFF14B8C8)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.all(20),
+        child: Stack(
           children: [
-            ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(13)),
-              child: Stack(
-                children: [
-                  SizedBox(
-                    height: 180,
-                    width: double.infinity,
-                    child: cover == null || cover.url.isEmpty
-                        ? _CardFallback(color: _statusColor)
-                        : cover.isImage
-                            ? OxCachedNetworkImage(
-                                imageUrl: cover.url,
-                                width: double.infinity,
-                                height: 180,
-                                fit: BoxFit.cover,
-                                placeholderBorderRadius: 13,
-                                errorWidget: (_, __, ___) =>
-                                    _CardFallback(color: _statusColor),
-                              )
-                            : LayoutBuilder(
-                                builder: (ctx, c) {
-                                  final w = c.maxWidth.isFinite
-                                      ? c.maxWidth
-                                      : MediaQuery.sizeOf(ctx).width;
-                                  return VideoEvidenceThumb(
-                                    videoUrl: cover.url,
-                                    width: w,
-                                    height: 180,
-                                    borderRadius: 0,
-                                  );
-                                },
-                              ),
+            // Decorative circle
+            Positioned(
+              right: -20,
+              top: -20,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Status chip
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                  Container(
-                    height: 180,
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0x4D000000),
-                          Color(0x14000000),
-                          Color(0xC2000000),
-                        ],
-                      ),
+                  child: Text(
+                    _statusLabel(t).toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Inter',
+                      letterSpacing: 0.5,
                     ),
                   ),
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: pinnedLabel?.backgroundColor ?? Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        (pinnedLabel?.label ?? _statusLabel(t)).toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: pinnedLabel?.textColor ?? _statusColor,
-                          fontFamily: 'Inter',
-                          letterSpacing: 0.3,
+                ),
+                const SizedBox(height: 12),
+                // Title
+                Text(
+                  job.title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (job.phases.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Fase ${job.completedPhases + 1} de ${job.phases.length}',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Progress
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            backgroundColor: Colors.white.withValues(alpha: 0.25),
+                            valueColor: const AlwaysStoppedAnimation(Colors.white),
+                            minHeight: 6,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  // Camera icon (shoot new photo)
-                  Positioned(
-                    bottom: 10,
-                    right: 10,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
+                      const SizedBox(width: 10),
+                      Text(
+                        '${(progress * 100).round()}%',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Inter',
+                        ),
                       ),
-                      child: const Icon(LucideIcons.camera,
-                          color: Colors.white, size: 16),
-                    ),
-                  ),
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    right: 98,
-                    child: Text(
-                      job.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        fontFamily: 'Inter',
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 12,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (job.location.isNotEmpty)
-                          Row(
-                            children: [
-                              const Icon(
-                                LucideIcons.mapPin,
-                                size: 12,
-                                color: Colors.white70,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  job.location,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white70,
-                                    fontFamily: 'Inter',
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        if (job.phases.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: progress,
-                                    backgroundColor: Colors.white24,
-                                    valueColor: AlwaysStoppedAnimation(_statusColor),
-                                    minHeight: 4,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${job.completedPhases}/${job.phases.length}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.white70,
-                                  fontFamily: 'Inter',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
+                    ],
                   ),
                 ],
-              ),
+                const SizedBox(height: 16),
+                // Continue button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => context.push('/jobs/${job.id}'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primaryDark,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      textStyle: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                    icon: const Icon(LucideIcons.play, size: 16),
+                    label: const Text('Continuar'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _CardFallback extends StatelessWidget {
-  const _CardFallback({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha: 0.7),
-            color.withValues(alpha: 0.3),
-          ],
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        LucideIcons.image,
-        color: Colors.white.withValues(alpha: 0.55),
-        size: 42,
       ),
     );
   }
@@ -1281,12 +1180,12 @@ class _ProjectCardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: AppColors.surface2,
-      highlightColor: AppColors.surface3,
+      baseColor: context.ox.surface2,
+      highlightColor: context.ox.surface3,
       child: Container(
         height: 190,
         decoration: BoxDecoration(
-          color: AppColors.surface2,
+          color: context.ox.surface2,
           borderRadius: BorderRadius.circular(14),
         ),
       ),
@@ -1332,10 +1231,10 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurface,
             fontFamily: 'Inter',
           ),
         ),
@@ -1343,11 +1242,11 @@ class _SectionHeader extends StatelessWidget {
         if (onSeeAll != null)
           GestureDetector(
             onTap: onSeeAll,
-            child: Text(
-              AppLocalizations.of(context)!.homeSeeAll,
-              style: const TextStyle(
+            child: const Text(
+              'Ver tudo',
+              style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary,
                 fontFamily: 'Inter',
               ),

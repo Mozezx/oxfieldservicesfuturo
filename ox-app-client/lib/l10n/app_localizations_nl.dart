@@ -18,6 +18,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get loginSubtitle => 'Log in op je OX-account';
 
   @override
+  String get loginTitleFirstTime => 'Welkom bij Ox';
+
+  @override
+  String get loginSubtitleFirstTime => 'Maak je OX-account aan';
+
+  @override
   String get loginEmailLabel => 'E-mail';
 
   @override

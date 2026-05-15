@@ -941,7 +941,7 @@ class EvidenceSyncService {
       case EvidenceOutboxActionType.submitUnderReview:
         await _apiClient.dio.patch(
           ApiEndpoints.phaseStatus(item.entityId),
-          data: {'status': 'completed'},
+          data: {'status': 'under_review'},
           options: Options(
             headers: {'x-idempotency-key': item.idempotencyKey},
           ),

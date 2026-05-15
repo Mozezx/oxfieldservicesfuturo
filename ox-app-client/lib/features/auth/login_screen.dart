@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/errors/error_ui.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/app_theme_colors.dart';
@@ -9,6 +10,8 @@ import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import 'auth_controller.dart';
 import '../../l10n/app_localizations.dart';
+
+const _kHasLaunchedKey = 'ox_has_launched_before';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -21,6 +24,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  bool _isFirstTime = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkFirstLaunch();
+  }
+
+  Future<void> _checkFirstLaunch() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasLaunched = prefs.getBool(_kHasLaunchedKey) ?? false;
+    if (!hasLaunched) {
+      await prefs.setBool(_kHasLaunchedKey, true);
+    }
+    if (mounted) setState(() => _isFirstTime = !hasLaunched);
+  }
 
   @override
   void dispose() {
@@ -69,7 +88,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: _formKey,
                     child: Column(
                       children: [
-                        // Logo — nested OX circles
+                        // Logo — nested circles with OX logo image
                         Container(
                           width: 96,
                           height: 96,
@@ -92,22 +111,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               color: colors.primaryBlue,
                               shape: BoxShape.circle,
                             ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'OX',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Inter',
-                                height: 1,
-                              ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              'assets/logo.webp',
+                              fit: BoxFit.cover,
                             ),
                           ),
                         ),
                         const SizedBox(height: 36),
                         Text(
-                          l.loginTitle,
+                          _isFirstTime ? l.loginTitleFirstTime : l.loginTitle,
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
@@ -119,7 +132,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          l.loginSubtitle,
+                          _isFirstTime
+                              ? l.loginSubtitleFirstTime
+                              : l.loginSubtitle,
                           style: TextStyle(
                             color: colors.textSecondary,
                             fontFamily: 'Inter',

@@ -34,7 +34,24 @@
       "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\" -Force)",
       "Bash(Select-Object Name, PSIsContainer)",
       "Bash(cd /c)",
-      "Bash(find \"c:\\\\\\\\Users\\\\\\\\Mozzy\\\\\\\\Documents\\\\\\\\projetos\\\\\\\\ox-field-services-3\\\\\\\\ox-backend\\\\\\\\src\" -type d -maxdepth 1)"
+      "Bash(find \"c:\\\\\\\\Users\\\\\\\\Mozzy\\\\\\\\Documents\\\\\\\\projetos\\\\\\\\ox-field-services-3\\\\\\\\ox-backend\\\\\\\\src\" -type d -maxdepth 1)",
+      "Bash(node tools/flutter-tokens-to-figma.mjs)",
+      "Bash(ssh root@187.127.230.90 \"cd /opt/ox && docker compose build backend && docker compose up -d backend\")",
+      "Bash(ssh root@187.127.230.90 \"docker logs ox-backend-1 --tail=5 2>&1\")",
+      "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\\\\ox-backend\" -Force | Select-Object Name, @{Name=\"Type\";Expression={if\\($_.PSIsContainer\\){\"Directory\"}else{\"File\"}}} | Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\\\\ox-backend\\\\src\" -Recurse -Force | Where-Object {$_.Extension -eq '.ts' -or $_.PSIsContainer} | Select-Object FullName, @{Name=\"Type\";Expression={if\\($_.PSIsContainer\\){\"Dir\"}else{\"File\"}}} | Format-List)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\\\\ox-backend\\\\src\" -Recurse -Directory)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\\\\ox-app-client\\\\lib\\\\features\" -Directory)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Mozzy\\\\Documents\\\\projetos\\\\ox-field-services-3\\\\ox-admin\" -Directory)",
+      "Bash(node -e \"const f=require\\('./ox-admin/messages/pt.json'\\); console.log\\(JSON.stringify\\(f.workers, null, 2\\)\\); console.log\\('---workerDetail---'\\); console.log\\(JSON.stringify\\(f.workerDetail, null, 2\\)\\)\")",
+      "WebFetch(domain:api-docs.toconline.pt)",
+      "Skill(update-config)",
+      "Skill(update-config:*)",
+      "mcp__claude_ai_Figma__get_metadata",
+      "mcp__claude_ai_Figma__get_design_context",
+      "Bash(Get-Content lib/core/widgets/ox_button.dart, lib/core/widgets/ox_badge.dart, lib/core/widgets/ox_app_bar.dart, lib/core/widgets/ox_input.dart)",
+      "WebFetch(domain:figma)"
     ],
     "additionalDirectories": [
       "c:\\Users\\Mozzy\\.claude\\projects\\c--Users-Mozzy-Documents-projetos-ox-field-services-3\\memory"

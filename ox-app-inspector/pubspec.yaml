@@ -1,0 +1,66 @@
+name: ox_app_inspector
+description: OX Field Services — App Inspetor de Qualidade
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # HTTP & Auth
+  dio: ^5.4.0
+  supabase_flutter: ^2.3.0
+
+  # Navegação
+  go_router: ^13.2.0
+
+  # State Management
+  flutter_riverpod: ^2.5.0
+
+  # UI
+  google_fonts: ^6.2.1
+  lucide_flutter: ^1.0.0
+  cached_network_image: ^3.3.1
+  shimmer: ^3.0.0
+
+  # Notificações push
+  firebase_core: ^2.27.0
+  firebase_messaging: ^14.7.19
+  flutter_local_notifications: ^17.1.2
+
+  # Mapa
+  google_maps_flutter: ^2.14.2
+
+  # Persistência
+  shared_preferences: ^2.2.3
+  intl: ^0.20.0
+
+  # Ligações externas (deep links)
+  url_launcher: ^6.2.6
+  app_links: ^7.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: branding/app_launcher.png
+  adaptive_icon_background: "#134e5e"
+  adaptive_icon_foreground: branding/app_launcher.png
+
+flutter:
+  generate: true
+  uses-material-design: true
+
+  assets:
+    - assets/logo.webp
+    - assets/images/

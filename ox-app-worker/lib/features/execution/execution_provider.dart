@@ -361,6 +361,7 @@ class PhaseExecutionModel {
     required this.amount,
     required this.projectId,
     this.reworkReason,
+    this.rejectionComment,
     this.evidences = const [],
     this.checklistItems = const [],
   });
@@ -372,6 +373,7 @@ class PhaseExecutionModel {
   final double amount;
   final String projectId;
   final String? reworkReason;
+  final String? rejectionComment;
   final List<EvidenceModel> evidences;
   final List<PhaseChecklistItemModel> checklistItems;
 
@@ -384,6 +386,7 @@ class PhaseExecutionModel {
         amount: double.tryParse(json['amount'].toString()) ?? 0.0,
         projectId: json['projectId'] as String? ?? '',
         reworkReason: json['reworkReason'] as String?,
+        rejectionComment: json['rejectionComment'] as String?,
         evidences: (json['evidences'] as List<dynamic>? ?? [])
             .map((e) => EvidenceModel.fromJson(e as Map<String, dynamic>))
             .toList(),
