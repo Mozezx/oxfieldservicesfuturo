@@ -20,6 +20,7 @@ import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/lib/utils/formatDate'
 import toast from 'react-hot-toast'
 import { Plus } from 'lucide-react'
+import { isAxiosError } from 'axios'
 
 export default function InvoicesPage() {
   const t = useTranslations('invoices')
@@ -42,12 +43,24 @@ export default function InvoicesPage() {
   }, [rows])
   const sendMut = useSendInvoice()
   const cancelMut = useCancelInvoice()
+
+  function toastMutationError(e: unknown) {
+    if (isAxiosError(e)) {
+      const message = (e.response?.data as { message?: unknown } | undefined)?.message
+      if (typeof message === 'string' && message.trim()) {
+        toast.error(message)
+        return
+      }
+    }
+    toast.error(t('toastError'))
+  }
+
   function handleSend(row: InvoiceListRow) {
     sendMut.mutate(
       { id: row.id },
       {
         onSuccess: () => toast.success(t('toastSent')),
-        onError: () => toast.error(t('toastError')),
+        onError: toastMutationError,
       },
     )
   }
@@ -57,7 +70,7 @@ export default function InvoicesPage() {
       { id: row.id, resendEmail: true },
       {
         onSuccess: () => toast.success(t('toastResent')),
-        onError: () => toast.error(t('toastError')),
+        onError: toastMutationError,
       },
     )
   }
@@ -127,7 +140,14 @@ export default function InvoicesPage() {
               ) : (
                 rows?.map((row) => (
                   <Tr key={row.id}>
-                    <Td className="font-medium">{row.number}</Td>
+                    <Td className="font-medium">
+                      <Link
+                        href={`/invoices/${row.id}`}
+                        className="text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                      >
+                        {row.number}
+                      </Link>
+                    </Td>
                     <Td>{row.project.title}</Td>
                     <Td>
                       <div className="max-w-[180px]">
@@ -217,6 +237,11 @@ function InvoiceRowActions({
   if (row.status === 'sent' || row.status === 'overdue') {
     return (
       <div className="flex flex-wrap gap-1">
+        <Link href={`/invoices/${row.id}`}>
+          <Button variant="ghost" size="sm" type="button">
+            {t('details')}
+          </Button>
+        </Link>
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => void copyPayLink()}>
           {t('copyLink')}
         </Button>

@@ -9,7 +9,11 @@ import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { useInvoice, useCommunicateInvoiceAt } from '@/lib/queries/useInvoices'
+import {
+  useInvoice,
+  useCommunicateInvoiceAt,
+  usePullInvoiceFiscalPdf,
+} from '@/lib/queries/useInvoices'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/lib/utils/formatDate'
 import toast from 'react-hot-toast'
@@ -19,6 +23,7 @@ export default function InvoiceDetailPage() {
   const t = useTranslations('invoices.detail')
   const { data: inv, isLoading, isError } = useInvoice(id)
   const communicateMut = useCommunicateInvoiceAt()
+  const pullPdfMut = usePullInvoiceFiscalPdf()
 
   function fiscalStatusLabel(s: string | null | undefined): string {
     if (s === 'sent_at') return t('fiscalStatusSentAt')
@@ -204,22 +209,44 @@ export default function InvoiceDetailPage() {
                 </a>
               )}
               {inv.toconlineDocId != null && inv.toconlineDocId !== '' && (
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={communicateMut.isPending}
-                  onClick={async () => {
-                    try {
-                      const res = await communicateMut.mutateAsync(inv.id)
-                      if (res.ok) toast.success(t('toastCommunicateOk'))
-                      else toast.error(res.message || t('toastCommunicateErr'))
-                    } catch {
-                      toast.error(t('toastCommunicateErr'))
-                    }
-                  }}
-                >
-                  {t('retryCommunicateAt')}
-                </Button>
+                <>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    disabled={pullPdfMut.isPending}
+                    onClick={async () => {
+                      try {
+                        const res = await pullPdfMut.mutateAsync(inv.id)
+                        if (res.ok) {
+                          toast.success(t('toastPullPdfOk'))
+                          if (res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener,noreferrer')
+                        } else {
+                          toast.error(res.message || t('toastPullPdfErr'))
+                        }
+                      } catch {
+                        toast.error(t('toastPullPdfErr'))
+                      }
+                    }}
+                  >
+                    {t('pullFiscalPdf')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    disabled={communicateMut.isPending}
+                    onClick={async () => {
+                      try {
+                        const res = await communicateMut.mutateAsync(inv.id)
+                        if (res.ok) toast.success(t('toastCommunicateOk'))
+                        else toast.error(res.message || t('toastCommunicateErr'))
+                      } catch {
+                        toast.error(t('toastCommunicateErr'))
+                      }
+                    }}
+                  >
+                    {t('retryCommunicateAt')}
+                  </Button>
+                </>
               )}
             </div>
           </Card>

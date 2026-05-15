@@ -541,6 +541,7 @@
     "actions": {
       "edit": "Edit",
       "send": "Send",
+      "details": "View details",
       "resend": "Resend link",
       "copyLink": "Copy link",
       "toastCopied": "Link copied.",
@@ -558,8 +559,9 @@
       "clientName": "Client name",
       "clientEmail": "Client email",
       "clientPhone": "Phone",
-      "clientNif": "VAT / Tax ID (optional)",
-      "clientAddress": "Address (optional, fiscal)",
+      "clientNif": "VAT / Tax ID",
+      "clientAddress": "Fiscal address",
+      "fiscalFieldsHint": "These details are checked before sending the invoice to TOConline.",
       "dueDate": "Due date",
       "feePercent": "OX fee (%)",
       "feeModel": "Fee model",
@@ -584,6 +586,7 @@
       "cancel": "Cancel",
       "errorProject": "Select a project.",
       "errorItems": "Add at least one line with valid values.",
+      "errorFiscalFields": "Fill in VAT / Tax ID and fiscal address before creating the invoice.",
       "toastCreated": "Invoice created.",
       "toastUpdated": "Draft saved.",
       "toastError": "Failed to save.",
@@ -623,7 +626,10 @@
       "fiscalStatusError": "Error",
       "fiscalStatusUnknown": "—",
       "downloadFiscalPdf": "Download fiscal PDF",
+      "pullFiscalPdf": "Pull PDF from TOConline",
       "retryCommunicateAt": "Retry AT communication",
+      "toastPullPdfOk": "Fiscal PDF updated.",
+      "toastPullPdfErr": "Could not pull the PDF from TOConline.",
       "toastCommunicateOk": "AT communication completed.",
       "toastCommunicateErr": "Could not complete AT communication."
     }

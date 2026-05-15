@@ -260,6 +260,24 @@ export function useCommunicateInvoiceAt() {
   })
 }
 
+export function usePullInvoiceFiscalPdf() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.post<{
+        ok: boolean
+        message: string
+        pdfUrl?: string
+      }>(`/admin/invoices/${id}/fiscal-pdf`)
+      return data
+    },
+    onSettled: (_d, _e, id) => {
+      qc.invalidateQueries({ queryKey: ['invoices', id] })
+      qc.invalidateQueries({ queryKey: ['invoices'] })
+    },
+  })
+}
+
 export function useSendInvoice() {
   const qc = useQueryClient()
   return useMutation({

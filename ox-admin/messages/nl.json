@@ -541,6 +541,7 @@
     "actions": {
       "edit": "Bewerken",
       "send": "Verzenden",
+      "details": "Details bekijken",
       "resend": "Link opnieuw",
       "copyLink": "Link kopiëren",
       "toastCopied": "Link gekopieerd.",
@@ -558,8 +559,9 @@
       "clientName": "Naam klant",
       "clientEmail": "E-mail klant",
       "clientPhone": "Telefoon",
-      "clientNif": "BTW / identificatie (optioneel)",
-      "clientAddress": "Adres (optioneel, fiscaal)",
+      "clientNif": "BTW / identificatie",
+      "clientAddress": "Fiscaal adres",
+      "fiscalFieldsHint": "Deze gegevens worden gecontroleerd voordat de factuur naar TOConline wordt gestuurd.",
       "dueDate": "Vervaldatum",
       "feePercent": "OX-fee (%)",
       "feeModel": "Fee-model",
@@ -584,6 +586,7 @@
       "cancel": "Annuleren",
       "errorProject": "Selecteer een project.",
       "errorItems": "Voeg minstens één regel met geldige waarden toe.",
+      "errorFiscalFields": "Vul BTW / identificatie en fiscaal adres in voordat je de factuur aanmaakt.",
       "toastCreated": "Factuur aangemaakt.",
       "toastUpdated": "Concept opgeslagen.",
       "toastError": "Opslaan mislukt.",
@@ -623,7 +626,10 @@
       "fiscalStatusError": "Fout",
       "fiscalStatusUnknown": "—",
       "downloadFiscalPdf": "Fiscale PDF downloaden",
+      "pullFiscalPdf": "PDF ophalen uit TOConline",
       "retryCommunicateAt": "Opnieuw doorgeven aan belastingdienst",
+      "toastPullPdfOk": "Fiscale PDF bijgewerkt.",
+      "toastPullPdfErr": "PDF ophalen uit TOConline is mislukt.",
       "toastCommunicateOk": "Doorgeven aan de belastingdienst voltooid.",
       "toastCommunicateErr": "Doorgeven aan de belastingdienst mislukt."
     }

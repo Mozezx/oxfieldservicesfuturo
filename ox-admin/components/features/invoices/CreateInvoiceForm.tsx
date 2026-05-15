@@ -179,6 +179,10 @@ export function CreateInvoiceForm({
       toast.error(t('errorProject'))
       return
     }
+    if (!clientNif.trim() || !clientAddress.trim()) {
+      toast.error(t('errorFiscalFields'))
+      return
+    }
     const items = lines
       .map((row) => ({
         description: row.description.trim(),
@@ -320,16 +324,19 @@ export function CreateInvoiceForm({
           value={clientPhone}
           onChange={(e) => setClientPhone(e.target.value)}
         />
+        <p className="text-xs text-text-muted">{t('fiscalFieldsHint')}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label={t('clientNif')}
             value={clientNif}
             onChange={(e) => setClientNif(e.target.value)}
+            required
           />
           <Input
             label={t('clientAddress')}
             value={clientAddress}
             onChange={(e) => setClientAddress(e.target.value)}
+            required
           />
         </div>
 

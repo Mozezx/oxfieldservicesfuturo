@@ -541,6 +541,7 @@
     "actions": {
       "edit": "Editar",
       "send": "Enviar",
+      "details": "Ver detalles",
       "resend": "Reenviar enlace",
       "copyLink": "Copiar enlace",
       "toastCopied": "Enlace copiado.",
@@ -558,8 +559,9 @@
       "clientName": "Nombre del cliente",
       "clientEmail": "Email del cliente",
       "clientPhone": "Teléfono",
-      "clientNif": "NIF / IVA (opcional)",
-      "clientAddress": "Dirección (opcional, fiscal)",
+      "clientNif": "NIF / IVA",
+      "clientAddress": "Dirección fiscal",
+      "fiscalFieldsHint": "Estos datos se validan antes de enviar el cobro a TOConline.",
       "dueDate": "Vencimiento",
       "feePercent": "Comisión OX (%)",
       "feeModel": "Modelo de comisión",
@@ -584,6 +586,7 @@
       "cancel": "Cancelar",
       "errorProject": "Selecciona un proyecto.",
       "errorItems": "Añade al menos una línea con valores válidos.",
+      "errorFiscalFields": "Rellena NIF / IVA y dirección fiscal antes de crear el cobro.",
       "toastCreated": "Cobro creado.",
       "toastUpdated": "Borrador guardado.",
       "toastError": "Error al guardar.",
@@ -623,7 +626,10 @@
       "fiscalStatusError": "Error",
       "fiscalStatusUnknown": "—",
       "downloadFiscalPdf": "Descargar PDF fiscal",
+      "pullFiscalPdf": "Traer PDF de TOConline",
       "retryCommunicateAt": "Reintentar envío a la AEAT",
+      "toastPullPdfOk": "PDF fiscal actualizado.",
+      "toastPullPdfErr": "No se pudo traer el PDF de TOConline.",
       "toastCommunicateOk": "Comunicación a la AEAT completada.",
       "toastCommunicateErr": "No se pudo completar la comunicación."
     }

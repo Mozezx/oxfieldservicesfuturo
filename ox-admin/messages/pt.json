@@ -542,6 +542,7 @@
     "actions": {
       "edit": "Editar",
       "send": "Enviar",
+      "details": "Ver detalhes",
       "resend": "Reenviar link",
       "copyLink": "Copiar link",
       "toastCopied": "Link copiado.",
@@ -559,8 +560,9 @@
       "clientName": "Nome do cliente",
       "clientEmail": "E-mail do cliente",
       "clientPhone": "Telefone",
-      "clientNif": "NIF (opcional)",
-      "clientAddress": "Morada (opcional, fiscal)",
+      "clientNif": "NIF",
+      "clientAddress": "Morada fiscal",
+      "fiscalFieldsHint": "Estes dados são usados antes de enviar a cobrança ao TOConline.",
       "dueDate": "Vencimento",
       "feePercent": "Taxa OX (%)",
       "feeModel": "Modelo de taxa",
@@ -585,6 +587,7 @@
       "cancel": "Cancelar",
       "errorProject": "Selecione um projeto.",
       "errorItems": "Adicione pelo menos uma linha com valores válidos.",
+      "errorFiscalFields": "Preencha NIF e morada fiscal antes de criar a cobrança.",
       "toastCreated": "Cobrança criada.",
       "toastUpdated": "Rascunho guardado.",
       "toastError": "Falha ao guardar.",
@@ -624,7 +627,10 @@
       "fiscalStatusError": "Erro",
       "fiscalStatusUnknown": "—",
       "downloadFiscalPdf": "Descarregar PDF fiscal",
+      "pullFiscalPdf": "Puxar PDF do TOConline",
       "retryCommunicateAt": "Re-comunicar AT",
+      "toastPullPdfOk": "PDF fiscal atualizado.",
+      "toastPullPdfErr": "Não foi possível buscar o PDF no TOConline.",
       "toastCommunicateOk": "Comunicação à AT concluída.",
       "toastCommunicateErr": "Não foi possível comunicar à AT."
     }
