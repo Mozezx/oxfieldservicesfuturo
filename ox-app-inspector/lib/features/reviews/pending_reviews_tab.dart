@@ -215,7 +215,7 @@ class _ReviewCard extends StatelessWidget {
                     ],
                     Row(
                       children: [
-                        const Icon(LucideIcons.photo,
+                        const Icon(LucideIcons.image,
                             size: 12, color: AppColors.textTertiary),
                         const SizedBox(width: 4),
                         Text(

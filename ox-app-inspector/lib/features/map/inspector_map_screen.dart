@@ -47,7 +47,7 @@ class _InspectorMapScreenState extends ConsumerState<InspectorMapScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.mapOff,
+                  Icon(LucideIcons.mapPinOff,
                       size: 56, color: AppColors.textDisabled),
                   SizedBox(height: 12),
                   Text(
