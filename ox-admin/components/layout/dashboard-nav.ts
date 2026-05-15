@@ -15,6 +15,7 @@ import {
   FileText,
   UsersRound,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react'
 
 export type DashboardNavLabelKey =
@@ -23,6 +24,7 @@ export type DashboardNavLabelKey =
   | 'projects'
   | 'feed'
   | 'workers'
+  | 'inspectors'
   | 'crews'
   | 'matching'
   | 'map'
@@ -61,8 +63,9 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     items: [
       { href: '/projects',      icon: Briefcase, labelKey: 'projects' },
       { href: '/feed',          icon: Activity,  labelKey: 'feed' },
-      { href: '/workers',       icon: Users,     labelKey: 'workers' },
-      { href: '/crews',         icon: UsersRound, labelKey: 'crews' },
+      { href: '/workers',       icon: Users,       labelKey: 'workers' },
+      { href: '/inspectors',    icon: ShieldCheck, labelKey: 'inspectors' },
+      { href: '/crews',         icon: UsersRound,  labelKey: 'crews' },
       { href: '/matching',      icon: GitMerge,  labelKey: 'matching' },
       { href: '/map',           icon: Map,       labelKey: 'map' },
     ],
