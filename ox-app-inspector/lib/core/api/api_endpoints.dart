@@ -3,7 +3,7 @@ class ApiEndpoints {
 
   static const baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.18:3000',
+    defaultValue: 'https://api.oxfieldservices.org',
   );
 
   static String resolvePublicMediaUrl(String url) {
