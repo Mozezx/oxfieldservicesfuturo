@@ -196,7 +196,6 @@ class PushNotificationsService {
           importance: Importance.high,
           priority: Priority.high,
           icon: 'ic_stat_ox',
-          largeIcon: const DrawableResourceAndroidBitmap('ic_launcher_foreground'),
         ),
         iOS: const DarwinNotificationDetails(),
       ),

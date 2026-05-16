@@ -403,8 +403,8 @@
   "notifProjectInValidationTitle": "Proyecto en validación",
   "notifProjectInValidationBody": "\"{projectTitle}\" fue enviado a validación.",
 
-  "notifProjectMatchedTitle": "Proyecto actualizado",
-  "notifProjectMatchedBody": "El proyecto \"{projectTitle}\" avanzó en el flujo.",
+  "notifProjectMatchedTitle": "Proyecto en marcha",
+  "notifProjectMatchedBody": "{projectTitle} está en marcha y aguarda ejecución.",
 
   "notifProjectClosingTitle": "Proyecto en cierre",
   "notifProjectClosingBody": "Todas las fases de \"{projectTitle}\" fueron validadas. Cierre en curso.",
@@ -415,10 +415,10 @@
   "notifProjectUpdatedGenericTitle": "Proyecto actualizado",
   "notifProjectUpdatedGenericBody": "El estado del proyecto \"{projectTitle}\" cambió.",
 
-  "notifPhaseEvidenceUploadedClientTitle": "Nuevas evidencias",
-  "notifPhaseEvidenceUploadedClientBody": "El trabajador envió evidencias para la fase \"{phaseName}\" en \"{projectTitle}\".",
-  "notifPhaseEvidenceUploadedAdminTitle": "Evidencias recibidas",
-  "notifPhaseEvidenceUploadedAdminBody": "Proyecto \"{projectTitle}\" — fase \"{phaseName}\".",
+  "notifPhaseEvidenceUploadedClientTitle": "Nuevas actualizaciones",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} envió actualizaciones a {phaseName}.",
+  "notifPhaseEvidenceUploadedAdminTitle": "Nuevas actualizaciones",
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} envió actualizaciones a {phaseName}.",
 
   "notifPhaseUnderReviewClientTitle": "Fase en revisión",
   "notifPhaseUnderReviewClientBody": "La fase \"{phaseName}\" de \"{projectTitle}\" espera tu validación.",

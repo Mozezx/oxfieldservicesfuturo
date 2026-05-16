@@ -403,8 +403,8 @@
   "notifProjectInValidationTitle": "Project in validatie",
   "notifProjectInValidationBody": "\"{projectTitle}\" is ter validatie verstuurd.",
 
-  "notifProjectMatchedTitle": "Project bijgewerkt",
-  "notifProjectMatchedBody": "Het project \"{projectTitle}\" is verder gegaan in het proces.",
+  "notifProjectMatchedTitle": "Project in uitvoering",
+  "notifProjectMatchedBody": "{projectTitle} is in uitvoering en wacht op executie.",
 
   "notifProjectClosingTitle": "Project wordt afgesloten",
   "notifProjectClosingBody": "Alle fases van \"{projectTitle}\" zijn gevalideerd. Afsluiting is bezig.",
@@ -415,10 +415,10 @@
   "notifProjectUpdatedGenericTitle": "Project bijgewerkt",
   "notifProjectUpdatedGenericBody": "De status van project \"{projectTitle}\" is gewijzigd.",
 
-  "notifPhaseEvidenceUploadedClientTitle": "Nieuw bewijs",
-  "notifPhaseEvidenceUploadedClientBody": "De werknemer heeft bewijs ingediend voor fase \"{phaseName}\" bij \"{projectTitle}\".",
-  "notifPhaseEvidenceUploadedAdminTitle": "Bewijs ontvangen",
-  "notifPhaseEvidenceUploadedAdminBody": "Project \"{projectTitle}\" — fase \"{phaseName}\".",
+  "notifPhaseEvidenceUploadedClientTitle": "Nieuwe updates",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} stuurde updates naar {phaseName}.",
+  "notifPhaseEvidenceUploadedAdminTitle": "Nieuwe updates",
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} stuurde updates naar {phaseName}.",
 
   "notifPhaseUnderReviewClientTitle": "Fase in beoordeling",
   "notifPhaseUnderReviewClientBody": "Fase \"{phaseName}\" van \"{projectTitle}\" wacht op jouw validatie.",

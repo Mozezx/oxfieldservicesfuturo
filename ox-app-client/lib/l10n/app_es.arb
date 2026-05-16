@@ -262,8 +262,8 @@
   "notifProjectInValidationTitle": "Proyecto en validación",
   "notifProjectInValidationBody": "\"{projectTitle}\" fue enviado para validación.",
 
-  "notifProjectMatchedTitle": "Proyecto actualizado",
-  "notifProjectMatchedBody": "El proyecto \"{projectTitle}\" avanzó en el flujo.",
+  "notifProjectMatchedTitle": "Proyecto en marcha",
+  "notifProjectMatchedBody": "{projectTitle} está en marcha y aguarda ejecución.",
 
   "notifProjectActivatedTitle": "Proyecto activo",
   "notifProjectActivatedBody": "El proyecto \"{projectTitle}\" está en marcha.",
@@ -280,10 +280,10 @@
   "notifPhaseStartedTitle": "Fase iniciada",
   "notifPhaseStartedBody": "La fase \"{phaseName}\" del proyecto \"{projectTitle}\" ha comenzado.",
 
-  "notifPhaseEvidenceUploadedClientTitle": "Nueva evidencia",
-  "notifPhaseEvidenceUploadedClientBody": "El trabajador envió evidencia para la fase \"{phaseName}\" en \"{projectTitle}\".",
-  "notifPhaseEvidenceUploadedAdminTitle": "Evidencia recibida",
-  "notifPhaseEvidenceUploadedAdminBody": "Proyecto \"{projectTitle}\" — fase \"{phaseName}\".",
+  "notifPhaseEvidenceUploadedClientTitle": "Nuevas actualizaciones",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} envió actualizaciones a {phaseName}.",
+  "notifPhaseEvidenceUploadedAdminTitle": "Nuevas actualizaciones",
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} envió actualizaciones a {phaseName}.",
 
   "notifPhaseUnderReviewTitle": "Fase en revisión",
   "notifPhaseUnderReviewBody": "La fase \"{phaseName}\" de \"{projectTitle}\" está esperando tu validación.",
@@ -418,5 +418,12 @@
   "publicProjectInvalidLink": "Enlace inválido o caducado",
   "@publicProjectInvalidLink": {},
   "publicProjectPendingInvoices": "Facturas pendientes",
-  "@publicProjectPendingInvoices": {}
+  "@publicProjectPendingInvoices": {},
+
+  "greetingMorning": "Buenos días",
+  "@greetingMorning": {},
+  "greetingAfternoon": "Buenas tardes",
+  "@greetingAfternoon": {},
+  "greetingEvening": "Buenas noches",
+  "@greetingEvening": {}
 }

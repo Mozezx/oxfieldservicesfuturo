@@ -403,8 +403,8 @@
   "notifProjectInValidationTitle": "Project in validation",
   "notifProjectInValidationBody": "\"{projectTitle}\" was sent for validation.",
 
-  "notifProjectMatchedTitle": "Project updated",
-  "notifProjectMatchedBody": "The project \"{projectTitle}\" moved forward in the flow.",
+  "notifProjectMatchedTitle": "Project in progress",
+  "notifProjectMatchedBody": "{projectTitle} is in progress and awaiting execution.",
 
   "notifProjectClosingTitle": "Project closing",
   "notifProjectClosingBody": "All phases of \"{projectTitle}\" have been validated. Closing in progress.",
@@ -415,10 +415,10 @@
   "notifProjectUpdatedGenericTitle": "Project updated",
   "notifProjectUpdatedGenericBody": "The status of project \"{projectTitle}\" changed.",
 
-  "notifPhaseEvidenceUploadedClientTitle": "New evidence",
-  "notifPhaseEvidenceUploadedClientBody": "The worker submitted evidence for phase \"{phaseName}\" on \"{projectTitle}\".",
-  "notifPhaseEvidenceUploadedAdminTitle": "Evidence received",
-  "notifPhaseEvidenceUploadedAdminBody": "Project \"{projectTitle}\" — phase \"{phaseName}\".",
+  "notifPhaseEvidenceUploadedClientTitle": "New updates",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} sent updates to {phaseName}.",
+  "notifPhaseEvidenceUploadedAdminTitle": "New updates",
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} sent updates to {phaseName}.",
 
   "notifPhaseUnderReviewClientTitle": "Phase under review",
   "notifPhaseUnderReviewClientBody": "Phase \"{phaseName}\" of \"{projectTitle}\" is awaiting your validation.",

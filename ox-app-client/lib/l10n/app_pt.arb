@@ -477,9 +477,9 @@
   "notifProjectInValidationBody": "\"{projectTitle}\" foi enviado para validação.",
   "@notifProjectInValidationBody": { "placeholders": { "projectTitle": { "type": "String" } } },
 
-  "notifProjectMatchedTitle": "Projeto atualizado",
+  "notifProjectMatchedTitle": "Projeto em andamento",
   "@notifProjectMatchedTitle": {},
-  "notifProjectMatchedBody": "O projeto \"{projectTitle}\" avançou no fluxo.",
+  "notifProjectMatchedBody": "{projectTitle} está em andamento e aguarda execução.",
   "@notifProjectMatchedBody": { "placeholders": { "projectTitle": { "type": "String" } } },
 
   "notifProjectActivatedTitle": "Projeto ativo",
@@ -507,14 +507,14 @@
   "notifPhaseStartedBody": "A fase \"{phaseName}\" do projeto \"{projectTitle}\" foi iniciada.",
   "@notifPhaseStartedBody": { "placeholders": { "phaseName": { "type": "String" }, "projectTitle": { "type": "String" } } },
 
-  "notifPhaseEvidenceUploadedClientTitle": "Novas evidências",
+  "notifPhaseEvidenceUploadedClientTitle": "Novas atualizações",
   "@notifPhaseEvidenceUploadedClientTitle": {},
-  "notifPhaseEvidenceUploadedClientBody": "O trabalhador enviou evidências para a fase \"{phaseName}\" em \"{projectTitle}\".",
-  "@notifPhaseEvidenceUploadedClientBody": { "placeholders": { "phaseName": { "type": "String" }, "projectTitle": { "type": "String" } } },
-  "notifPhaseEvidenceUploadedAdminTitle": "Evidências recebidas",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} enviou atualizações em {phaseName}.",
+  "@notifPhaseEvidenceUploadedClientBody": { "placeholders": { "workerName": { "type": "String" }, "phaseName": { "type": "String" }, "projectTitle": { "type": "String" } } },
+  "notifPhaseEvidenceUploadedAdminTitle": "Novas atualizações",
   "@notifPhaseEvidenceUploadedAdminTitle": {},
-  "notifPhaseEvidenceUploadedAdminBody": "Projeto \"{projectTitle}\" — fase \"{phaseName}\".",
-  "@notifPhaseEvidenceUploadedAdminBody": { "placeholders": { "phaseName": { "type": "String" }, "projectTitle": { "type": "String" } } },
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} enviou atualizações em {phaseName}.",
+  "@notifPhaseEvidenceUploadedAdminBody": { "placeholders": { "workerName": { "type": "String" }, "phaseName": { "type": "String" }, "projectTitle": { "type": "String" } } },
 
   "notifPhaseUnderReviewTitle": "Fase em revisão",
   "@notifPhaseUnderReviewTitle": {},
@@ -707,5 +707,12 @@
   "publicProjectInvalidLink": "Link inválido ou expirado",
   "@publicProjectInvalidLink": {},
   "publicProjectPendingInvoices": "Faturas em aberto",
-  "@publicProjectPendingInvoices": {}
+  "@publicProjectPendingInvoices": {},
+
+  "greetingMorning": "Bom dia",
+  "@greetingMorning": {},
+  "greetingAfternoon": "Boa tarde",
+  "@greetingAfternoon": {},
+  "greetingEvening": "Boa noite",
+  "@greetingEvening": {}
 }

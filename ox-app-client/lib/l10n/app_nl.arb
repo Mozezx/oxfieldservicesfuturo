@@ -262,8 +262,8 @@
   "notifProjectInValidationTitle": "Project in validatie",
   "notifProjectInValidationBody": "\"{projectTitle}\" is ingediend voor validatie.",
 
-  "notifProjectMatchedTitle": "Project bijgewerkt",
-  "notifProjectMatchedBody": "Het project \"{projectTitle}\" is verder in de workflow.",
+  "notifProjectMatchedTitle": "Project in uitvoering",
+  "notifProjectMatchedBody": "{projectTitle} is in uitvoering en wacht op executie.",
 
   "notifProjectActivatedTitle": "Project actief",
   "notifProjectActivatedBody": "Het project \"{projectTitle}\" is nu in uitvoering.",
@@ -280,10 +280,10 @@
   "notifPhaseStartedTitle": "Fase gestart",
   "notifPhaseStartedBody": "Fase \"{phaseName}\" van project \"{projectTitle}\" is gestart.",
 
-  "notifPhaseEvidenceUploadedClientTitle": "Nieuw bewijs",
-  "notifPhaseEvidenceUploadedClientBody": "De werknemer heeft bewijs ingediend voor fase \"{phaseName}\" in \"{projectTitle}\".",
-  "notifPhaseEvidenceUploadedAdminTitle": "Bewijs ontvangen",
-  "notifPhaseEvidenceUploadedAdminBody": "Project \"{projectTitle}\" — fase \"{phaseName}\".",
+  "notifPhaseEvidenceUploadedClientTitle": "Nieuwe updates",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} stuurde updates naar {phaseName}.",
+  "notifPhaseEvidenceUploadedAdminTitle": "Nieuwe updates",
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} stuurde updates naar {phaseName}.",
 
   "notifPhaseUnderReviewTitle": "Fase in beoordeling",
   "notifPhaseUnderReviewBody": "Fase \"{phaseName}\" van \"{projectTitle}\" wacht op uw validatie.",
@@ -418,5 +418,12 @@
   "publicProjectInvalidLink": "Ongeldige of verlopen link",
   "@publicProjectInvalidLink": {},
   "publicProjectPendingInvoices": "Openstaande facturen",
-  "@publicProjectPendingInvoices": {}
+  "@publicProjectPendingInvoices": {},
+
+  "greetingMorning": "Goedemorgen",
+  "@greetingMorning": {},
+  "greetingAfternoon": "Goedemiddag",
+  "@greetingAfternoon": {},
+  "greetingEvening": "Goedenavond",
+  "@greetingEvening": {}
 }

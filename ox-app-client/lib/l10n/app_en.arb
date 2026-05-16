@@ -262,8 +262,8 @@
   "notifProjectInValidationTitle": "Project under validation",
   "notifProjectInValidationBody": "\"{projectTitle}\" has been submitted for validation.",
 
-  "notifProjectMatchedTitle": "Project updated",
-  "notifProjectMatchedBody": "The project \"{projectTitle}\" has advanced in the workflow.",
+  "notifProjectMatchedTitle": "Project in progress",
+  "notifProjectMatchedBody": "{projectTitle} is in progress and awaiting execution.",
 
   "notifProjectActivatedTitle": "Project active",
   "notifProjectActivatedBody": "The project \"{projectTitle}\" is now in progress.",
@@ -280,10 +280,10 @@
   "notifPhaseStartedTitle": "Phase started",
   "notifPhaseStartedBody": "Phase \"{phaseName}\" of project \"{projectTitle}\" has started.",
 
-  "notifPhaseEvidenceUploadedClientTitle": "New evidence",
-  "notifPhaseEvidenceUploadedClientBody": "The worker submitted evidence for phase \"{phaseName}\" in \"{projectTitle}\".",
-  "notifPhaseEvidenceUploadedAdminTitle": "Evidence received",
-  "notifPhaseEvidenceUploadedAdminBody": "Project \"{projectTitle}\" — phase \"{phaseName}\".",
+  "notifPhaseEvidenceUploadedClientTitle": "New updates",
+  "notifPhaseEvidenceUploadedClientBody": "{workerName} sent updates to {phaseName}.",
+  "notifPhaseEvidenceUploadedAdminTitle": "New updates",
+  "notifPhaseEvidenceUploadedAdminBody": "{workerName} sent updates to {phaseName}.",
 
   "notifPhaseUnderReviewTitle": "Phase under review",
   "notifPhaseUnderReviewBody": "Phase \"{phaseName}\" of \"{projectTitle}\" is awaiting your validation.",
@@ -418,5 +418,12 @@
   "publicProjectInvalidLink": "Invalid or expired link",
   "@publicProjectInvalidLink": {},
   "publicProjectPendingInvoices": "Pending invoices",
-  "@publicProjectPendingInvoices": {}
+  "@publicProjectPendingInvoices": {},
+
+  "greetingMorning": "Good morning",
+  "@greetingMorning": {},
+  "greetingAfternoon": "Good afternoon",
+  "@greetingAfternoon": {},
+  "greetingEvening": "Good evening",
+  "@greetingEvening": {}
 }
