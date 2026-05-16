@@ -1,12 +1,13 @@
-import 'package:dio/dio.dart';
+import 'dart:io';
 
-import '../../core/api/multipart_upload.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http_parser/http_parser.dart';
+
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/cache/cached_remote.dart';
 import '../../core/storage/local_db.dart';
+import '../../core/storage/supabase_upload.dart';
 
 enum ProjectDocumentType {
   contract('CONTRACT', 'Contrato'),
@@ -94,29 +95,38 @@ class ProjectDocumentsUploadNotifier extends AsyncNotifier<void> {
   }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      final api = ref.read(apiClientProvider);
-      final extension = filePath.split('.').last.toLowerCase();
-      final mediaType = switch (extension) {
-        'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
-        'png' => MediaType('image', 'png'),
-        'pdf' => MediaType('application', 'pdf'),
-        _ => MediaType('application', 'octet-stream'),
-      };
       final filenameFromPath = filePath.split(RegExp(r'[\\/]')).last;
-      final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(
-          filePath,
-          filename: filenameFromPath,
-          contentType: mediaType,
-        ),
-        'type': type.apiValue,
-        'fileName': fileName.trim().isEmpty ? filenameFromPath : fileName.trim(),
-      });
-      await postMultipartWithRetries(
-        dio: api.dio,
-        path: ApiEndpoints.projectDocuments(projectId),
-        data: formData,
-        onSendProgress: onSendProgress,
+      final displayName =
+          fileName.trim().isEmpty ? filenameFromPath : fileName.trim();
+      final extension = filePath.split('.').last.toLowerCase();
+      final mimeType = switch (extension) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'pdf' => 'application/pdf',
+        'tiff' || 'tif' => 'image/tiff',
+        _ => 'application/octet-stream',
+      };
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final ext = filePath.contains('.') ? '.${filePath.split('.').last}' : '';
+      final storagePath = '$projectId/$timestamp$ext';
+
+      await SupabaseUpload.uploadFile(
+        bucket: 'documents',
+        storagePath: storagePath,
+        file: File(filePath),
+        contentType: mimeType,
+      );
+
+      final api = ref.read(apiClientProvider);
+      await api.dio.post(
+        ApiEndpoints.projectDocumentsRegister(projectId),
+        data: {
+          'storagePath': storagePath,
+          'mimeType': mimeType,
+          'size': await File(filePath).length(),
+          'type': type.apiValue,
+          'fileName': displayName,
+        },
       );
       ref.invalidate(projectDocumentsProvider(projectId));
     });

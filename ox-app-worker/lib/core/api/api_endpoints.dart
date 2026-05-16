@@ -42,7 +42,9 @@ class ApiEndpoints {
   static String projectById(String id) => '/projects/$id';
   static String projectTimeline(String id) => '/projects/$id/timeline';
   static String projectDocuments(String id) => '/projects/$id/documents';
+  static String projectDocumentsRegister(String id) => '/projects/$id/documents/register';
   static String projectEvidences(String id) => '/projects/$id/evidences';
+  static String projectEvidencesRegister(String id) => '/projects/$id/evidences/register';
   static String projectChecklist(String id) => '/projects/$id/checklist';
 
   // Phases
@@ -51,6 +53,7 @@ class ApiEndpoints {
   static String phaseById(String id) => '/phases/$id';
   static String phaseStatus(String id) => '/phases/$id/status';
   static String phaseEvidence(String id) => '/phases/$id/evidence';
+  static String phaseEvidenceRegister(String id) => '/phases/$id/evidence/register';
   static String phaseEvidenceList(String id) => '/phases/$id/evidence';
   static String phaseEvidenceComments(String evidenceId) =>
       '/phase-evidence/$evidenceId/comments';

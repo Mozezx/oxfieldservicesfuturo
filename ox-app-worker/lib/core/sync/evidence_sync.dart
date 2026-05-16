@@ -6,7 +6,6 @@ import 'dart:math';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http_parser/http_parser.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../features/execution/execution_provider.dart';
@@ -15,9 +14,9 @@ import '../../features/jobs/jobs_provider.dart';
 import '../../features/tools/tools_provider.dart';
 import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
-import '../api/multipart_upload.dart';
 import '../errors/dio_error_mapper.dart';
 import '../storage/local_db.dart';
+import '../storage/supabase_upload.dart';
 import '../storage/upload_queue_storage.dart';
 
 /// All write actions the worker can enqueue when offline.
@@ -683,7 +682,7 @@ class EvidenceSyncService {
         ref.invalidate(evidenceDraftProvider(item.entityId));
         ref.invalidate(phaseExecutionProvider(item.entityId));
         ref.invalidate(activePhasesProvider);
-        ref.invalidate(activeJobsProvider);
+        ref.invalidate(workerJobsProvider);
         break;
       case EvidenceOutboxActionType.startPhase:
         // Evict DB cache so the phase card shows in_progress immediately after
@@ -693,7 +692,7 @@ class EvidenceSyncService {
             );
         ref.invalidate(phaseExecutionProvider(item.entityId));
         ref.invalidate(activePhasesProvider);
-        ref.invalidate(activeJobsProvider);
+        ref.invalidate(workerJobsProvider);
         break;
       case EvidenceOutboxActionType.toolCheckout:
       case EvidenceOutboxActionType.toolReturn:
@@ -849,38 +848,38 @@ class EvidenceSyncService {
     switch (item.actionType) {
       case EvidenceOutboxActionType.uploadPhoto:
       case EvidenceOutboxActionType.uploadVideo:
-        final path = item.localFilePath;
-        final mime = item.mimeType;
-        if (path == null || mime == null) {
-          throw StateError('Mídia local inválida para upload.');
+        {
+          final path = item.localFilePath;
+          final mime = item.mimeType;
+          if (path == null || mime == null) {
+            throw StateError('Mídia local inválida para upload.');
+          }
+          if (!await File(path).exists()) {
+            throw StateError('Arquivo local não encontrado: $path');
+          }
+          final ext = path.contains('.') ? '.${path.split('.').last}' : '';
+          final storagePath = 'phases/${item.entityId}/${item.idempotencyKey}$ext';
+          await SupabaseUpload.uploadFile(
+            bucket: 'evidences',
+            storagePath: storagePath,
+            file: File(path),
+            contentType: mime,
+            upsert: true,
+          );
+          await _apiClient.dio.post(
+            ApiEndpoints.phaseEvidenceRegister(item.entityId),
+            data: {
+              'storagePath': storagePath,
+              'mimeType': mime,
+              'size': await File(path).length(),
+              if (item.latitude != null) 'latitude': item.latitude,
+              if (item.longitude != null) 'longitude': item.longitude,
+              if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
+              if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
+            },
+            options: Options(headers: {'x-idempotency-key': item.idempotencyKey}),
+          );
         }
-        if (!await File(path).exists()) {
-          throw StateError('Arquivo local não encontrado: $path');
-        }
-        final parts = mime.split('/');
-        final mediaType = parts.length == 2
-            ? MediaType(parts[0], parts[1])
-            : MediaType('application', 'octet-stream');
-        final fileName = path.split(RegExp(r'[\\/]')).last;
-        final formData = FormData.fromMap({
-          'file': await MultipartFile.fromFile(
-            path,
-            filename: fileName,
-            contentType: mediaType,
-          ),
-          if (item.latitude != null) 'latitude': item.latitude,
-          if (item.longitude != null) 'longitude': item.longitude,
-          if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
-          if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
-        });
-        await postMultipartWithRetries(
-          dio: _apiClient.dio,
-          path: ApiEndpoints.phaseEvidence(item.entityId),
-          data: formData,
-          extraOptions: Options(
-            headers: {'x-idempotency-key': item.idempotencyKey},
-          ),
-        );
         break;
       case EvidenceOutboxActionType.uploadProjectPhoto:
       case EvidenceOutboxActionType.uploadProjectVideo:
@@ -893,31 +892,29 @@ class EvidenceSyncService {
           if (!await File(path).exists()) {
             throw StateError('Arquivo local não encontrado: $path');
           }
-          final p = mime.split('/');
-          final mediaType = p.length == 2
-              ? MediaType(p[0], p[1])
-              : MediaType('application', 'octet-stream');
-          final fileName = path.split(RegExp(r'[\\/]')).last;
+          final ext = path.contains('.') ? '.${path.split('.').last}' : '';
+          final storagePath = 'projects/${item.entityId}/${item.idempotencyKey}$ext';
+          await SupabaseUpload.uploadFile(
+            bucket: 'evidences',
+            storagePath: storagePath,
+            file: File(path),
+            contentType: mime,
+            upsert: true,
+          );
           final note = item.payload['note'] as String?;
-          final formData = FormData.fromMap({
-            'file': await MultipartFile.fromFile(
-              path,
-              filename: fileName,
-              contentType: mediaType,
-            ),
-            if (item.latitude != null) 'latitude': item.latitude,
-            if (item.longitude != null) 'longitude': item.longitude,
-            if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
-            if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
-            if (note != null && note.isNotEmpty) 'note': note,
-          });
-          await postMultipartWithRetries(
-            dio: _apiClient.dio,
-            path: ApiEndpoints.projectEvidences(item.entityId),
-            data: formData,
-            extraOptions: Options(
-              headers: {'x-idempotency-key': item.idempotencyKey},
-            ),
+          await _apiClient.dio.post(
+            ApiEndpoints.projectEvidencesRegister(item.entityId),
+            data: {
+              'storagePath': storagePath,
+              'mimeType': mime,
+              'size': await File(path).length(),
+              if (item.latitude != null) 'latitude': item.latitude,
+              if (item.longitude != null) 'longitude': item.longitude,
+              if (item.gpsAccuracy != null) 'gpsAccuracy': item.gpsAccuracy,
+              if (item.capturedAtIso != null) 'capturedAt': item.capturedAtIso,
+              if (note != null && note.isNotEmpty) 'note': note,
+            },
+            options: Options(headers: {'x-idempotency-key': item.idempotencyKey}),
           );
         }
         break;
@@ -933,30 +930,34 @@ class EvidenceSyncService {
           final docType = item.payload['docType'] as String? ?? 'OTHER';
           final displayName = item.payload['fileName'] as String? ??
               path.split(RegExp(r'[\\/]')).last;
-          final ext = path.split('.').last.toLowerCase();
-          final mediaType = switch (ext) {
-            'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
-            'png' => MediaType('image', 'png'),
-            'pdf' => MediaType('application', 'pdf'),
-            _ => MediaType('application', 'octet-stream'),
+          final rawExt = path.split('.').last.toLowerCase();
+          final mimeType = switch (rawExt) {
+            'jpg' || 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'pdf' => 'application/pdf',
+            'tiff' || 'tif' => 'image/tiff',
+            _ => 'application/octet-stream',
           };
-          final fileName = path.split(RegExp(r'[\\/]')).last;
-          final formData = FormData.fromMap({
-            'file': await MultipartFile.fromFile(
-              path,
-              filename: fileName,
-              contentType: mediaType,
-            ),
-            'type': docType,
-            'fileName': displayName,
-          });
-          await postMultipartWithRetries(
-            dio: _apiClient.dio,
-            path: ApiEndpoints.projectDocuments(item.entityId),
-            data: formData,
-            extraOptions: Options(
-              headers: {'x-idempotency-key': item.idempotencyKey},
-            ),
+          final ext = path.contains('.') ? '.${path.split('.').last}' : '';
+          final storagePath =
+              '${item.entityId}/${item.idempotencyKey}$ext';
+          await SupabaseUpload.uploadFile(
+            bucket: 'documents',
+            storagePath: storagePath,
+            file: File(path),
+            contentType: mimeType,
+            upsert: true,
+          );
+          await _apiClient.dio.post(
+            ApiEndpoints.projectDocumentsRegister(item.entityId),
+            data: {
+              'storagePath': storagePath,
+              'mimeType': mimeType,
+              'size': await File(path).length(),
+              'type': docType,
+              'fileName': displayName,
+            },
+            options: Options(headers: {'x-idempotency-key': item.idempotencyKey}),
           );
         }
         break;
