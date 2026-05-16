@@ -28,8 +28,6 @@ services:
     environment:
       NODE_ENV: production
       REDIS_URL: redis://:${REDIS_PASSWORD:-redis_pass}@redis:6379
-    volumes:
-      - ox_uploads:/app/uploads
     ports:
       - "3000:3000"
     networks:
@@ -76,7 +74,6 @@ services:
 
 volumes:
   redis_data:
-  ox_uploads:
 
 networks:
   ox-network:

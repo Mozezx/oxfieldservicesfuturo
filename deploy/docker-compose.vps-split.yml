@@ -12,8 +12,6 @@ services:
       - ./backend/.env
     environment:
       NODE_ENV: production
-    volumes:
-      - ./backend/uploads:/app/uploads
     ports:
       - '127.0.0.1:3000:3000'
 
