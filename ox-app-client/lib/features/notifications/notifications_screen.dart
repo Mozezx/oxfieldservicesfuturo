@@ -92,6 +92,7 @@ String _resolveBody(AppLocalizations l, NotificationItem n) {
   final v = m['variant'] as String? ?? 'client';
   final p = m['projectTitle'] as String? ?? '';
   final ph = m['phaseName'] as String? ?? '';
+  final wn = m['workerName'] as String? ?? '';
   final amt = (m['amount'] ?? '').toString();
   final score = (m['score'] ?? '').toString();
 
@@ -114,8 +115,8 @@ String _resolveBody(AppLocalizations l, NotificationItem n) {
       return l.notifPhaseStartedBody(ph, p);
     case 'phase_evidence_uploaded':
       return v == 'admin'
-          ? l.notifPhaseEvidenceUploadedAdminBody(ph, p)
-          : l.notifPhaseEvidenceUploadedClientBody(ph, p);
+          ? l.notifPhaseEvidenceUploadedAdminBody(wn, ph, p)
+          : l.notifPhaseEvidenceUploadedClientBody(wn, ph, p);
     case 'phase_under_review':
       return l.notifPhaseUnderReviewBody(ph, p);
     case 'phase_validated':
