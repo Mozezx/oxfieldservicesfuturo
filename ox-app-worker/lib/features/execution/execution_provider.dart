@@ -394,6 +394,7 @@ class PhaseExecutionModel {
             .map((e) =>
                 PhaseChecklistItemModel.fromJson(e as Map<String, dynamic>))
             .where((e) => e.label.isNotEmpty)
+            .take(5)
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order)),
       );
@@ -1167,7 +1168,10 @@ class StartPhaseNotifier extends AutoDisposeFamilyAsyncNotifier<void, String> {
         actionType: EvidenceOutboxActionType.startPhase,
         entityId: _phaseId,
       );
-      unawaited(ref.read(evidenceSyncServiceProvider).flushQueue());
+      // Await flushQueue so the PATCH completes before AsyncLoading is cleared.
+      // Cache eviction + invalidation happen inside _onActionCompleted, so the
+      // phase card shows in_progress as soon as the button spinner disappears.
+      await ref.read(evidenceSyncServiceProvider).flushQueue();
       ref.invalidate(phaseExecutionProvider(_phaseId));
       if (pid != null && pid.isNotEmpty) {
         ref.invalidate(myPhasesProvider(pid));
@@ -1199,7 +1203,12 @@ class PhaseSubmitNotifier extends AutoDisposeFamilyAsyncNotifier<void, String> {
       final draft = ref.read(evidenceDraftProvider(_phaseId));
       final progress = ref.read(phaseSubmitProgressProvider(_phaseId).notifier);
 
-      // Garante que o cache da fase está atualizado antes de calcular a transição
+      // Garante que o cache da fase está atualizado antes de calcular a transição.
+      // Evict do cache local primeiro para que cachedRemote busque do servidor
+      // em vez de retornar o snapshot de 2 min (que pode ter status 'pending').
+      await ref.read(localDbProvider).evictApiCacheKey(
+            'worker:execution:phase:$_phaseId',
+          );
       ref.invalidate(phaseExecutionProvider(_phaseId));
       final phase = await ref.read(phaseExecutionProvider(_phaseId).future);
 
@@ -1281,7 +1290,7 @@ class ChecklistNotifier extends StateNotifier<Map<String, bool>> {
     final draft = await _repo.readDraft(_phaseId);
     final persisted = draft.checklistState;
     if (persisted.isEmpty) return;
-    state = {for (final k in kPhaseChecklistKeys) k: persisted[k] ?? false};
+    state = Map<String, bool>.from(persisted);
   }
 
   void syncKeys(Iterable<String> keys) {

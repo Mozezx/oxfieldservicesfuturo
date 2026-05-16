@@ -402,6 +402,15 @@ class EvidenceLocalRepository {
     final media = [...draft.normalizedMedia]
       ..sort((a, b) => a.createdAtMs.compareTo(b.createdAtMs));
 
+    // Copy media files to persistent storage before the transaction.
+    // Original paths may be temp files that the OS cleans when the app
+    // is backgrounded, causing upload failures in the outbox later.
+    final stagedPaths = <String>[];
+    for (final m in media) {
+      final staged = await UploadQueueStorage.stageFromSource(m.path);
+      stagedPaths.add(staged);
+    }
+
     await db.transaction((txn) async {
       // Drop any pending/in-flight items for this phase: we are restarting.
       await txn.delete(
@@ -420,7 +429,7 @@ class EvidenceLocalRepository {
               ? EvidenceOutboxActionType.uploadVideo
               : EvidenceOutboxActionType.uploadPhoto,
           state: EvidenceOutboxState.pending,
-          localFilePath: m.path,
+          localFilePath: stagedPaths[i],
           mimeType: m.mimeType,
           attemptCount: 0,
           createdAtMs: now + i,
@@ -605,7 +614,7 @@ class EvidenceSyncService {
         nextAttemptAtMs: null,
         lastError: null,
       ));
-      _onActionCompleted(item);
+      await _onActionCompleted(item);
     } catch (error) {
       final mapped = DioErrorMapper.map(error);
       final attempts = item.attemptCount + 1;
@@ -637,12 +646,16 @@ class EvidenceSyncService {
     }
   }
 
-  void _onActionCompleted(EvidenceOutboxItem item) {
+  Future<void> _onActionCompleted(EvidenceOutboxItem item) async {
     unawaited(UploadQueueStorage.deleteIfQueued(item.localFilePath));
 
     switch (item.actionType) {
       case EvidenceOutboxActionType.uploadPhoto:
       case EvidenceOutboxActionType.uploadVideo:
+        // Evict DB cache so cachedRemote fetches fresh data from server.
+        await ref.read(localDbProvider).evictApiCacheKey(
+              'worker:execution:phase:${item.entityId}',
+            );
         ref.invalidate(phaseExecutionProvider(item.entityId));
         final snap =
             ref.read(phaseExecutionProvider(item.entityId)).valueOrNull;
@@ -663,12 +676,21 @@ class EvidenceSyncService {
         break;
       case EvidenceOutboxActionType.submitUnderReview:
         unawaited(_repo.clearDraft(item.entityId));
+        // Evict DB cache so phase status refreshes from server after submit.
+        await ref.read(localDbProvider).evictApiCacheKey(
+              'worker:execution:phase:${item.entityId}',
+            );
         ref.invalidate(evidenceDraftProvider(item.entityId));
         ref.invalidate(phaseExecutionProvider(item.entityId));
         ref.invalidate(activePhasesProvider);
         ref.invalidate(activeJobsProvider);
         break;
       case EvidenceOutboxActionType.startPhase:
+        // Evict DB cache so the phase card shows in_progress immediately after
+        // the PATCH completes, instead of serving the 2-min stale cached value.
+        await ref.read(localDbProvider).evictApiCacheKey(
+              'worker:execution:phase:${item.entityId}',
+            );
         ref.invalidate(phaseExecutionProvider(item.entityId));
         ref.invalidate(activePhasesProvider);
         ref.invalidate(activeJobsProvider);

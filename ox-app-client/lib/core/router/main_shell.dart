@@ -59,6 +59,7 @@ class MainShell extends ConsumerWidget {
         items: items,
         currentIndex: navigationShell.currentIndex,
         onTap: navigationShell.goBranch,
+        onRedeemTap: () => context.push('/redeem'),
       ),
     );
   }
@@ -87,11 +88,13 @@ class _FloatingNavBar extends StatelessWidget {
     required this.items,
     required this.currentIndex,
     required this.onTap,
+    required this.onRedeemTap,
   });
 
   final List<_NavItem> items;
   final int currentIndex;
   final void Function(int) onTap;
+  final VoidCallback onRedeemTap;
 
   @override
   Widget build(BuildContext context) {
@@ -125,14 +128,37 @@ class _FloatingNavBar extends StatelessWidget {
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: items.map((item) {
-                final isActive = currentIndex == item.index;
-                return _NavItemWidget(
-                  item: item,
-                  isActive: isActive,
-                  onTap: () => onTap(item.index),
-                );
-              }).toList(),
+              children: [
+                ...items.take(2).map((item) {
+                  final isActive = currentIndex == item.index;
+                  return _NavItemWidget(
+                    item: item,
+                    isActive: isActive,
+                    onTap: () => onTap(item.index),
+                  );
+                }),
+                GestureDetector(
+                  onTap: onRedeemTap,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    child: Icon(
+                      LucideIcons.link,
+                      size: 22,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+                ...items.skip(2).map((item) {
+                  final isActive = currentIndex == item.index;
+                  return _NavItemWidget(
+                    item: item,
+                    isActive: isActive,
+                    onTap: () => onTap(item.index),
+                  );
+                }),
+              ],
             ),
           ),
         ),

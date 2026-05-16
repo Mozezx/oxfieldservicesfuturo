@@ -6,6 +6,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import 'reviews_provider.dart';
 
 class PendingReviewsTab extends ConsumerWidget {
@@ -13,11 +14,12 @@ class PendingReviewsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
     final reviewsAsync = ref.watch(pendingReviewsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Revisões Pendentes'),
+        title: Text(t.pendingReviews),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.refreshCw),
@@ -40,23 +42,23 @@ class PendingReviewsTab extends ConsumerWidget {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => ref.invalidate(pendingReviewsProvider),
-                child: const Text('Tentar novamente'),
+                child: Text(t.retry),
               ),
             ],
           ),
         ),
         data: (phases) {
           if (phases.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.clipboardCheck,
+                  const Icon(LucideIcons.clipboardCheck,
                       size: 56, color: AppColors.success),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   Text(
-                    'Nenhuma fase aguardando revisão',
-                    style: TextStyle(
+                    t.noReviewsWaiting,
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 16,
                       fontFamily: 'Inter',
@@ -113,6 +115,7 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     final thumbUrl = phase.thumbnailUrl.isNotEmpty
         ? ApiEndpoints.resolvePublicMediaUrl(phase.thumbnailUrl)
         : null;
@@ -219,7 +222,7 @@ class _ReviewCard extends StatelessWidget {
                             size: 12, color: AppColors.textTertiary),
                         const SizedBox(width: 4),
                         Text(
-                          '${phase.evidences.length} evidência(s)',
+                          t.evidences(phase.evidences.length),
                           style: const TextStyle(
                             color: AppColors.textTertiary,
                             fontSize: 12,

@@ -230,10 +230,8 @@ class _QuickActionsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final actions = [
-      (LucideIcons.camera, 'Evidência', () => context.push('/camera')),
       (LucideIcons.wrench, t.navTools, () => context.go('/tools')),
       (LucideIcons.mapPin, t.homeQuickActionMap, () => context.push('/worker-map')),
-      (LucideIcons.arrowUpFromLine, 'Sync', () => context.push('/sync')),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),

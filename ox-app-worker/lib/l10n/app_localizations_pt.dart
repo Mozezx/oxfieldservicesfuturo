@@ -188,7 +188,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navPayments => 'Pagamentos';
 
   @override
-  String get navTools => 'Ferramentas';
+  String get navTools => 'Ferram.';
 
   @override
   String get navProfile => 'Perfil';
@@ -1187,11 +1187,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get notifProjectMatchedTitle => 'Projeto atualizado';
+  String get notifProjectMatchedTitle => 'Projeto em andamento';
 
   @override
   String notifProjectMatchedBody(String projectTitle) {
-    return 'O projeto \"$projectTitle\" avançou no fluxo.';
+    return '$projectTitle está em andamento e aguarda execução.';
   }
 
   @override
@@ -1219,21 +1219,21 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get notifPhaseEvidenceUploadedClientTitle => 'Novas evidências';
+  String get notifPhaseEvidenceUploadedClientTitle => 'Novas atualizações';
 
   @override
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle) {
-    return 'O trabalhador enviou evidências para a fase \"$phaseName\" em \"$projectTitle\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName enviou atualizações em $phaseName.';
   }
 
   @override
-  String get notifPhaseEvidenceUploadedAdminTitle => 'Evidências recebidas';
+  String get notifPhaseEvidenceUploadedAdminTitle => 'Novas atualizações';
 
   @override
   String notifPhaseEvidenceUploadedAdminBody(
-      String projectTitle, String phaseName) {
-    return 'Projeto \"$projectTitle\" — fase \"$phaseName\".';
+      String workerName, String projectTitle, String phaseName) {
+    return '$workerName enviou atualizações em $phaseName.';
   }
 
   @override

@@ -22,6 +22,8 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/public_project/public_project_screen.dart';
 import 'main_shell.dart';
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
 bool _isPublicLocation(String location) {
   if (location.startsWith('/public-project/')) return true;
   const routes = {
@@ -37,6 +39,7 @@ bool _isPublicLocation(String location) {
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: '/splash',
     redirect: (context, state) async {
       final isAuth = Supabase.instance.client.auth.currentSession != null;
@@ -89,6 +92,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           token: state.pathParameters['token']!,
         ),
       ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/redeem',
+        builder: (context, state) {
+          final token = state.uri.queryParameters['token'];
+          return RedeemInviteScreen(initialToken: token);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return MainShell(navigationShell: navigationShell);
@@ -102,13 +113,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: '/home',
                     builder: (context, state) => const ProjectsListScreen(),
-                  ),
-                  GoRoute(
-                    path: '/redeem',
-                    builder: (context, state) {
-                      final token = state.uri.queryParameters['token'];
-                      return RedeemInviteScreen(initialToken: token);
-                    },
                   ),
                   GoRoute(
                     path: '/projects/:id',

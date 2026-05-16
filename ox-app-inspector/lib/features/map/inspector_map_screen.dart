@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import '../reviews/reviews_provider.dart';
 
 class InspectorMapScreen extends ConsumerStatefulWidget {
@@ -23,7 +24,7 @@ class _InspectorMapScreenState extends ConsumerState<InspectorMapScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mapa de Obras'),
+        title: Text(AppLocalizations.of(context).mapTitle),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.refreshCw),
@@ -43,16 +44,16 @@ class _InspectorMapScreenState extends ConsumerState<InspectorMapScreen> {
               phases.where((p) => p.latitude != null && p.longitude != null).toList();
 
           if (phases.isNotEmpty && phasesWithGps.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.mapPinOff,
+                  const Icon(LucideIcons.mapPinOff,
                       size: 56, color: AppColors.textDisabled),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   Text(
-                    'Nenhuma fase tem coordenadas GPS',
-                    style: TextStyle(
+                    AppLocalizations.of(context).noPhaseGps,
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 15,
                       fontFamily: 'Inter',
@@ -128,7 +129,7 @@ class _InspectorMapScreenState extends ConsumerState<InspectorMapScreen> {
                           size: 14, color: AppColors.warning),
                       const SizedBox(width: 6),
                       Text(
-                        '${phasesWithGps.length} pendente(s)',
+                        AppLocalizations.of(context).seeAll(phasesWithGps.length),
                         style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 13,
@@ -244,7 +245,7 @@ class _PhaseBottomCard extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onReview,
               icon: const Icon(LucideIcons.clipboardCheck, size: 18),
-              label: const Text('Inspecionar fase'),
+              label: Text(AppLocalizations.of(context).inspectPhase),
             ),
           ),
         ],

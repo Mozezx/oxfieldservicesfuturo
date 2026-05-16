@@ -107,10 +107,20 @@ class PushNotificationsService {
 
   Future<void> _setupLocalNotifications() async {
     const android = AndroidInitializationSettings('ic_stat_ox');
-    const ios = DarwinInitializationSettings();
+    const ios = DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
     await _localNotifications.initialize(
       const InitializationSettings(android: android, iOS: ios),
     );
+
+    final androidPlugin = _localNotifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+
+    await androidPlugin?.requestNotificationsPermission();
 
     final channel = AndroidNotificationChannel(
       'ox_inspector',
@@ -118,10 +128,7 @@ class PushNotificationsService {
       description: 'Notificações do inspetor de qualidade OX',
       importance: Importance.high,
     );
-    await _localNotifications
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
+    await androidPlugin?.createNotificationChannel(channel);
   }
 
   Future<void> _showLocalNotification(RemoteMessage msg) async {

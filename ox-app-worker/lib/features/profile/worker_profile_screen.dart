@@ -32,13 +32,18 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
   bool _avatarBusy = false;
 
   Future<void> _pickAndUpload(ImageSource source, AppLocalizations t) async {
-    final XFile? file = source == ImageSource.camera
-        ? await openNativeCameraPhoto(context)
-        : await ImagePicker().pickImage(
-            source: source,
-            maxWidth: 2048,
-            imageQuality: 85,
-          );
+    final ctx = context;
+    final XFile? file;
+    if (source == ImageSource.camera) {
+      // ignore: use_build_context_synchronously
+      file = await openNativeCameraPhoto(ctx);
+    } else {
+      file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 2048,
+        imageQuality: 85,
+      );
+    }
     if (file == null || !mounted) return;
     setState(() => _avatarBusy = true);
     try {
@@ -98,41 +103,44 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.ox.surface,
+      useRootNavigator: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(LucideIcons.image, color: AppColors.primary),
+            title: Text(t.profilePhotoGallery),
+            onTap: () {
+              Navigator.pop(ctx);
+              _pickAndUpload(ImageSource.gallery, t);
+            },
+          ),
+          ListTile(
+            leading: const Icon(LucideIcons.camera, color: AppColors.primary),
+            title: Text(t.profilePhotoCamera),
+            onTap: () {
+              Navigator.pop(ctx);
+              // aguarda o sheet fechar completamente antes de abrir a câmera
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _pickAndUpload(ImageSource.camera, t);
+              });
+            },
+          ),
+          if ((worker?.avatarUrl ?? '').isNotEmpty)
             ListTile(
-              leading: const Icon(LucideIcons.image, color: AppColors.accent),
-              title: Text(t.profilePhotoGallery),
+              leading: const Icon(LucideIcons.trash, color: AppColors.error),
+              title: Text(t.profilePhotoRemove,
+                  style: const TextStyle(color: AppColors.error)),
               onTap: () {
                 Navigator.pop(ctx);
-                _pickAndUpload(ImageSource.gallery, t);
+                _confirmRemove(t);
               },
             ),
-            ListTile(
-              leading: const Icon(LucideIcons.camera, color: AppColors.accent),
-              title: Text(t.profilePhotoCamera),
-              onTap: () {
-                Navigator.pop(ctx);
-                _pickAndUpload(ImageSource.camera, t);
-              },
-            ),
-            if ((worker?.avatarUrl ?? '').isNotEmpty)
-              ListTile(
-                leading: const Icon(LucideIcons.trash, color: AppColors.error),
-                title: Text(t.profilePhotoRemove,
-                    style: const TextStyle(color: AppColors.error)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _confirmRemove(t);
-                },
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -326,52 +334,6 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                           ),
                         ),
                       ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: context.ox.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: context.ox.divider),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.profileStatusSection,
-                      style: TextStyle(
-                        color: context.ox.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.2,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _StatusRow(
-                      icon: LucideIcons.circle,
-                      label: t.profileAvailabilityLabel,
-                      value: (worker?.available ?? false)
-                          ? t.workerStatusAvailable
-                          : t.workerStatusUnavailable,
-                      valueColor: (worker?.available ?? false)
-                          ? AppColors.accent
-                          : context.ox.textMuted,
-                    ),
-                    _StatusRow(
-                      icon: LucideIcons.shield,
-                      label: t.profileShelterLabel,
-                      value: (worker?.shelterCertified ?? false)
-                          ? t.profileCertifiedValue
-                          : t.profileNotCertifiedValue,
-                      valueColor: (worker?.shelterCertified ?? false)
-                          ? AppColors.accent
-                          : context.ox.textMuted,
                     ),
                   ],
                 ),

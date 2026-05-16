@@ -4,6 +4,11 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
+import '../../core/widgets/ox_app_bar.dart';
+import '../../core/widgets/ox_empty_state.dart';
+import '../../core/widgets/ox_error_state.dart';
+import '../../l10n/app_localizations.dart';
 
 class _Notification {
   const _Notification({
@@ -47,15 +52,16 @@ class NotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
     final notifAsync = ref.watch(_notificationsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Notificações'),
+      appBar: OxAppBar(
+        title: t.notificationsScreenTitle,
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.checkCheck),
-            tooltip: 'Marcar todas como lidas',
+            icon: Icon(LucideIcons.checkCheck, color: context.ox.textMuted),
+            tooltip: t.markAllRead,
             onPressed: () async {
               final api = ref.read(apiClientProvider);
               await api.dio.post(ApiEndpoints.notificationsReadAll);
@@ -65,30 +71,18 @@ class NotificationsScreen extends ConsumerWidget {
         ],
       ),
       body: notifAsync.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-        error: (e, _) => Center(
-          child: Text(e.toString(),
-              style: const TextStyle(color: AppColors.error)),
+        loading: () => const Center(
+            child: CircularProgressIndicator(color: AppColors.primary)),
+        error: (e, _) => OxErrorState(
+          message: t.errorNoInternet,
+          icon: LucideIcons.wifiOff,
+          onRetry: () => ref.invalidate(_notificationsProvider),
         ),
         data: (notifs) {
           if (notifs.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.bell, size: 48, color: AppColors.textDisabled),
-                  SizedBox(height: 12),
-                  Text(
-                    'Sem notificações',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 15,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                ],
-              ),
+            return OxEmptyState(
+              icon: LucideIcons.bell,
+              message: t.emptyStateNoNotifications,
             );
           }
 
@@ -96,7 +90,7 @@ class NotificationsScreen extends ConsumerWidget {
             color: AppColors.primary,
             onRefresh: () async => ref.invalidate(_notificationsProvider),
             child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               itemCount: notifs.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
@@ -104,11 +98,14 @@ class NotificationsScreen extends ConsumerWidget {
                 return Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: n.read ? AppColors.surface : AppColors.primaryLight,
+                    color: n.read
+                        ? context.ox.surface
+                        : AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color:
-                          n.read ? AppColors.divider : AppColors.primary.withValues(alpha: 0.3),
+                      color: n.read
+                          ? context.ox.divider
+                          : AppColors.primary.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
@@ -118,7 +115,7 @@ class NotificationsScreen extends ConsumerWidget {
                         LucideIcons.bell,
                         size: 16,
                         color: n.read
-                            ? AppColors.textTertiary
+                            ? context.ox.textMuted
                             : AppColors.primary,
                       ),
                       const SizedBox(width: 10),
@@ -129,7 +126,7 @@ class NotificationsScreen extends ConsumerWidget {
                             Text(
                               n.title,
                               style: TextStyle(
-                                color: AppColors.textPrimary,
+                                color: context.ox.textStrong,
                                 fontSize: 13,
                                 fontWeight: n.read
                                     ? FontWeight.w400
@@ -140,8 +137,8 @@ class NotificationsScreen extends ConsumerWidget {
                             const SizedBox(height: 2),
                             Text(
                               n.body,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: context.ox.textMuted,
                                 fontSize: 12,
                                 fontFamily: 'Inter',
                               ),

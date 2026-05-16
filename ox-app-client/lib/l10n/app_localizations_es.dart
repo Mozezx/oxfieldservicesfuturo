@@ -723,11 +723,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notifProjectMatchedTitle => 'Proyecto actualizado';
+  String get notifProjectMatchedTitle => 'Proyecto en marcha';
 
   @override
   String notifProjectMatchedBody(String projectTitle) {
-    return 'El proyecto \"$projectTitle\" avanzó en el flujo.';
+    return '$projectTitle está en marcha y aguarda ejecución.';
   }
 
   @override
@@ -771,21 +771,21 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notifPhaseEvidenceUploadedClientTitle => 'Nueva evidencia';
+  String get notifPhaseEvidenceUploadedClientTitle => 'Nuevas actualizaciones';
 
   @override
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle) {
-    return 'El trabajador envió evidencia para la fase \"$phaseName\" en \"$projectTitle\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName envió actualizaciones a $phaseName.';
   }
 
   @override
-  String get notifPhaseEvidenceUploadedAdminTitle => 'Evidencia recibida';
+  String get notifPhaseEvidenceUploadedAdminTitle => 'Nuevas actualizaciones';
 
   @override
   String notifPhaseEvidenceUploadedAdminBody(
-      String phaseName, String projectTitle) {
-    return 'Proyecto \"$projectTitle\" — fase \"$phaseName\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName envió actualizaciones a $phaseName.';
   }
 
   @override
@@ -1105,4 +1105,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get publicProjectPendingInvoices => 'Facturas pendientes';
+
+  @override
+  String get greetingMorning => 'Buenos días';
+
+  @override
+  String get greetingAfternoon => 'Buenas tardes';
+
+  @override
+  String get greetingEvening => 'Buenas noches';
 }

@@ -7,6 +7,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/video_evidence_thumb.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_loading.dart';
@@ -46,7 +47,6 @@ class ProjectOverviewScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
-  bool _phasePickerExpanded = false;
   String? _selectedCapturePhaseId;
 
   String _defaultCapturePhaseId(JobModel job) {
@@ -140,7 +140,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -161,13 +161,12 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
         ref.watch(projectChecklistProvider(widget.projectId));
 
     return Scaffold(
-      backgroundColor: AppColors.appBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.appBackground,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon:
-              const Icon(LucideIcons.x, color: AppColors.textPrimary, size: 22),
+          icon: Icon(LucideIcons.x, color: context.ox.textStrong, size: 22),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -178,13 +177,11 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
         ),
         actions: [
           IconButton(
-            icon:
-                const Icon(LucideIcons.share2, color: AppColors.textSecondary),
+            icon: Icon(LucideIcons.share2, color: context.ox.textMuted),
             onPressed: () => _onShare(context),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.messageCircle,
-                color: AppColors.textSecondary),
+            icon: Icon(LucideIcons.messageCircle, color: context.ox.textMuted),
             onPressed: () => _onComment(context),
           ),
           Padding(
@@ -192,10 +189,10 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
             child: OutlinedButton(
               onPressed: () => _openMenu(context, ref, jobAsync.valueOrNull),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.divider),
+                side: BorderSide(color: context.ox.divider),
                 shape: const StadiumBorder(),
                 minimumSize: const Size(70, 36),
-                foregroundColor: AppColors.textPrimary,
+                foregroundColor: context.ox.textStrong,
               ),
               child: const Text(
                 'Menu',
@@ -285,6 +282,19 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                     orElse: () => const <EvidenceModel>[],
                   )
                 : const <EvidenceModel>[];
+            String? coverImageUrl;
+            if (job.phases.isNotEmpty) {
+              final imgs = phaseEvidences
+                  .where((e) => !e.isVideo && !e.type.startsWith('video/'))
+                  .toList();
+              if (imgs.isNotEmpty) coverImageUrl = imgs.last.url;
+            } else {
+              final imgs = projectPhotos
+                  .where((e) => !e.type.startsWith('video/'))
+                  .toList();
+              if (imgs.isNotEmpty) coverImageUrl = imgs.last.url;
+            }
+
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
@@ -293,6 +303,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                   job: job,
                   selectedLabels: job.workerVisibleLabelIds,
                   onLabelTap: () => _openLabels(context, ref, job),
+                  coverImageUrl: coverImageUrl,
                 ),
                 const SizedBox(height: 14),
                 _PromoCard(subtitle: t.homeHeaderSubtitle),
@@ -326,229 +337,134 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                 ),
                 if (job.phases.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Builder(
-                    builder: (context) {
-                      final cap = job.phases.firstWhere(
-                        (p) => p.id == _resolvedCapturePhaseId(job),
-                        orElse: () => job.phases.first,
-                      );
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Material(
-                            color: AppColors.primaryLight,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        t.projectOverviewSelectPhaseForMedia,
+                        style: TextStyle(
+                          color: context.ox.textMuted,
+                          fontSize: 13,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ...sortedPhasesForUi.map((phase) {
+                        final selected = phase.id == resolvedCaptureId;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Material(
+                            color: selected
+                                ? AppColors.primary.withValues(alpha: 0.15)
+                                : context.ox.surface,
                             borderRadius: BorderRadius.circular(12),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
-                              onTap: () => setState(
-                                () => _phasePickerExpanded =
-                                    !_phasePickerExpanded,
-                              ),
+                              onTap: () => setState(() {
+                                _selectedCapturePhaseId = phase.id;
+                              }),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.2),
+                                    color: selected
+                                        ? AppColors.primary
+                                            .withValues(alpha: 0.35)
+                                        : context.ox.divider,
+                                    width: selected ? 1.5 : 1,
                                   ),
                                 ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
                                   children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 1),
-                                      child: Icon(
-                                        LucideIcons.camera,
-                                        size: 18,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        t.phaseOrderAndName(cap.order, cap.name),
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: 'Inter',
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 2),
+                                          child: Icon(
+                                            selected
+                                                ? LucideIcons.checkCircle2
+                                                : LucideIcons.circle,
+                                            size: 22,
+                                            color: selected
+                                                ? AppColors.primary
+                                                : context.ox.textMuted,
+                                          ),
                                         ),
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                t.phaseOrderAndName(
+                                                    phase.order, phase.name),
+                                                style: TextStyle(
+                                                  color: context.ox.textStrong,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w600,
+                                                  fontFamily: 'Inter',
+                                                ),
+                                                maxLines: 3,
+                                                overflow:
+                                                    TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                _phaseStatusShort(
+                                                    t, phase.status),
+                                                style: TextStyle(
+                                                  color: phase.status ==
+                                                          'in_progress'
+                                                      ? AppColors.primary
+                                                      : context.ox.textMuted,
+                                                  fontSize: 12,
+                                                  fontWeight: phase.status ==
+                                                          'in_progress'
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w400,
+                                                  fontFamily: 'Inter',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 1),
-                                      child: Icon(
-                                        _phasePickerExpanded
-                                            ? Icons.keyboard_arrow_up
-                                            : Icons.keyboard_arrow_down,
-                                        size: 22,
-                                        color: AppColors.primary,
+                                    if (selected) ...[
+                                      const SizedBox(height: 10),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: FilledButton.icon(
+                                          onPressed: () => context
+                                              .push('/execution/${phase.id}'),
+                                          icon: const Icon(LucideIcons.zap,
+                                              size: 16),
+                                          label:
+                                              const Text('Abrir Execução'),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: AppColors.primary,
+                                            minimumSize:
+                                                const Size.fromHeight(40),
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
                               ),
                             ),
                           ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeInOut,
-                            child: _phasePickerExpanded
-                                ? Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        t.projectOverviewSelectPhaseForMedia,
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 13,
-                                          fontFamily: 'Inter',
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      ...sortedPhasesForUi.map((phase) {
-                                        final selected =
-                                            phase.id == resolvedCaptureId;
-                                        return Padding(
-                                          padding: const EdgeInsets.only(
-                                              bottom: 10),
-                                          child: Material(
-                                            color: selected
-                                                ? AppColors.primaryLight
-                                                : AppColors.surface,
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            child: InkWell(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              onTap: () => setState(() {
-                                                _selectedCapturePhaseId =
-                                                    phase.id;
-                                                _phasePickerExpanded = false;
-                                              }),
-                                              child: Container(
-                                                width: double.infinity,
-                                                padding:
-                                                    const EdgeInsets.all(14),
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(12),
-                                                  border: Border.all(
-                                                    color: selected
-                                                        ? AppColors.primary
-                                                            .withValues(
-                                                                alpha: 0.35)
-                                                        : AppColors.divider,
-                                                    width: selected ? 1.5 : 1,
-                                                  ),
-                                                ),
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Row(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Padding(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .only(
-                                                                  top: 2),
-                                                          child: Icon(
-                                                            selected
-                                                                ? LucideIcons
-                                                                    .checkCircle2
-                                                                : LucideIcons
-                                                                    .circle,
-                                                            size: 22,
-                                                            color: selected
-                                                                ? AppColors
-                                                                    .primary
-                                                                : AppColors
-                                                                    .textTertiary,
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                            width: 12),
-                                                        Expanded(
-                                                          child: Column(
-                                                            crossAxisAlignment:
-                                                                CrossAxisAlignment
-                                                                    .start,
-                                                            children: [
-                                                              Text(
-                                                                t.phaseOrderAndName(
-                                                                    phase.order,
-                                                                    phase.name),
-                                                                style:
-                                                                    const TextStyle(
-                                                                  color: AppColors
-                                                                      .textPrimary,
-                                                                  fontSize: 15,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600,
-                                                                  fontFamily:
-                                                                      'Inter',
-                                                                ),
-                                                                maxLines: 3,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                              ),
-                                                              const SizedBox(
-                                                                  height: 4),
-                                                              Text(
-                                                                _phaseStatusShort(
-                                                                    t,
-                                                                    phase
-                                                                        .status),
-                                                                style:
-                                                                    TextStyle(
-                                                                  color: phase.status ==
-                                                                          'in_progress'
-                                                                      ? AppColors
-                                                                          .primary
-                                                                      : AppColors
-                                                                          .textSecondary,
-                                                                  fontSize: 12,
-                                                                  fontWeight: phase.status ==
-                                                                          'in_progress'
-                                                                      ? FontWeight
-                                                                          .w600
-                                                                      : FontWeight
-                                                                          .w400,
-                                                                  fontFamily:
-                                                                      'Inter',
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ],
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      );
-                    },
+                        );
+                      }),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -556,8 +472,8 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                   job.phases.isEmpty
                       ? t.projectOverviewMediaSection(projectPhotos.length)
                       : t.projectOverviewMediaSection(phaseEvidences.length),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: context.ox.textStrong,
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'Inter',
@@ -570,15 +486,15 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.ox.surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.divider),
+                      border: Border.all(color: context.ox.divider),
                     ),
                     child: Center(
                       child: Text(
                         t.projectOverviewMediaEmpty,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: context.ox.textMuted,
                           fontFamily: 'Inter',
                         ),
                       ),
@@ -762,7 +678,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -779,7 +695,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -835,7 +751,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -853,7 +769,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.divider,
+                        color: ctx.ox.divider,
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
@@ -862,12 +778,12 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                       child: Row(
                         children: [
                           const SizedBox(width: 36),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Labels',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: AppColors.textPrimary,
+                                color: ctx.ox.textStrong,
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: 'Inter',
@@ -875,7 +791,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(LucideIcons.x),
+                            icon: Icon(LucideIcons.x, color: ctx.ox.textMuted),
                             onPressed: () => Navigator.of(ctx).pop(),
                           ),
                         ],
@@ -886,7 +802,7 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                         shrinkWrap: true,
                         itemCount: projectLabelOptions.length,
                         separatorBuilder: (_, __) =>
-                            const Divider(height: 1, color: AppColors.divider),
+                            Divider(height: 1, color: ctx.ox.divider),
                         itemBuilder: (_, i) {
                           final option = projectLabelOptions[i];
                           final isSelected = selected.contains(option.id);
@@ -994,7 +910,7 @@ class _PhaseTodosSheet extends ConsumerWidget {
               height: 4,
               margin: const EdgeInsets.only(top: 10),
               decoration: BoxDecoration(
-                color: AppColors.divider,
+                color: context.ox.divider,
                 borderRadius: BorderRadius.circular(20),
               ),
             ),
@@ -1003,12 +919,12 @@ class _PhaseTodosSheet extends ConsumerWidget {
               child: Row(
                 children: [
                   const SizedBox(width: 36),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'To-Dos',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: context.ox.textStrong,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
@@ -1016,7 +932,7 @@ class _PhaseTodosSheet extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(LucideIcons.x),
+                    icon: Icon(LucideIcons.x, color: context.ox.textMuted),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -1046,14 +962,14 @@ class _PhaseTodosSheet extends ConsumerWidget {
                 ),
                 data: (phase) {
                   if (phase == null) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
                           'Fase não encontrada.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: context.ox.textMuted,
                             fontFamily: 'Inter',
                           ),
                         ),
@@ -1073,14 +989,14 @@ class _PhaseTodosSheet extends ConsumerWidget {
                           )
                           .toList();
                   if (checklistItems.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
                           'Nenhum item no checklist.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: context.ox.textMuted,
                             fontFamily: 'Inter',
                           ),
                         ),
@@ -1166,7 +1082,7 @@ class _ProjectTodosSheetState extends ConsumerState<_ProjectTodosSheet> {
               height: 4,
               margin: const EdgeInsets.only(top: 10),
               decoration: BoxDecoration(
-                color: AppColors.divider,
+                color: context.ox.divider,
                 borderRadius: BorderRadius.circular(20),
               ),
             ),
@@ -1175,12 +1091,12 @@ class _ProjectTodosSheetState extends ConsumerState<_ProjectTodosSheet> {
               child: Row(
                 children: [
                   const SizedBox(width: 36),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'To-Dos',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: context.ox.textStrong,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
@@ -1188,7 +1104,7 @@ class _ProjectTodosSheetState extends ConsumerState<_ProjectTodosSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(LucideIcons.x),
+                    icon: Icon(LucideIcons.x, color: context.ox.textMuted),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -1218,14 +1134,14 @@ class _ProjectTodosSheetState extends ConsumerState<_ProjectTodosSheet> {
                 ),
                 data: (items) {
                   if (items.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
                           'Nenhum item no checklist ainda.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.textSecondary,
+                            color: context.ox.textMuted,
                             fontFamily: 'Inter',
                           ),
                         ),
@@ -1311,10 +1227,10 @@ class _WorkerProjectCommentSheetState extends State<_WorkerProjectCommentSheet> 
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Novo comentario',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: context.ox.textStrong,
               fontSize: 16,
               fontWeight: FontWeight.w700,
               fontFamily: 'Inter',
@@ -1353,35 +1269,62 @@ class _ProjectHeader extends StatelessWidget {
     required this.job,
     required this.selectedLabels,
     required this.onLabelTap,
+    this.coverImageUrl,
   });
 
   final JobModel job;
   final List<String> selectedLabels;
   final VoidCallback onLabelTap;
+  final String? coverImageUrl;
 
   @override
   Widget build(BuildContext context) {
+    final avatar = CircleAvatar(
+      radius: 38,
+      backgroundColor: context.ox.surface2,
+      child: Text(
+        job.title.isNotEmpty ? job.title[0].toUpperCase() : 'P',
+        style: const TextStyle(
+          color: AppColors.primary,
+          fontSize: 28,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'Inter',
+        ),
+      ),
+    );
+
     return Column(
       children: [
-        CircleAvatar(
-          radius: 40,
-          backgroundColor: AppColors.surface2,
-          child: Text(
-            job.title.isNotEmpty ? job.title[0].toUpperCase() : 'P',
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Inter',
+        if (coverImageUrl != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              height: 210,
+              width: double.infinity,
+              child: OxCachedNetworkImage(
+                imageUrl: coverImageUrl!,
+                width: double.infinity,
+                height: 210,
+                fit: BoxFit.cover,
+                placeholderBorderRadius: 14,
+                errorWidget: (_, __, ___) => Container(
+                  height: 210,
+                  color: context.ox.surface2,
+                  child: const Icon(LucideIcons.imageOff, size: 40),
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 14),
+        ] else ...[
+          avatar,
+          const SizedBox(height: 10),
+        ],
         Text(
           job.title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: context.ox.textStrong,
             fontSize: 34,
             fontWeight: FontWeight.w700,
             fontFamily: 'Inter',
@@ -1392,8 +1335,8 @@ class _ProjectHeader extends StatelessWidget {
           Text(
             job.location,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 15,
               fontFamily: 'Inter',
             ),
@@ -1459,14 +1402,14 @@ class _TagChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.ox.surface2,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.divider),
+          border: Border.all(color: context.ox.divider),
         ),
         child: Text(
           '+ $label',
-          style: const TextStyle(
-            color: AppColors.textSecondary,
+          style: TextStyle(
+            color: context.ox.textMuted,
             fontSize: 13,
             fontWeight: FontWeight.w500,
             fontFamily: 'Inter',
@@ -1487,17 +1430,17 @@ class _PromoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.ox.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.ox.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Impress your customers',
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: context.ox.textStrong,
               fontSize: 20,
               fontWeight: FontWeight.w700,
               fontFamily: 'Inter',
@@ -1506,8 +1449,8 @@ class _PromoCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 14,
               fontFamily: 'Inter',
             ),
@@ -1516,13 +1459,13 @@ class _PromoCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             decoration: BoxDecoration(
-              color: const Color(0xFF212121),
+              color: context.ox.textStrong,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: const Text(
+            child: Text(
               'Share an Update',
               style: TextStyle(
-                color: Colors.white,
+                color: context.ox.scaffold,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Inter',
               ),
@@ -1554,9 +1497,9 @@ class _StatCard extends StatelessWidget {
     final inner = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.ox.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.ox.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1573,8 +1516,8 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             title,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: context.ox.textStrong,
               fontSize: 16,
               fontWeight: FontWeight.w600,
               fontFamily: 'Inter',
@@ -1583,8 +1526,8 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 12,
               fontFamily: 'Inter',
             ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../jobs/jobs_provider.dart';
 
 /// Full-screen picker shown before opening the native camera (CompanyCam-style).
@@ -73,10 +74,11 @@ class _ChooseProjectForCameraScreenState
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
     final jobsAsync = ref.watch(activeJobsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: ox.scaffold,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,10 +88,10 @@ class _ChooseProjectForCameraScreenState
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(LucideIcons.x, color: AppColors.textPrimary),
+                    icon: Icon(LucideIcons.x, color: ox.textStrong),
                     onPressed: () => context.pop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Choose a Project',
                       textAlign: TextAlign.center,
@@ -97,7 +99,7 @@ class _ChooseProjectForCameraScreenState
                         fontFamily: 'Inter',
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: ox.textStrong,
                       ),
                     ),
                   ),
@@ -110,18 +112,20 @@ class _ChooseProjectForCameraScreenState
               selectedIndex: _tabIndex,
               onChanged: (i) => setState(() => _tabIndex = i),
             ),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: ox.divider),
             if (_tabIndex == 4)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: TextField(
                   controller: _searchCtrl,
                   onChanged: (_) => setState(() {}),
+                  style: TextStyle(color: ox.textStrong),
                   decoration: InputDecoration(
                     hintText: 'Search projects…',
-                    prefixIcon: const Icon(LucideIcons.search, size: 20),
+                    hintStyle: TextStyle(color: ox.textMuted),
+                    prefixIcon: Icon(LucideIcons.search, size: 20, color: ox.textMuted),
                     filled: true,
-                    fillColor: AppColors.surface2,
+                    fillColor: ox.surface2,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -135,22 +139,22 @@ class _ChooseProjectForCameraScreenState
               ),
             Expanded(
               child: _tabIndex == 3
-                  ? const Center(
+                  ? Center(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               LucideIcons.map,
                               size: 48,
-                              color: AppColors.textTertiary,
+                              color: ox.textMuted,
                             ),
-                            SizedBox(height: 12),
+                            const SizedBox(height: 12),
                             Text(
                               'Map view coming soon.',
                               style: TextStyle(
-                                color: AppColors.textSecondary,
+                                color: ox.textMuted,
                                 fontFamily: 'Inter',
                                 fontSize: 15,
                               ),
@@ -186,8 +190,8 @@ class _ChooseProjectForCameraScreenState
                               _tabIndex == 2
                                   ? 'No offline drafts for projects.'
                                   : 'No projects found.',
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: ox.textMuted,
                                 fontFamily: 'Inter',
                                 fontSize: 14,
                               ),
@@ -195,7 +199,7 @@ class _ChooseProjectForCameraScreenState
                           );
                         }
                         return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                           itemCount: list.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 10),
                           itemBuilder: (context, i) {
@@ -216,35 +220,6 @@ class _ChooseProjectForCameraScreenState
           ],
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: Material(
-        elevation: 4,
-        borderRadius: BorderRadius.circular(28),
-        color: const Color(0xFF2563EB),
-        child: InkWell(
-          onTap: () => context.go('/projects'),
-          borderRadius: BorderRadius.circular(28),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.plus, color: Colors.white, size: 22),
-                SizedBox(width: 8),
-                Text(
-                  'New Project',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'Inter',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -262,6 +237,7 @@ class _TabStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -284,9 +260,7 @@ class _TabStrip extends StatelessWidget {
                       fontFamily: 'Inter',
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected
-                          ? AppColors.textPrimary
-                          : AppColors.textTertiary,
+                      color: selected ? ox.textStrong : ox.textMuted,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -294,9 +268,7 @@ class _TabStrip extends StatelessWidget {
                     height: 3,
                     width: selected ? 36 : 0,
                     decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.textPrimary
-                          : Colors.transparent,
+                      color: selected ? ox.textStrong : Colors.transparent,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -325,8 +297,9 @@ class _ProjectTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
     return Material(
-      color: AppColors.surface,
+      color: ox.surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -335,7 +308,7 @@ class _ProjectTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.divider),
+            border: Border.all(color: ox.divider),
           ),
           child: Row(
             children: [
@@ -344,10 +317,10 @@ class _ProjectTile extends StatelessWidget {
                 child: Container(
                   width: 56,
                   height: 56,
-                  color: AppColors.surface3,
-                  child: const Icon(
+                  color: ox.surface3,
+                  child: Icon(
                     LucideIcons.image,
-                    color: AppColors.textTertiary,
+                    color: ox.textMuted,
                     size: 28,
                   ),
                 ),
@@ -361,11 +334,11 @@ class _ProjectTile extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: ox.textStrong,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -373,29 +346,29 @@ class _ProjectTile extends StatelessWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: ox.textMuted,
                       ),
                     ),
                     if (distance.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         distance,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12,
-                          color: AppColors.textTertiary,
+                          color: ox.navMuted,
                         ),
                       ),
                     ],
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
-                color: AppColors.textTertiary,
+                color: ox.textMuted,
                 size: 20,
               ),
             ],

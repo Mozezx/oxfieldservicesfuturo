@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
+import '../active_phases/active_phase_card.dart';
+import '../active_phases/active_phases_provider.dart';
 import '../reviews/reviews_provider.dart';
 
 class HomeTab extends ConsumerWidget {
@@ -10,24 +13,30 @@ class HomeTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
     final reviewsAsync = ref.watch(pendingReviewsProvider);
+    final phasesAsync = ref.watch(activePhasesProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Controlo de Qualidade'),
+        title: Text(t.qualityControl),
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
-        onRefresh: () async => ref.invalidate(pendingReviewsProvider),
+        onRefresh: () async {
+          ref.invalidate(pendingReviewsProvider);
+          ref.invalidate(activePhasesProvider);
+        },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Resumo',
-                style: TextStyle(
+              // ── Resumo ────────────────────────────────────────────────
+              Text(
+                t.summary.toUpperCase(),
+                style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -53,7 +62,7 @@ class HomeTab extends ConsumerWidget {
                           Expanded(
                             child: _StatCard(
                               icon: LucideIcons.clipboardList,
-                              label: 'Pendentes',
+                              label: t.pending,
                               value: '$pending',
                               color: AppColors.warning,
                               onTap: () => context.go('/reviews'),
@@ -63,10 +72,10 @@ class HomeTab extends ConsumerWidget {
                           Expanded(
                             child: _StatCard(
                               icon: LucideIcons.mapPin,
-                              label: 'Com GPS',
+                              label: t.withGps,
                               value: '$withGps',
                               color: AppColors.info,
-                              onTap: () => context.go('/map'),
+                              onTap: () => context.go('/active-phases'),
                             ),
                           ),
                         ],
@@ -79,15 +88,15 @@ class HomeTab extends ConsumerWidget {
                             color: AppColors.successLight,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(LucideIcons.checkCircle2,
+                              const Icon(LucideIcons.checkCircle2,
                                   color: AppColors.success, size: 28),
-                              SizedBox(width: 14),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
-                                  'Todas as fases revisadas!\nNenhuma pendência no momento.',
-                                  style: TextStyle(
+                                  t.allReviewedMessage,
+                                  style: const TextStyle(
                                     color: AppColors.success,
                                     fontSize: 14,
                                     fontFamily: 'Inter',
@@ -98,9 +107,9 @@ class HomeTab extends ConsumerWidget {
                           ),
                         )
                       else ...[
-                        const Text(
-                          'Aguardando revisão',
-                          style: TextStyle(
+                        Text(
+                          t.awaitingReview.toUpperCase(),
+                          style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -122,8 +131,7 @@ class HomeTab extends ConsumerWidget {
                             width: double.infinity,
                             child: OutlinedButton(
                               onPressed: () => context.go('/reviews'),
-                              child: Text(
-                                  'Ver todas (${phases.length})'),
+                              child: Text(t.seeAll(phases.length)),
                             ),
                           ),
                         ],
@@ -132,6 +140,78 @@ class HomeTab extends ConsumerWidget {
                   );
                 },
               ),
+
+              const SizedBox(height: 32),
+
+              // ── Projetos em execução ──────────────────────────────────
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t.projectsInExecution.toUpperCase(),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => context.go('/active-phases'),
+                    child: Text(
+                      t.seeActivePhases,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              phasesAsync.when(
+                loading: () => const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary)),
+                error: (_, __) => const SizedBox.shrink(),
+                data: (phases) {
+                  if (phases.isEmpty) {
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.divider),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(LucideIcons.activity,
+                              size: 18, color: AppColors.textDisabled),
+                          const SizedBox(width: 10),
+                          Text(
+                            t.emptyStateNoActivePhases,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: phases
+                        .take(3)
+                        .map((p) => ActivePhaseCard(phase: p, compact: true))
+                        .toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 32),
             ],
           ),
         ),

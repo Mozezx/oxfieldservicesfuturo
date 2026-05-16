@@ -1,8 +1,9 @@
 import 'package:dio/dio.dart';
 
-/// Timeouts para multipart alinhados ao plano de performance.
-const Duration kMultipartSendTimeout = Duration(seconds: 60);
-const Duration kMultipartReceiveTimeout = Duration(seconds: 60);
+/// Send timeout generoso para suportar vídeos grandes (~50 MB) em redes móveis lentas.
+/// Receive timeout mantido curto — a resposta do servidor é pequena.
+const Duration kMultipartSendTimeout = Duration(minutes: 10);
+const Duration kMultipartReceiveTimeout = Duration(seconds: 120);
 
 bool _isRetriableMultipartFailure(DioException e) {
   switch (e.type) {

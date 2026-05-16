@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
@@ -33,29 +34,36 @@ class ProjectsListScreen extends ConsumerWidget {
         Supabase.instance.client.auth.currentUser?.email ??
         '');
 
-    return Scaffold(
-      body: _ProjectsListBody(
-        projectsAsync: projectsAsync,
-        filter: filter,
-        firstName: firstName,
-        me: me,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/redeem'),
-        backgroundColor: colors.accent,
-        foregroundColor: Colors.white,
-        tooltip: l.redeemAddByLink,
-        elevation: 4,
-        child: const Icon(LucideIcons.link, size: 22),
+      child: Scaffold(
+        body: _ProjectsListBody(
+          projectsAsync: projectsAsync,
+          filter: filter,
+          firstName: firstName,
+          me: me,
+        ),
       ),
     );
   }
 }
 
+String _greeting(AppLocalizations l) {
+  final h = DateTime.now().hour;
+  if (h < 12) return l.greetingMorning;
+  if (h < 18) return l.greetingAfternoon;
+  return l.greetingEvening;
+}
+
 String _firstName(String name) {
   if (name.isEmpty) return '';
-  final parts = name.split(' ');
-  return parts.first;
+  final cleaned = name.contains('@') ? name.split('@').first : name;
+  return cleaned.split(' ').first;
 }
 
 class _ProjectsListBody extends ConsumerWidget {
@@ -104,7 +112,7 @@ class _ProjectsListBody extends ConsumerWidget {
         slivers: [
           // Greeting SliverAppBar
           SliverAppBar(
-            expandedHeight: 140,
+            expandedHeight: 160,
             floating: true,
             snap: true,
             pinned: false,
@@ -128,8 +136,10 @@ class _ProjectsListBody extends ConsumerWidget {
                         children: [
                           Text(
                             firstName.isNotEmpty
-                                ? 'Olá, $firstName 👋'
-                                : 'Olá 👋',
+                                ? '${_greeting(l)}, $firstName 👋'
+                                : '${_greeting(l)} 👋',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: colors.textPrimary,
                               fontSize: 26,

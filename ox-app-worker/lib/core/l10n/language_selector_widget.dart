@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 import 'locale_provider.dart';
 
 class LanguageSelectorWidget extends ConsumerWidget {
@@ -18,9 +18,9 @@ class LanguageSelectorWidget extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.ox.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider),
+          border: Border.all(color: context.ox.divider),
         ),
         child: Row(
           children: [
@@ -28,10 +28,10 @@ class LanguageSelectorWidget extends ConsumerWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.12),
+                color: const Color(0xFF14B8C8).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.language, size: 18, color: AppColors.accent),
+              child: const Icon(Icons.language, size: 18, color: Color(0xFF14B8C8)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -40,8 +40,8 @@ class LanguageSelectorWidget extends ConsumerWidget {
                 children: [
                   Text(
                     t.languageSelectorTitle,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
+                    style: TextStyle(
+                      color: context.ox.textStrong,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Inter',
                       fontSize: 14,
@@ -50,8 +50,8 @@ class LanguageSelectorWidget extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     localeDisplayNames[currentLocale.languageCode] ?? currentLocale.languageCode,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: context.ox.textMuted,
                       fontSize: 12,
                       fontFamily: 'Inter',
                     ),
@@ -59,7 +59,7 @@ class LanguageSelectorWidget extends ConsumerWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right, size: 18, color: context.ox.textMuted),
           ],
         ),
       ),
@@ -69,11 +69,13 @@ class LanguageSelectorWidget extends ConsumerWidget {
   void _showLanguageSheet(BuildContext context, WidgetRef ref, Locale currentLocale) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
+      useRootNavigator: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _LanguageSheet(currentLocale: currentLocale, ref: ref),
+      builder: (ctx) => _LanguageSheet(currentLocale: currentLocale, ref: ref),
     );
   }
 }
@@ -88,7 +90,12 @@ class _LanguageSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        16,
+        24,
+        MediaQuery.of(context).viewPadding.bottom + 16,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +105,7 @@ class _LanguageSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.divider,
+                color: context.ox.divider,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -106,8 +113,8 @@ class _LanguageSheet extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             t.languageSelectorTitle,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
+            style: TextStyle(
+              color: context.ox.textStrong,
               fontWeight: FontWeight.w700,
               fontFamily: 'Inter',
               fontSize: 16,
@@ -152,11 +159,11 @@ class _LocaleOption extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.accent.withValues(alpha: 0.12)
+              ? const Color(0xFF14B8C8).withValues(alpha: 0.12)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.divider,
+            color: isSelected ? const Color(0xFF14B8C8) : context.ox.divider,
           ),
         ),
         child: Row(
@@ -165,7 +172,7 @@ class _LocaleOption extends StatelessWidget {
               child: Text(
                 localeDisplayNames[locale.languageCode] ?? locale.languageCode,
                 style: TextStyle(
-                  color: isSelected ? AppColors.accent : AppColors.textPrimary,
+                  color: isSelected ? const Color(0xFF14B8C8) : context.ox.textStrong,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   fontFamily: 'Inter',
                   fontSize: 15,
@@ -173,7 +180,7 @@ class _LocaleOption extends StatelessWidget {
               ),
             ),
             if (isSelected)
-              const Icon(Icons.check, size: 18, color: AppColors.accent),
+              const Icon(Icons.check, size: 18, color: Color(0xFF14B8C8)),
           ],
         ),
       ),

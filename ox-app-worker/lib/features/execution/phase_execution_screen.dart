@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:signature/signature.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/video_evidence_thumb.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/widgets/ox_app_bar.dart';
@@ -18,6 +17,7 @@ import '../../core/widgets/ox_button.dart';
 import '../../core/sync/evidence_sync.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../camera/camera_screen.dart' show CameraSessionArgs;
 import 'execution_provider.dart';
 import 'native_camera_helpers.dart';
 import 'voice_comment_sheet.dart';
@@ -32,40 +32,13 @@ Color _phaseStatusColor(String status) {
       return AppColors.success;
     case 'rejected':
       return AppColors.error;
+    case 'pending':
+      return AppColors.textSecondary;
     default:
       return AppColors.textDisabled;
   }
 }
 
-/// Enqueues start-phase once when the screen opens on a pending phase so the
-/// worker does not need to tap "Start phase".
-class _AutoStartPendingPhase extends ConsumerStatefulWidget {
-  const _AutoStartPendingPhase({required this.phaseId});
-
-  final String phaseId;
-
-  @override
-  ConsumerState<_AutoStartPendingPhase> createState() =>
-      _AutoStartPendingPhaseState();
-}
-
-class _AutoStartPendingPhaseState
-    extends ConsumerState<_AutoStartPendingPhase> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
-  }
-
-  Future<void> _run() async {
-    final phase = await ref.read(phaseExecutionProvider(widget.phaseId).future);
-    if (!mounted || phase == null || phase.status != 'pending') return;
-    await ref.read(startPhaseProvider(widget.phaseId).notifier).startPhase();
-  }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}
 
 String _phaseChecklistLabel(AppLocalizations t, String key) {
   switch (key) {
@@ -104,8 +77,6 @@ class PhaseExecutionScreen extends ConsumerWidget {
     final submitProgress = ref.watch(phaseSubmitProgressProvider(phaseId!));
     final startState = ref.watch(startPhaseProvider(phaseId!));
     final outboxAsync = ref.watch(phaseOutboxStatusProvider(phaseId!));
-    final signaturesAsync = ref.watch(phaseSignaturesProvider(phaseId!));
-    final signatureSubmitState = ref.watch(phaseSignatureSubmitProvider);
 
     ref.listen(phaseSubmitProvider(phaseId!), (previous, next) {
       final triggeredByAction = previous is AsyncLoading;
@@ -171,6 +142,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
           if (phase == null) {
             return const _NoActivePhaseScreen();
           }
+          final ox = context.ox;
           final checklistItems = phase.checklistItems.isNotEmpty
               ? phase.checklistItems
               : kPhaseChecklistKeys
@@ -189,9 +161,6 @@ class PhaseExecutionScreen extends ConsumerWidget {
                 .read(checklistProvider(phaseId!).notifier)
                 .syncKeys(checklistKeys);
           });
-          final allChecklistChecked =
-              checklistKeys.isNotEmpty && checklistKeys.every((k) => checklist[k] == true);
-
           return RefreshIndicator(
             color: AppColors.accent,
             onRefresh: () async {
@@ -207,16 +176,19 @@ class PhaseExecutionScreen extends ConsumerWidget {
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.fromLTRB(
+                24, 24, 24,
+                24 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: ox.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.divider),
+                      border: Border.all(color: ox.divider),
                     ),
                     child: IntrinsicHeight(
                       child: Row(
@@ -243,8 +215,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                                       Expanded(
                                         child: Text(
                                           t.phaseOrderAndName(phase.order, phase.name),
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
+                                          style: TextStyle(
+                                            color: ox.textStrong,
                                             fontSize: 18,
                                             fontWeight: FontWeight.w700,
                                             fontFamily: 'Inter',
@@ -260,8 +232,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     t.phaseAmountLabel(phase.amount.toStringAsFixed(2)),
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
+                                    style: TextStyle(
+                                      color: ox.textMuted,
                                       fontFamily: 'Inter',
                                       fontSize: 14,
                                     ),
@@ -369,8 +341,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(
                       '${(submitProgress.value * 100).round()}% • ${submitProgress.stepLabel == 'queueing' ? t.phaseUploadQueueing : submitProgress.stepLabel == 'upload_photo' ? t.phaseUploadPhoto : submitProgress.stepLabel == 'upload_video' ? t.phaseUploadVideo : t.phaseUploadFinishing}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: ox.textMuted,
                         fontSize: 12,
                         fontFamily: 'Inter',
                       ),
@@ -420,8 +392,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   message,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
+                                  style: TextStyle(
+                                    color: ox.textMuted,
                                     fontSize: 12,
                                     fontFamily: 'Inter',
                                   ),
@@ -443,8 +415,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                   ),
                   Text(
                     t.phaseChecklist,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: ox.textMuted,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.2,
@@ -452,11 +424,14 @@ class PhaseExecutionScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  ...checklistItems.map((item) => _ChecklistItem(
+                  ...checklistItems
+                      .where((item) => item.label.isNotEmpty)
+                      .map((item) => _ChecklistItem(
                         label: item.requiresPhoto
                             ? '${item.label} (${t.phaseAiChecklistRequiresPhoto})'
                             : item.label,
                         checked: checklist[item.key] ?? false,
+                        enabled: phase.status == 'in_progress',
                         onTap: () => ref
                             .read(checklistProvider(phaseId!).notifier)
                             .toggle(item.key),
@@ -465,8 +440,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Text(
                       t.phaseAiChecklistTitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: ox.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.2,
@@ -483,6 +458,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                               ? '${item.label} (${t.phaseAiChecklistRequiresPhoto})'
                               : item.label,
                           checked: item.checked,
+                          enabled: phase.status == 'in_progress',
                           onTap: () => ref
                               .read(evidenceDraftProvider(phaseId!).notifier)
                               .toggleAiWalkthroughChecklistItem(index),
@@ -492,64 +468,50 @@ class PhaseExecutionScreen extends ConsumerWidget {
                   ],
                   const SizedBox(height: 28),
                   if (phase.status == 'pending') ...[
-                    _AutoStartPendingPhase(phaseId: phase.id),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.accent.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.3),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: startState is AsyncLoading
+                            ? null
+                            : () => ref
+                                .read(startPhaseProvider(phase.id).notifier)
+                                .startPhase(),
+                        icon: startState is AsyncLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(LucideIcons.zap, size: 18),
+                        label: const Text('Iniciar Fase'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          minimumSize: const Size.fromHeight(52),
                         ),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: startState is AsyncLoading
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.accent,
-                                    ),
-                                  )
-                                : const Icon(LucideIcons.zap,
-                                    size: 20, color: AppColors.accent),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: startState is AsyncError
-                                ? Text(
-                                    startState.error.toString(),
-                                    style: const TextStyle(
-                                      color: AppColors.error,
-                                      fontSize: 13,
-                                      fontFamily: 'Inter',
-                                    ),
-                                  )
-                                : Text(
-                                    t.phaseStartingAutomatically,
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 13,
-                                      fontFamily: 'Inter',
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
                     ),
+                    if (startState is AsyncError) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        startState.error.toString(),
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 13,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                    ],
                   ] else ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           t.phaseEvidences,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          style: TextStyle(
+                            color: ox.textMuted,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 1.2,
@@ -643,10 +605,10 @@ class PhaseExecutionScreen extends ConsumerWidget {
                                           placeholderBorderRadius: 8,
                                           errorWidget: (_, __, ___) =>
                                               Container(
-                                            color: AppColors.surface2,
-                                            child: const Icon(
+                                            color: ox.surface2,
+                                            child: Icon(
                                               LucideIcons.image,
-                                              color: AppColors.textSecondary,
+                                              color: ox.textMuted,
                                             ),
                                           ),
                                         ),
@@ -708,8 +670,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                           ] else ...[
                             Text(
                               t.phaseSelectAtLeastPhotoAndVideo,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: ox.textMuted,
                                 fontSize: 12,
                                 fontFamily: 'Inter',
                               ),
@@ -719,11 +681,12 @@ class PhaseExecutionScreen extends ConsumerWidget {
                             SizedBox(
                               width: double.infinity,
                               child: FilledButton.icon(
-                                onPressed: () => _showAddContentSheet(
-                                  context,
-                                  ref,
-                                  phase.id,
-                                  t,
+                                onPressed: () => context.push(
+                                  '/camera/session',
+                                  extra: CameraSessionArgs(
+                                    projectId: phase.projectId,
+                                    phaseId: phase.id,
+                                  ),
                                 ),
                                 icon: const Icon(LucideIcons.camera, size: 18),
                                 label: Text(t.phaseAddPhotoOrVideo),
@@ -741,8 +704,8 @@ class PhaseExecutionScreen extends ConsumerWidget {
                                   draft.pendingImageCount,
                                   draft.pendingVideoCount,
                                 ),
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
+                                style: TextStyle(
+                                  color: ox.textMuted,
                                   fontSize: 12,
                                 ),
                               ),
@@ -785,89 +748,12 @@ class PhaseExecutionScreen extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
-                    signaturesAsync.when(
-                      data: (signatures) {
-                        final alreadySigned = signatures.isNotEmpty;
-                        final canSign = phase.status == 'in_progress' &&
-                            allChecklistChecked &&
-                            !alreadySigned;
-                        return Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.divider),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    alreadySigned
-                                        ? LucideIcons.badgeCheck
-                                        : LucideIcons.fileSignature,
-                                    size: 18,
-                                    color: alreadySigned
-                                        ? AppColors.accent
-                                        : AppColors.textSecondary,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    alreadySigned
-                                        ? t.phaseSignatureDoneTitle
-                                        : t.phaseSignatureTitle,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      fontFamily: 'Inter',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                alreadySigned
-                                    ? t.phaseSignatureDoneSubtitle
-                                    : t.phaseSignaturePendingSubtitle,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                  fontFamily: 'Inter',
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: canSign
-                                    ? () => _showSignatureSheet(
-                                          context,
-                                          ref,
-                                          phase.id,
-                                        )
-                                    : null,
-                                icon: const Icon(LucideIcons.penLine, size: 18),
-                                label: Text(t.phaseSignConclusionAction),
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(48),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      loading: () => const SizedBox.shrink(),
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
                     const SizedBox(height: 20),
                     if (phase.status == 'in_progress')
                       OxButton(
                         label: t.phaseSubmitButton,
                         icon: LucideIcons.send,
-                        isLoading: submitState is AsyncLoading ||
-                            signatureSubmitState is AsyncLoading,
+                        isLoading: submitState is AsyncLoading,
                         onPressed: ((phase.canSubmit &&
                                     phase.status == 'in_progress') ||
                                 (phase.status == 'in_progress' &&
@@ -895,8 +781,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                         child: Text(
                           t.phaseAddRequiredMedia,
                           style: TextStyle(
-                            color:
-                                AppColors.textSecondary.withValues(alpha: 0.7),
+                            color: ox.textMuted.withValues(alpha: 0.7),
                             fontSize: 12,
                             fontFamily: 'Inter',
                           ),
@@ -911,196 +796,6 @@ class PhaseExecutionScreen extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  Future<void> _showSignatureSheet(
-    BuildContext context,
-    WidgetRef ref,
-    String phaseId,
-  ) async {
-    final signatureController = SignatureController(
-      penStrokeWidth: 3,
-      penColor: Colors.black,
-      exportBackgroundColor: Colors.white,
-    );
-    final nameController = TextEditingController();
-    var isSubmitting = false;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final canConfirm = signatureController.isNotEmpty &&
-                nameController.text.trim().isNotEmpty &&
-                !isSubmitting;
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 16,
-                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)!.phaseSignSheetTitle,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.divider),
-                      ),
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            height: 180,
-                            width: double.infinity,
-                            child: Signature(
-                              controller: signatureController,
-                              backgroundColor: Colors.white,
-                            ),
-                          ),
-                          const Divider(height: 1, color: AppColors.divider),
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              AppLocalizations.of(context)!.phaseSignAboveHint,
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: nameController,
-                      onChanged: (_) => setModalState(() {}),
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontFamily: 'Inter',
-                      ),
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!.registerNameLabel,
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      AppLocalizations.of(context)!.phaseResponsibleRole,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            onPressed: isSubmitting
-                                ? null
-                                : () {
-                                    signatureController.clear();
-                                    setModalState(() {});
-                                  },
-                            child: Text(AppLocalizations.of(context)!.commonClear),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: canConfirm
-                                ? () async {
-                                    setModalState(() => isSubmitting = true);
-                                    try {
-                                      final bytes =
-                                          await signatureController.toPngBytes();
-                                      if (bytes == null || bytes.isEmpty) {
-                                        throw Exception(
-                                          AppLocalizations.of(context)!.phaseEmptySignatureError,
-                                        );
-                                      }
-                                      final payload =
-                                          'data:image/png;base64,${base64Encode(bytes)}';
-                                      await ref
-                                          .read(phaseSignatureSubmitProvider
-                                              .notifier)
-                                          .signPhase(
-                                            phaseId: phaseId,
-                                            signerName: nameController.text,
-                                            signatureData: payload,
-                                          );
-                                      if (!ctx.mounted || !context.mounted) {
-                                        return;
-                                      }
-                                      Navigator.of(ctx).pop();
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            AppLocalizations.of(context)!.phaseSignatureSavedSuccess,
-                                          ),
-                                          backgroundColor: AppColors.accent,
-                                        ),
-                                      );
-                                    } catch (e) {
-                                      if (!ctx.mounted || !context.mounted) {
-                                        return;
-                                      }
-                                      setModalState(() => isSubmitting = false);
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(e.toString()),
-                                          backgroundColor: AppColors.error,
-                                        ),
-                                      );
-                                    }
-                                  }
-                                : null,
-                            child: isSubmitting
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(AppLocalizations.of(context)!.phaseConfirmSignatureAction),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-    signatureController.dispose();
-    nameController.dispose();
   }
 
   Future<void> _runAiWalkthrough(
@@ -1173,7 +868,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1195,7 +890,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                     Text(
                       t.phaseAiWalkthroughSheetTitle,
                       style: TextStyle(
-                        color: AppColors.textPrimary,
+                        color: ctx.ox.textStrong,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
@@ -1279,7 +974,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1293,7 +988,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
               Text(
                 t.phaseAddContentTitle,
                 style: TextStyle(
-                  color: AppColors.textPrimary,
+                  color: ctx.ox.textStrong,
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
@@ -1301,7 +996,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
               const SizedBox(height: 6),
               Text(
                 t.phaseAddContentSubtitle,
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: TextStyle(color: ctx.ox.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 12),
               ListTile(
@@ -1363,7 +1058,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1490,10 +1185,14 @@ class PhaseExecutionScreen extends ConsumerWidget {
     switch (status) {
       case 'in_progress':
         return t.phaseStatusInProgress;
+      case 'under_review':
+        return 'Em revisão';
       case 'completed':
         return t.phaseStatusValidated;
-      default:
+      case 'pending':
         return t.phaseStatusPending;
+      default:
+        return status;
     }
   }
 }
@@ -1511,6 +1210,7 @@ class _LocalMediaThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
     final file = File(filePath);
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
@@ -1519,21 +1219,21 @@ class _LocalMediaThumb extends StatelessWidget {
           Container(
             width: 88,
             height: 88,
-            color: AppColors.surface2,
+            color: ox.surface2,
             child: isVideo
-                ? const Center(
+                ? Center(
                     child: Icon(
                       LucideIcons.video,
-                      color: AppColors.textSecondary,
+                      color: ox.textMuted,
                     ),
                   )
                 : Image.file(
                     file,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Center(
+                    errorBuilder: (_, __, ___) => Center(
                       child: Icon(
                         LucideIcons.imageOff,
-                        color: AppColors.textSecondary,
+                        color: ox.textMuted,
                       ),
                     ),
                   ),
@@ -1568,57 +1268,63 @@ class _ChecklistItem extends StatelessWidget {
     required this.label,
     required this.checked,
     required this.onTap,
+    this.enabled = true,
   });
 
   final String label;
   final bool checked;
   final VoidCallback onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
+    final effectiveChecked = checked;
     return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: checked
-              ? AppColors.accent.withValues(alpha: 0.08)
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: checked
-                ? AppColors.accent.withValues(alpha: 0.3)
-                : AppColors.divider,
+      onTap: enabled ? onTap : null,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.6,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: effectiveChecked
+                ? AppColors.accent.withValues(alpha: 0.12)
+                : ox.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: effectiveChecked
+                  ? AppColors.accent.withValues(alpha: 0.4)
+                  : ox.divider,
+            ),
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                checked ? LucideIcons.checkSquare : LucideIcons.square,
-                color: checked ? AppColors.accent : AppColors.textSecondary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color:
-                      checked ? AppColors.textPrimary : AppColors.textSecondary,
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  fontWeight: checked ? FontWeight.w500 : FontWeight.w400,
-                  height: 1.35,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  effectiveChecked ? LucideIcons.checkSquare : LucideIcons.square,
+                  color: effectiveChecked ? AppColors.accent : ox.textMuted,
+                  size: 20,
                 ),
-                softWrap: true,
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: effectiveChecked ? ox.textStrong : ox.textMuted,
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: effectiveChecked ? FontWeight.w500 : FontWeight.w400,
+                    height: 1.35,
+                  ),
+                  softWrap: true,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1648,19 +1354,19 @@ class _SubmitConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.ox.surface,
       title: Text(
         t.phaseSubmitDialogTitle,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
+        style: TextStyle(
+          color: context.ox.textStrong,
           fontFamily: 'Inter',
           fontWeight: FontWeight.w700,
         ),
       ),
       content: Text(
         t.phaseSubmitDialogContent,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: context.ox.textMuted,
           fontFamily: 'Inter',
           fontSize: 14,
         ),
@@ -1669,13 +1375,13 @@ class _SubmitConfirmDialog extends StatelessWidget {
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           child: Text(t.commonCancel,
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: context.ox.textMuted)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, true),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.primary,
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
           ),
           child: Text(t.dialogSend,
               style: const TextStyle(fontWeight: FontWeight.w700)),

@@ -435,7 +435,7 @@ abstract class AppLocalizations {
   /// No description provided for @navTools.
   ///
   /// In pt, this message translates to:
-  /// **'Ferramentas'**
+  /// **'Ferram.'**
   String get navTools;
 
   /// No description provided for @navProfile.
@@ -2175,13 +2175,13 @@ abstract class AppLocalizations {
   /// No description provided for @notifProjectMatchedTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Projeto atualizado'**
+  /// **'Projeto em andamento'**
   String get notifProjectMatchedTitle;
 
   /// No description provided for @notifProjectMatchedBody.
   ///
   /// In pt, this message translates to:
-  /// **'O projeto \"{projectTitle}\" avançou no fluxo.'**
+  /// **'{projectTitle} está em andamento e aguarda execução.'**
   String notifProjectMatchedBody(String projectTitle);
 
   /// No description provided for @notifProjectClosingTitle.
@@ -2223,28 +2223,28 @@ abstract class AppLocalizations {
   /// No description provided for @notifPhaseEvidenceUploadedClientTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Novas evidências'**
+  /// **'Novas atualizações'**
   String get notifPhaseEvidenceUploadedClientTitle;
 
   /// No description provided for @notifPhaseEvidenceUploadedClientBody.
   ///
   /// In pt, this message translates to:
-  /// **'O trabalhador enviou evidências para a fase \"{phaseName}\" em \"{projectTitle}\".'**
+  /// **'{workerName} enviou atualizações em {phaseName}.'**
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle);
+      String workerName, String phaseName, String projectTitle);
 
   /// No description provided for @notifPhaseEvidenceUploadedAdminTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Evidências recebidas'**
+  /// **'Novas atualizações'**
   String get notifPhaseEvidenceUploadedAdminTitle;
 
   /// No description provided for @notifPhaseEvidenceUploadedAdminBody.
   ///
   /// In pt, this message translates to:
-  /// **'Projeto \"{projectTitle}\" — fase \"{phaseName}\".'**
+  /// **'{workerName} enviou atualizações em {phaseName}.'**
   String notifPhaseEvidenceUploadedAdminBody(
-      String projectTitle, String phaseName);
+      String workerName, String projectTitle, String phaseName);
 
   /// No description provided for @notifPhaseUnderReviewClientTitle.
   ///

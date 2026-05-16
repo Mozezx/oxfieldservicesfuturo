@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 
 class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
   const OxAppBar({
@@ -21,9 +21,10 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
     return AppBar(
-      backgroundColor: AppColors.navBackground,
-      foregroundColor: AppColors.textPrimary,
+      backgroundColor: ox.navBg,
+      foregroundColor: ox.textStrong,
       elevation: 0,
       centerTitle: centerTitle,
       leading: leading,
@@ -33,8 +34,8 @@ class OxAppBar extends StatelessWidget implements PreferredSizeWidget {
           : title != null
               ? Text(
                   title!,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: ox.textStrong,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Inter',

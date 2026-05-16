@@ -724,11 +724,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get notifProjectMatchedTitle => 'Project bijgewerkt';
+  String get notifProjectMatchedTitle => 'Project in uitvoering';
 
   @override
   String notifProjectMatchedBody(String projectTitle) {
-    return 'Het project \"$projectTitle\" is verder in de workflow.';
+    return '$projectTitle is in uitvoering en wacht op executie.';
   }
 
   @override
@@ -772,21 +772,21 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get notifPhaseEvidenceUploadedClientTitle => 'Nieuw bewijs';
+  String get notifPhaseEvidenceUploadedClientTitle => 'Nieuwe updates';
 
   @override
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle) {
-    return 'De werknemer heeft bewijs ingediend voor fase \"$phaseName\" in \"$projectTitle\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName stuurde updates naar $phaseName.';
   }
 
   @override
-  String get notifPhaseEvidenceUploadedAdminTitle => 'Bewijs ontvangen';
+  String get notifPhaseEvidenceUploadedAdminTitle => 'Nieuwe updates';
 
   @override
   String notifPhaseEvidenceUploadedAdminBody(
-      String phaseName, String projectTitle) {
-    return 'Project \"$projectTitle\" — fase \"$phaseName\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName stuurde updates naar $phaseName.';
   }
 
   @override
@@ -1106,4 +1106,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get publicProjectPendingInvoices => 'Openstaande facturen';
+
+  @override
+  String get greetingMorning => 'Goedemorgen';
+
+  @override
+  String get greetingAfternoon => 'Goedemiddag';
+
+  @override
+  String get greetingEvening => 'Goedenavond';
 }

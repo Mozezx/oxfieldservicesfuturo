@@ -1,3 +1,6 @@
+# Ignored folders
+ox-app-worker-react-n/
+
 # Dependencies
 node_modules/
 .pnp

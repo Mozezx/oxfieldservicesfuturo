@@ -1395,13 +1395,13 @@ abstract class AppLocalizations {
   /// No description provided for @notifProjectMatchedTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Projeto atualizado'**
+  /// **'Projeto em andamento'**
   String get notifProjectMatchedTitle;
 
   /// No description provided for @notifProjectMatchedBody.
   ///
   /// In pt, this message translates to:
-  /// **'O projeto \"{projectTitle}\" avançou no fluxo.'**
+  /// **'{projectTitle} está em andamento e aguarda execução.'**
   String notifProjectMatchedBody(String projectTitle);
 
   /// No description provided for @notifProjectActivatedTitle.
@@ -1467,28 +1467,28 @@ abstract class AppLocalizations {
   /// No description provided for @notifPhaseEvidenceUploadedClientTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Novas evidências'**
+  /// **'Novas atualizações'**
   String get notifPhaseEvidenceUploadedClientTitle;
 
   /// No description provided for @notifPhaseEvidenceUploadedClientBody.
   ///
   /// In pt, this message translates to:
-  /// **'O trabalhador enviou evidências para a fase \"{phaseName}\" em \"{projectTitle}\".'**
+  /// **'{workerName} enviou atualizações em {phaseName}.'**
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle);
+      String workerName, String phaseName, String projectTitle);
 
   /// No description provided for @notifPhaseEvidenceUploadedAdminTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Evidências recebidas'**
+  /// **'Novas atualizações'**
   String get notifPhaseEvidenceUploadedAdminTitle;
 
   /// No description provided for @notifPhaseEvidenceUploadedAdminBody.
   ///
   /// In pt, this message translates to:
-  /// **'Projeto \"{projectTitle}\" — fase \"{phaseName}\".'**
+  /// **'{workerName} enviou atualizações em {phaseName}.'**
   String notifPhaseEvidenceUploadedAdminBody(
-      String phaseName, String projectTitle);
+      String workerName, String phaseName, String projectTitle);
 
   /// No description provided for @notifPhaseUnderReviewTitle.
   ///
@@ -2005,6 +2005,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Faturas em aberto'**
   String get publicProjectPendingInvoices;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bom dia'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In pt, this message translates to:
+  /// **'Boa tarde'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In pt, this message translates to:
+  /// **'Boa noite'**
+  String get greetingEvening;
 }
 
 class _AppLocalizationsDelegate

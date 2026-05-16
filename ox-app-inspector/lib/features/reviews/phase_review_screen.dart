@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import 'package:video_player/video_player.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/app_localizations.dart';
 import 'reviews_provider.dart';
 
 class PhaseReviewScreen extends ConsumerStatefulWidget {
@@ -28,10 +30,12 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
   }
 
   Future<void> _submit(String action) async {
+    final t = AppLocalizations.of(context);
+
     if (action == 'reject' && _commentCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Escreva o motivo da rejeição antes de continuar.'),
+        SnackBar(
+          content: Text(t.rejectCommentRequired),
           backgroundColor: AppColors.error,
         ),
       );
@@ -40,26 +44,30 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text(action == 'approve' ? 'Aprovar fase?' : 'Rejeitar fase?'),
-        content: Text(action == 'approve'
-            ? 'A fase será marcada como concluída e o worker será notificado.'
-            : 'A fase será devolvida para o worker corrigir com o seu comentário.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor:
-                  action == 'approve' ? AppColors.success : AppColors.error,
+      builder: (ctx) {
+        final td = AppLocalizations.of(ctx);
+        return AlertDialog(
+          title: Text(
+              action == 'approve' ? td.approvePhaseTitle : td.rejectPhaseTitle),
+          content: Text(action == 'approve'
+              ? td.approvePhaseConfirm
+              : td.rejectPhaseConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(td.cancel),
             ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(action == 'approve' ? 'Aprovar' : 'Rejeitar'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor:
+                    action == 'approve' ? AppColors.success : AppColors.error,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(action == 'approve' ? td.approve : td.reject),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -79,11 +87,12 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
       ref.invalidate(pendingReviewsProvider);
 
       if (mounted) {
+        final t2 = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(action == 'approve'
-                ? 'Fase aprovada com sucesso!'
-                : 'Fase devolvida para correção.'),
+                ? t2.approvedSuccess
+                : t2.rejectedSuccess),
             backgroundColor:
                 action == 'approve' ? AppColors.success : AppColors.warning,
           ),
@@ -94,7 +103,7 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro: ${e.toString()}'),
+            content: Text('${AppLocalizations.of(context).errorGeneric}\n${e.toString()}'),
             backgroundColor: AppColors.error,
           ),
         );
@@ -110,7 +119,7 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inspeção de Fase'),
+        title: Text(AppLocalizations.of(context).reviewScreenTitle),
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => context.go('/reviews'),
@@ -123,7 +132,12 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
           child: Text(e.toString(),
               style: const TextStyle(color: AppColors.error)),
         ),
-        data: (phase) => _buildContent(phase),
+        data: (phase) => RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: () async =>
+              ref.invalidate(phaseReviewDetailProvider(widget.phaseId)),
+          child: _buildContent(phase),
+        ),
       ),
     );
   }
@@ -307,117 +321,76 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
             const SizedBox(height: 20),
           ],
 
-          // ── Checklist ────────────────────────────────────────────────────
-          _SectionTitle(icon: LucideIcons.listChecks, title: 'Checklist'),
-          const SizedBox(height: 12),
-          if (phase.checklists.isEmpty)
-            const _EmptySection(label: 'Sem checklist definido')
-          else
-            ...phase.checklists.map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
+          // ── Comentário do inspetor ───────────────────────────────────────
+          Builder(builder: (ctx) {
+            final t = AppLocalizations.of(ctx);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SectionTitle(
+                  icon: LucideIcons.messageSquare,
+                  title: t.inspectorCommentTitle,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  t.commentNote,
+                  style: const TextStyle(
+                    color: AppColors.textTertiary,
+                    fontSize: 11,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _commentCtrl,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText: t.commentHint,
+                    hintStyle:
+                        const TextStyle(color: AppColors.textDisabled),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Row(
                   children: [
-                    Icon(
-                      item.done
-                          ? LucideIcons.checkSquare
-                          : LucideIcons.square,
-                      size: 18,
-                      color: item.done
-                          ? AppColors.success
-                          : AppColors.textDisabled,
-                    ),
-                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        item.label,
-                        style: TextStyle(
-                          color: item.done
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
-                          fontSize: 14,
-                          fontFamily: 'Inter',
-                          decoration: item.done
-                              ? null
-                              : TextDecoration.none,
+                      child: OutlinedButton.icon(
+                        onPressed:
+                            _submitting ? null : () => _submit('reject'),
+                        icon: const Icon(LucideIcons.x, size: 18),
+                        label: Text(t.reject),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          side: const BorderSide(color: AppColors.error),
+                          minimumSize: const Size.fromHeight(52),
                         ),
                       ),
                     ),
-                    if (item.requiresPhoto)
-                      const Icon(LucideIcons.camera,
-                          size: 14, color: AppColors.textTertiary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed:
+                            _submitting ? null : () => _submit('approve'),
+                        icon: _submitting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(LucideIcons.check, size: 18),
+                        label: Text(t.approve),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ),
-          const SizedBox(height: 24),
-
-          // ── Comentário do inspetor ───────────────────────────────────────
-          _SectionTitle(
-            icon: LucideIcons.messageSquare,
-            title: 'Comentário do inspetor',
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Opcional para aprovação · Obrigatório para rejeição',
-            style: TextStyle(
-              color: AppColors.textTertiary,
-              fontSize: 11,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _commentCtrl,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              hintText:
-                  'Descreva o que observou ou o motivo da rejeição...',
-              hintStyle: TextStyle(color: AppColors.textDisabled),
-            ),
-          ),
-          const SizedBox(height: 28),
-
-          // ── Botões ───────────────────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _submitting
-                      ? null
-                      : () => _submit('reject'),
-                  icon: const Icon(LucideIcons.x, size: 18),
-                  label: const Text('Rejeitar'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    side: const BorderSide(color: AppColors.error),
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _submitting
-                      ? null
-                      : () => _submit('approve'),
-                  icon: _submitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(LucideIcons.check, size: 18),
-                  label: const Text('Aprovar'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                ),
-              ),
-            ],
-          ),
+              ],
+            );
+          }),
           const SizedBox(height: 32),
         ],
       ),
@@ -427,34 +400,109 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
   void _showFullscreen(String url, bool isVideo) {
     showDialog(
       context: context,
-      builder: (_) => Dialog.fullscreen(
-        child: Stack(
-          children: [
-            Center(
-              child: isVideo
-                  ? const Icon(LucideIcons.video,
-                      size: 80, color: Colors.white)
-                  : InteractiveViewer(
-                      child: CachedNetworkImage(
-                        imageUrl: url,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-            ),
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: IconButton(
-                    icon: const Icon(LucideIcons.x, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
+      barrierColor: Colors.black87,
+      builder: (_) => _MediaFullscreenDialog(url: url, isVideo: isVideo),
+    );
+  }
+}
+
+class _MediaFullscreenDialog extends StatefulWidget {
+  const _MediaFullscreenDialog({required this.url, required this.isVideo});
+
+  final String url;
+  final bool isVideo;
+
+  @override
+  State<_MediaFullscreenDialog> createState() => _MediaFullscreenDialogState();
+}
+
+class _MediaFullscreenDialogState extends State<_MediaFullscreenDialog> {
+  VideoPlayerController? _controller;
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isVideo) {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+        ..initialize().then((_) {
+          if (mounted) {
+            setState(() => _initialized = true);
+            _controller!.play();
+          }
+        });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog.fullscreen(
+      backgroundColor: Colors.black,
+      child: Stack(
+        children: [
+          Center(
+            child: widget.isVideo ? _buildVideo() : _buildImage(),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black45,
                   ),
+                  icon: const Icon(LucideIcons.x, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImage() {
+    return InteractiveViewer(
+      child: CachedNetworkImage(
+        imageUrl: widget.url,
+        fit: BoxFit.contain,
+        placeholder: (_, __) =>
+            const CircularProgressIndicator(color: Colors.white),
+        errorWidget: (_, __, ___) =>
+            const Icon(LucideIcons.imageOff, size: 64, color: Colors.white54),
+      ),
+    );
+  }
+
+  Widget _buildVideo() {
+    if (!_initialized || _controller == null) {
+      return const CircularProgressIndicator(color: Colors.white);
+    }
+    return GestureDetector(
+      onTap: () => setState(() {
+        _controller!.value.isPlaying
+            ? _controller!.pause()
+            : _controller!.play();
+      }),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AspectRatio(
+            aspectRatio: _controller!.value.aspectRatio,
+            child: VideoPlayer(_controller!),
+          ),
+          if (!_controller!.value.isPlaying)
+            const Icon(LucideIcons.playCircle,
+                size: 64, color: Colors.white70),
+        ],
       ),
     );
   }

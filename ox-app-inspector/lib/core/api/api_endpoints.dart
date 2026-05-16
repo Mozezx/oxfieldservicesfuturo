@@ -23,6 +23,7 @@ class ApiEndpoints {
 
   // Inspector
   static const inspectorPendingReviews = '/inspector/pending-reviews';
+  static const inspectorActivePhases = '/inspector/active-phases';
   static String inspectorReviewPhase(String phaseId) =>
       '/inspector/phases/$phaseId/review';
 

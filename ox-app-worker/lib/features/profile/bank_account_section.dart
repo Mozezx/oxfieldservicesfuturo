@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/user_error_message.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
@@ -49,9 +50,9 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.ox.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: context.ox.divider),
       ),
       child: statusAsync.when(
         loading: () => const OxShimmerBox(
@@ -79,8 +80,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
             const SizedBox(height: 12),
             Text(
               t.bankConnectBrowserHint,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.ox.textMuted,
                 fontSize: 12,
                 height: 1.35,
                 fontFamily: 'Inter',
@@ -126,8 +127,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
     return [
       Text(
         t.bankConnectBrowserHint,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
+        style: TextStyle(
+          color: context.ox.textMuted,
           fontSize: 12,
           fontFamily: 'Inter',
         ),
@@ -143,8 +144,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
         return [
           Text(
             t.bankNotStartedDesc,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 13,
               fontFamily: 'Inter',
             ),
@@ -166,8 +167,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
         return [
           Text(
             t.bankPendingDesc,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 13,
               fontFamily: 'Inter',
             ),
@@ -188,8 +189,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
                         Expanded(
                           child: Text(
                             line,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: context.ox.textStrong,
                               fontSize: 12,
                               fontFamily: 'Inter',
                             ),
@@ -219,14 +220,14 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: context.ox.surface2,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: context.ox.divider),
               ),
               child: Row(
                 children: [
                   const Icon(LucideIcons.landmark,
-                      size: 20, color: AppColors.accent),
+                      size: 20, color: AppColors.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -234,8 +235,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
                       children: [
                         Text(
                           status.bankAccount!.bankName ?? t.bankAccountDefault,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: context.ox.textStrong,
                             fontWeight: FontWeight.w600,
                             fontFamily: 'Inter',
                             fontSize: 14,
@@ -244,8 +245,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
                         const SizedBox(height: 2),
                         Text(
                           '•••• ${status.bankAccount!.last4} · ${status.bankAccount!.currency}',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          style: TextStyle(
+                            color: context.ox.textMuted,
                             fontSize: 12,
                             fontFamily: 'Inter',
                           ),
@@ -260,8 +261,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
           ],
           Text(
             t.bankActivePaymentInfo,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              color: context.ox.textMuted,
               fontSize: 12,
               fontFamily: 'Inter',
             ),
@@ -308,8 +309,8 @@ class _BankAccountSectionState extends ConsumerState<BankAccountSection>
                   ..._dedupedHumanized(t, status.pastDue).take(12).map(
                         (line) => Text(
                           '• $line',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: context.ox.textStrong,
                             fontSize: 12,
                             fontFamily: 'Inter',
                           ),
@@ -466,12 +467,12 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(LucideIcons.landmark, size: 18, color: AppColors.accent),
+        const Icon(LucideIcons.landmark, size: 18, color: AppColors.primary),
         const SizedBox(width: 10),
         Text(
           t.bankSection,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
+          style: TextStyle(
+            color: context.ox.textMuted,
             fontSize: 12,
             fontWeight: FontWeight.w600,
             letterSpacing: 1.2,

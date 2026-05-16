@@ -1179,11 +1179,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifProjectMatchedTitle => 'Project updated';
+  String get notifProjectMatchedTitle => 'Project in progress';
 
   @override
   String notifProjectMatchedBody(String projectTitle) {
-    return 'The project \"$projectTitle\" moved forward in the flow.';
+    return '$projectTitle is in progress and awaiting execution.';
   }
 
   @override
@@ -1211,21 +1211,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifPhaseEvidenceUploadedClientTitle => 'New evidence';
+  String get notifPhaseEvidenceUploadedClientTitle => 'New updates';
 
   @override
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle) {
-    return 'The worker submitted evidence for phase \"$phaseName\" on \"$projectTitle\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName sent updates to $phaseName.';
   }
 
   @override
-  String get notifPhaseEvidenceUploadedAdminTitle => 'Evidence received';
+  String get notifPhaseEvidenceUploadedAdminTitle => 'New updates';
 
   @override
   String notifPhaseEvidenceUploadedAdminBody(
-      String projectTitle, String phaseName) {
-    return 'Project \"$projectTitle\" — phase \"$phaseName\".';
+      String workerName, String projectTitle, String phaseName) {
+    return '$workerName sent updates to $phaseName.';
   }
 
   @override

@@ -724,11 +724,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifProjectMatchedTitle => 'Project updated';
+  String get notifProjectMatchedTitle => 'Project in progress';
 
   @override
   String notifProjectMatchedBody(String projectTitle) {
-    return 'The project \"$projectTitle\" has advanced in the workflow.';
+    return '$projectTitle is in progress and awaiting execution.';
   }
 
   @override
@@ -772,21 +772,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifPhaseEvidenceUploadedClientTitle => 'New evidence';
+  String get notifPhaseEvidenceUploadedClientTitle => 'New updates';
 
   @override
   String notifPhaseEvidenceUploadedClientBody(
-      String phaseName, String projectTitle) {
-    return 'The worker submitted evidence for phase \"$phaseName\" in \"$projectTitle\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName sent updates to $phaseName.';
   }
 
   @override
-  String get notifPhaseEvidenceUploadedAdminTitle => 'Evidence received';
+  String get notifPhaseEvidenceUploadedAdminTitle => 'New updates';
 
   @override
   String notifPhaseEvidenceUploadedAdminBody(
-      String phaseName, String projectTitle) {
-    return 'Project \"$projectTitle\" — phase \"$phaseName\".';
+      String workerName, String phaseName, String projectTitle) {
+    return '$workerName sent updates to $phaseName.';
   }
 
   @override
@@ -1106,4 +1106,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publicProjectPendingInvoices => 'Pending invoices';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
 }
