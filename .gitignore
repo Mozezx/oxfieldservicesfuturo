@@ -57,6 +57,7 @@ dist/
 # React / Next
 .next/
 out/
+*.tsbuildinfo
 
 # Coverage
 coverage/
