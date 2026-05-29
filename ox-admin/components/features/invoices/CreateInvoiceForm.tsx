@@ -83,6 +83,8 @@ export function CreateInvoiceForm({
   const [clientPhone, setClientPhone] = useState('')
   const [clientNif, setClientNif] = useState('')
   const [clientAddress, setClientAddress] = useState('')
+  const [clientCountry, setClientCountry] = useState('PT')
+  const [clientIsBusiness, setClientIsBusiness] = useState(true)
   const [dueDate, setDueDate] = useState('')
   const [notes, setNotes] = useState('')
   const [feePercent, setFeePercent] = useState(() =>
@@ -108,6 +110,8 @@ export function CreateInvoiceForm({
     setClientPhone(existing.clientPhone ?? '')
     setClientNif(existing.clientNif ?? '')
     setClientAddress(existing.clientAddress ?? '')
+    setClientCountry(existing.clientCountry ?? 'PT')
+    setClientIsBusiness(existing.clientIsBusiness ?? true)
     setDueDate(
       existing.dueDate ? existing.dueDate.slice(0, 10) : '',
     )
@@ -179,7 +183,12 @@ export function CreateInvoiceForm({
       toast.error(t('errorProject'))
       return
     }
-    if (!clientNif.trim() || !clientAddress.trim()) {
+    const countryUpper = clientCountry.toUpperCase()
+    const nifRequired = countryUpper === 'PT' || clientIsBusiness
+    if (
+      (nifRequired && !clientNif.trim()) ||
+      !clientAddress.trim()
+    ) {
       toast.error(t('errorFiscalFields'))
       return
     }
@@ -204,6 +213,8 @@ export function CreateInvoiceForm({
       clientPhone: clientPhone.trim() || undefined,
       clientNif: clientNif.trim() || undefined,
       clientAddress: clientAddress.trim() || undefined,
+      clientCountry: countryUpper,
+      clientIsBusiness,
       dueDate: dueDate || undefined,
       notes: notes.trim() || undefined,
       feePercent: feeSafe,
@@ -326,11 +337,76 @@ export function CreateInvoiceForm({
         />
         <p className="text-xs text-text-muted">{t('fiscalFieldsHint')}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-sm font-medium text-text-primary block mb-1.5">
+              {t('clientCountry')}
+            </label>
+            <select
+              value={clientCountry}
+              onChange={(e) => setClientCountry(e.target.value)}
+              className={cn(
+                'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary',
+                'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
+              )}
+            >
+              {[
+                'PT',
+                'BE',
+                'ES',
+                'FR',
+                'DE',
+                'NL',
+                'IT',
+                'LU',
+                'IE',
+                'AT',
+                'DK',
+                'FI',
+                'SE',
+                'PL',
+                'CZ',
+                'GR',
+                'HR',
+                'HU',
+                'RO',
+                'BG',
+                'EE',
+                'LV',
+                'LT',
+                'SK',
+                'SI',
+                'CY',
+                'MT',
+              ].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+              <option value="GB">GB (UK)</option>
+              <option value="CH">CH</option>
+              <option value="US">US</option>
+              <option value="BR">BR</option>
+              <option value="OT">— Outro</option>
+            </select>
+          </div>
+          <label className="flex items-center gap-2 pt-7 select-none">
+            <input
+              type="checkbox"
+              checked={clientIsBusiness}
+              onChange={(e) => setClientIsBusiness(e.target.checked)}
+              className="w-4 h-4 rounded border-border accent-accent"
+            />
+            <span className="text-sm text-text-primary">
+              {t('clientIsBusiness')}
+            </span>
+          </label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label={t('clientNif')}
+            label={t(clientCountry === 'PT' ? 'clientNif' : 'clientVat')}
             value={clientNif}
             onChange={(e) => setClientNif(e.target.value)}
-            required
+            required={clientCountry === 'PT' || clientIsBusiness}
           />
           <Input
             label={t('clientAddress')}
@@ -339,6 +415,8 @@ export function CreateInvoiceForm({
             required
           />
         </div>
+        <RegimePreview country={clientCountry} isBusiness={clientIsBusiness} />
+
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
@@ -477,5 +555,33 @@ export function CreateInvoiceForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+const EU_MEMBER_STATES_FRONT = new Set([
+  'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR',
+  'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL',
+  'PT', 'RO', 'SE', 'SI', 'SK',
+])
+
+function RegimePreview({
+  country,
+  isBusiness,
+}: {
+  country: string
+  isBusiness: boolean
+}) {
+  const t = useTranslations('invoices.form')
+  const c = country.toUpperCase()
+  let key: 'regimePtNormal' | 'regimeReverseCharge' | 'regimeEuB2c' | 'regimeExport'
+  if (c === 'PT') key = 'regimePtNormal'
+  else if (EU_MEMBER_STATES_FRONT.has(c)) {
+    key = isBusiness ? 'regimeReverseCharge' : 'regimeEuB2c'
+  } else key = 'regimeExport'
+  return (
+    <div className="text-xs px-3 py-2 rounded-md bg-surface-hover/40 border border-border/60 text-text-secondary">
+      <span className="font-medium text-text-primary">{t('regimeLabel')}: </span>
+      {t(key)}
+    </div>
   )
 }

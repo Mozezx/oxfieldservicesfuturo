@@ -4,10 +4,12 @@ import { ToconlineConfig } from './toconline.config';
 import { ToconlineAuthService } from './toconline-auth.service';
 import { toconlineFetchJson, unwrapAttributes, unwrapDataArray } from './toconline-http';
 import type { ToconlineJson, ToconlineSalesDocumentLine } from './types/toconline.types';
+import { resolveVatRegime, type VatRegime } from './tax-resolver';
 
 export type CreateSalesDocumentResult = {
   docId: string;
   docNumber: string | null;
+  regime: VatRegime;
 };
 
 @Injectable()
@@ -28,16 +30,22 @@ export class ToconlineSalesDocumentService {
 
   private linesFromItems(
     items: InvoiceItem[],
-    taxCode: string,
+    regime: VatRegime,
   ): ToconlineSalesDocumentLine[] {
-    return items.map((row) => ({
-      item_type: 'Service' as const,
-      description: row.description,
-      quantity: Number(row.quantity),
-      unit_price: Number(row.unitPrice),
-      tax_code: taxCode,
-      tax_country_region: 'PT',
-    }));
+    return items.map((row) => {
+      const line: ToconlineSalesDocumentLine = {
+        item_type: 'Service' as const,
+        description: row.description,
+        quantity: Number(row.quantity),
+        unit_price: Number(row.unitPrice),
+        tax_code: regime.taxCode,
+        tax_country_region: regime.taxCountryRegion,
+      };
+      if (regime.kind === 'eu_reverse_charge' || regime.kind === 'export') {
+        line.exemption_reason = regime.exemptionReason;
+      }
+      return line;
+    });
   }
 
   /**
@@ -47,17 +55,30 @@ export class ToconlineSalesDocumentService {
     invoice: Invoice & { items: InvoiceItem[] },
     documentType: string,
   ): Promise<CreateSalesDocumentResult> {
-    const taxCode = this.cfg.defaultTaxCode;
-    const lines = this.linesFromItems(invoice.items, taxCode);
+    const regime = resolveVatRegime({
+      clientCountry: invoice.clientCountry ?? 'PT',
+      clientIsBusiness: invoice.clientIsBusiness ?? true,
+      vatValid: invoice.vatValid ?? null,
+      defaultPtTaxCode: this.cfg.defaultTaxCode,
+    });
+    const lines = this.linesFromItems(invoice.items, regime);
     const nif = invoice.clientNif?.trim();
 
+    // FS (Fatura Simplificada) só faz sentido em PT, sem NIF e < 1000 €.
+    // Para B2B intra-UE (reverse charge) ou exportação não se aplica.
     const useFs =
-      documentType === 'FT' && !nif && Number(invoice.totalAmount) < 1000;
+      documentType === 'FT' &&
+      !nif &&
+      Number(invoice.totalAmount) < 1000 &&
+      regime.kind === 'pt_normal';
     const effectiveType = useFs ? 'FS' : documentType;
+
+    const customerCountry = (invoice.clientCountry ?? 'PT').toUpperCase();
 
     const body: Record<string, unknown> = {
       document_type: effectiveType,
       customer_business_name: invoice.clientName,
+      customer_country: customerCountry,
       currency_iso_code: 'EUR',
       vat_included_prices: false,
       lines,
@@ -112,7 +133,7 @@ export class ToconlineSalesDocumentService {
       docNumber = this.readDocumentNo(again);
     }
 
-    return { docId, docNumber };
+    return { docId, docNumber, regime };
   }
 
   private readDocumentNo(root: ToconlineJson | unknown): string | null {

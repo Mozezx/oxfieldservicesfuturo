@@ -42,9 +42,12 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
             .toList();
         break;
       case 2:
-        result = result
-            .where((j) => ['closed', 'closing'].contains(j.status))
-            .toList();
+        result = result.where((j) {
+          if (['closed', 'closing'].contains(j.status)) return true;
+          // Projeto ainda in_execution mas todas as fases aprovadas pelo inspector
+          return j.phases.isNotEmpty &&
+              j.phases.every((p) => p.status == 'completed');
+        }).toList();
         break;
     }
 
@@ -63,7 +66,7 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final jobsAsync = ref.watch(activeJobsProvider);
+    final jobsAsync = ref.watch(workerJobsProvider);
     final filters = [
       t.projectsFilterAll,
       t.projectsFilterActive,
@@ -101,7 +104,7 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
                     GestureDetector(
                       onTap: () async {
                         await evictWorkerJobsListCaches(ref);
-                        ref.invalidate(activeJobsProvider);
+                        ref.invalidate(workerJobsProvider);
                       },
                       child: Container(
                         width: 44,
@@ -197,6 +200,9 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
           // List
           Expanded(
             child: jobsAsync.when(
+              // Mantém a lista visível durante invalidate (ex: retorno do background offline).
+              // Sem isso, projetos somem brevemente enquanto o provider recarrega.
+              skipLoadingOnReload: true,
               loading: () => ListView.builder(
                 padding: const EdgeInsets.all(16),
                 itemCount: 4,
@@ -222,22 +228,38 @@ class _ProjectsTabState extends ConsumerState<ProjectsTab> {
               ),
               data: (jobs) {
                 final filtered = _applyFilters(jobs);
+
+                Future<void> doRefresh() async {
+                  await evictWorkerJobsListCaches(ref);
+                  ref.invalidate(workerJobsProvider);
+                }
+
                 if (filtered.isEmpty) {
-                  return OxEmptyState(
-                    icon: LucideIcons.briefcase,
-                    title: t.projectsEmptyTitle,
-                    subtitle: _query.isNotEmpty
-                        ? t.projectsNoResults(_query)
-                        : t.projectsEmptySubtitle,
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: doRefresh,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.55,
+                          child: OxEmptyState(
+                            icon: LucideIcons.briefcase,
+                            title: t.projectsEmptyTitle,
+                            subtitle: _query.isNotEmpty
+                                ? t.projectsNoResults(_query)
+                                : t.projectsEmptySubtitle,
+                          ),
+                        ),
+                      ],
+                    ),
                   );
                 }
                 return RefreshIndicator(
                   color: AppColors.primary,
-                  onRefresh: () async {
-                    await evictWorkerJobsListCaches(ref);
-                    ref.invalidate(activeJobsProvider);
-                  },
+                  onRefresh: doRefresh,
                   child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
                     itemCount: filtered.length,
                     itemBuilder: (_, i) => Padding(

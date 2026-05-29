@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OXHUB — Plano de Engenharia de Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --bg2: #13161e;
+      --bg3: #1a1e2a;
+      --border: #252a38;
+      --text: #e8eaf0;
+      --muted: #6b7394;
+      --accent: #f5a623;
+      --accent2: #ffc85e;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --purple: #8b5cf6;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    /* HEADER */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13,15,20,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-badge {
+      background: var(--accent);
+      color: #000;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 1px;
+    }
+
+    nav {
+      display: flex;
+      gap: 6px;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    nav a:hover { color: var(--text); background: var(--bg3); }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, #0d0f14 0%, #131929 50%, #0d1520 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 5rem 2rem 4rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% -20%, rgba(245,166,35,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245,166,35,0.1);
+      border: 1px solid rgba(245,166,35,0.25);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 span { color: var(--accent); }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 600px;
+      margin: 0 auto 2.5rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-stat {
+      text-align: center;
+    }
+
+    .hero-stat-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent);
+      display: block;
+      letter-spacing: -1px;
+    }
+
+    .hero-stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* WARNING BANNER */
+    .warning {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.25);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.5rem;
+      margin: 2rem auto;
+      max-width: 860px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .warning-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+
+    .warning p {
+      font-size: 0.875rem;
+      color: #d4a847;
+      line-height: 1.6;
+    }
+
+    .warning strong { color: var(--accent2); }
+
+    /* LAYOUT */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 2rem 5rem;
+    }
+
+    /* SECTIONS */
+    .section {
+      margin-top: 4rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-number {
+      background: var(--accent);
+      color: #000;
+      font-size: 0.7rem;
+      font-weight: 800;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    /* MODULE CARDS */
+    .modules-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .module-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .module-card:hover { border-color: rgba(245,166,35,0.3); }
+
+    .module-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      width: 28px;
+      text-align: center;
+    }
+
+    .module-info { min-width: 0; }
+
+    .module-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+
+    .module-users {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .module-status-wrap { text-align: right; }
+
+    .status-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+
+    .status-done { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+    .status-partial { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .status-todo { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+    .progress-bar-wrap {
+      width: 120px;
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-left: auto;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.8s ease;
+    }
+
+    .pb-green { background: var(--green); }
+    .pb-yellow { background: var(--yellow); }
+    .pb-red { background: var(--red); }
+
+    /* STACK */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .stack-item {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stack-item-name {
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .stack-item-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stack-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* FEATURE LIST */
+    .feature-group {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .feature-group-header {
+      padding: 1rem 1.5rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature-list {
+      padding: 1rem 1.5rem;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .feature-list li::before {
+      content: '✓';
+      color: var(--green);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* BUILD ITEMS */
+    .build-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+
+    .build-card-header {
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+    }
+
+    .build-card-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .build-estimate {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      background: rgba(245,166,35,0.1);
+      border: 1px solid rgba(245,166,35,0.2);
+      padding: 3px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .build-card-body {
+      padding: 1rem 1.5rem;
+    }
+
+    .build-list {
+      list-style: none;
+      display: grid;
+      gap: 6px;
+    }
+
+    .build-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #bcc0cc;
+      line-height: 1.5;
+    }
+
+    .build-list li::before {
+      content: '→';
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* PHASES */
+    .phase-cards {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .phase-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .phase-card-header {
+      padding: 1.1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phase-number {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .phase-title { font-weight: 700; font-size: 1rem; }
+
+    .phase-duration {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .phase-objective {
+      padding: 0.75rem 1.5rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-style: italic;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phase-tasks {
+      padding: 1rem 1.5rem;
+      list-style: none;
+      display: grid;
+      gap: 5px;
+    }
+
+    .phase-tasks li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.83rem;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      gap: 1rem;
+    }
+
+    .phase-tasks li:last-child { border-bottom: none; }
+
+    .task-weeks {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* SUMMARY TABLE */
+    .summary-table-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0.9rem 1.2rem;
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.85rem 1.2rem;
+      font-size: 0.85rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .td-accent { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+
+    /* SCENARIO CARDS */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 640px) { .scenario-grid { grid-template-columns: 1fr; } }
+
+    .scenario-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .scenario-card.highlighted {
+      border-color: rgba(245,166,35,0.4);
+      background: rgba(245,166,35,0.05);
+    }
+
+    .scenario-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .scenario-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -1px;
+    }
+
+    .scenario-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ARCH */
+    .arch-code {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.8;
+      overflow-x: auto;
+      white-space: pre;
+      color: #bcc0cc;
+    }
+
+    .arch-code .c-new { color: var(--accent); }
+    .arch-code .c-exists { color: var(--green); }
+    .arch-code .c-future { color: var(--purple); }
+    .arch-code .c-muted { color: var(--muted); }
+
+    /* RISKS */
+    .risk-grid {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .risk-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: start;
+      gap: 1rem;
+    }
+
+    .risk-impact {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    .risk-high { background: rgba(239,68,68,0.15); color: #f87171; }
+    .risk-medium { background: rgba(245,158,11,0.15); color: #fbbf24; }
+
+    .risk-desc { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .risk-mitigation { font-size: 0.78rem; color: var(--muted); }
+
+    /* NEXT STEPS */
+    .steps-list {
+      list-style: none;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .steps-list li {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      font-size: 0.875rem;
+    }
+
+    .step-num {
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.7rem;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* INTEGRATIONS */
+    .integration-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .integration-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .integration-name { font-weight: 600; font-size: 0.85rem; }
+
+    .integration-phase {
+      font-size: 0.72rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .phase-tag {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .phase-exists { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .phase-1 { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .phase-4 { background: rgba(139,92,246,0.15); color: #a78bfa; }
+
+    .complexity-text { color: var(--muted); }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    /* DIVIDER */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 3rem 0;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      nav { display: none; }
+      .module-card { grid-template-columns: auto 1fr; }
+      .module-status-wrap { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <span>OX<span style="color:var(--accent)">HUB</span></span>
+    <span class="logo-badge">WORKHUB</span>
+  </div>
+  <nav>
+    <a href="#overview">Visão Geral</a>
+    <a href="#built">Implementado</a>
+    <a href="#todo">Por Fazer</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#risks">Riscos</a>
+    <a href="#next">Próximos Passos</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">Plano de Engenharia de Software</div>
+  <h1>OXHUB <span>/</span> WORKHUB<br/>Ecossistema Completo</h1>
+  <p class="hero-sub">Plataforma integrada para a cadeia completa da construção civil — do orçamento ao relatório final da obra.</p>
+  <div class="hero-meta">
+    <div class="hero-stat">
+      <span class="hero-stat-value">8</span>
+      <span class="hero-stat-label">Módulos Principais</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-value">5</span>
+      <span class="hero-stat-label">Apps Diferentes</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-value">46</span>
+      <span class="hero-stat-label">Modelos de Dados</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-value">12</span>
+      <span class="hero-stat-label">Perfis de Utilizador</span>
+    </div>
+  </div>
+</div>
+
+<!-- CONTAINER -->
+<div class="container">
+
+  <!-- WARNING -->
+  <div class="warning">
+    <span class="warning-icon">⚠️</span>
+    <p>
+      <strong>Este documento não é um plano definitivo de desenvolvimento.</strong>
+      Trata-se de uma abordagem inicial para planeamento de engenharia de software, com o objetivo de mapear o que já existe, identificar o que falta construir e propor uma ordem lógica de implementação com estimativas de tempo aproximadas. Os prazos indicados são estimativas baseadas em desenvolvimento solo (vibe-coding) e <strong>podem variar significativamente</strong> conforme a equipa, as prioridades de negócio e a complexidade real encontrada durante o desenvolvimento. Este documento deve ser revisto e ajustado regularmente.
+    </p>
+  </div>
+
+  <!-- SECTION 1: VISÃO GERAL -->
+  <div class="section" id="overview">
+    <div class="section-header">
+      <div class="section-number">1</div>
+      <h2 class="section-title">Visão Geral do Ecossistema</h2>
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.5rem;">O <strong style="color:var(--text)">WORKHUB</strong> é uma plataforma integrada que centraliza toda a cadeia da construção civil na Bélgica: do primeiro contacto do cliente até ao relatório final da obra. O ecossistema é composto por 8 módulos principais que comunicam entre si através de uma API central.</p>
+
+    <div class="modules-grid">
+
+      <!-- M1 -->
+      <div class="module-card">
+        <span class="module-num">01</span>
+        <div class="module-info">
+          <div class="module-name">WORKHUB CLIENT</div>
+          <div class="module-users">Cliente Final · Cliente Empresarial</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-partial">40% Pronto</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-yellow" style="width:40%"></div></div>
+        </div>
+      </div>
+
+      <!-- M2 -->
+      <div class="module-card">
+        <span class="module-num">02</span>
+        <div class="module-info">
+          <div class="module-name">OX MEASUREMENT APP</div>
+          <div class="module-users">Técnico de Medição</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-todo">0% — Por Fazer</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-red" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- M3 -->
+      <div class="module-card">
+        <span class="module-num">03</span>
+        <div class="module-info">
+          <div class="module-name">OX QUOTATION SYSTEM</div>
+          <div class="module-users">Orçamentista</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-todo">0% — Por Fazer</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-red" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- M4 -->
+      <div class="module-card">
+        <span class="module-num">04</span>
+        <div class="module-info">
+          <div class="module-name">OX MATERIALS HUB</div>
+          <div class="module-users">Fornecedor · Gestor de Obra</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-todo">0% — Por Fazer</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-red" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- M5 -->
+      <div class="module-card">
+        <span class="module-num">05</span>
+        <div class="module-info">
+          <div class="module-name">DELIVERY &amp; LOGISTICS</div>
+          <div class="module-users">Entregador · Equipa de Campo</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-todo">0% — Por Fazer</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-red" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- M6 -->
+      <div class="module-card">
+        <span class="module-num">06</span>
+        <div class="module-info">
+          <div class="module-name">FIELD SERVICE MANAGEMENT</div>
+          <div class="module-users">Gestor de Obra · Equipa · Inspetor</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-done">75% Pronto</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-green" style="width:75%"></div></div>
+        </div>
+      </div>
+
+      <!-- M7 -->
+      <div class="module-card">
+        <span class="module-num">07</span>
+        <div class="module-info">
+          <div class="module-name">WORKHUB PARTNERS</div>
+          <div class="module-users">Parceiros · Profissionais</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-partial">50% Pronto</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-yellow" style="width:50%"></div></div>
+        </div>
+      </div>
+
+      <!-- M8 -->
+      <div class="module-card">
+        <span class="module-num">08</span>
+        <div class="module-info">
+          <div class="module-name">OX MANAGEMENT DASHBOARD</div>
+          <div class="module-users">Administrador · Financeiro</div>
+        </div>
+        <div class="module-status-wrap">
+          <div><span class="status-badge status-partial">35% Pronto</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-yellow" style="width:35%"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 2: JÁ IMPLEMENTADO -->
+  <div class="section" id="built">
+    <div class="section-header">
+      <div class="section-number">2</div>
+      <h2 class="section-title">O Que Já Está Implementado</h2>
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.5rem;">O projeto base <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;background:var(--bg3);padding:2px 6px;border-radius:4px;">ox-field-services-3</code> é um <strong style="color:var(--text)">marketplace de field service sofisticado</strong> que serve de fundação sólida para todo o ecossistema WORKHUB. Não começamos do zero.</p>
+
+    <h3 style="font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:1rem;">Stack Tecnológica Existente</h3>
+
+    <div class="stack-grid" style="margin-bottom:2rem;">
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#22c55e"></span>NestJS 11 + TypeScript</div><div class="stack-item-desc">Backend principal da API</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#3b82f6"></span>PostgreSQL + Prisma ORM</div><div class="stack-item-desc">46 modelos de dados</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#f59e0b"></span>Stripe Connect</div><div class="stack-item-desc">Pagamentos + escrow</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#ef4444"></span>Firebase Admin SDK</div><div class="stack-item-desc">Auth + notificações push</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#06b6d4"></span>Supabase Storage</div><div class="stack-item-desc">Ficheiros, imagens, assinaturas</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#8b5cf6"></span>OpenAI SDK</div><div class="stack-item-desc">IA — integrado, pouco usado</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#6b7394"></span>Redis (Bull Queues)</div><div class="stack-item-desc">Processamento assíncrono</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#22c55e"></span>Next.js 14 + Tailwind</div><div class="stack-item-desc">Dashboard admin (ox-admin)</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#3b82f6"></span>Flutter (3 Apps)</div><div class="stack-item-desc">Client · Worker · Inspector</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#f59e0b"></span>Puppeteer + Tesseract</div><div class="stack-item-desc">PDFs + OCR</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#22c55e"></span>Google Maps</div><div class="stack-item-desc">Geolocalização em campo</div></div>
+      <div class="stack-item"><div class="stack-item-name"><span class="stack-dot" style="background:#6b7394"></span>Docker + Nginx</div><div class="stack-item-desc">Deploy e infraestrutura</div></div>
+    </div>
+
+    <h3 style="font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:1rem;">Funcionalidades Implementadas</h3>
+
+    <div class="feature-group">
+      <div class="feature-group-header">Infraestrutura Core</div>
+      <ul class="feature-list">
+        <li>Autenticação multi-role (cliente, worker, admin, inspetor) via Supabase JWT</li>
+        <li>JWT com tokens de acesso (15 min) e refresh (7 dias)</li>
+        <li>Sistema de notificações push (Firebase Cloud Messaging) — 22+ tipos de eventos</li>
+        <li>Suporte multi-idioma — Português, Inglês, Espanhol, Neerlandês</li>
+        <li>Docker-compose com Nginx, Redis, PostgreSQL</li>
+        <li>API RESTful documentada (Swagger/OpenAPI)</li>
+      </ul>
+    </div>
+
+    <div class="feature-group">
+      <div class="feature-group-header">Gestão de Projetos e Fases</div>
+      <ul class="feature-list">
+        <li>Ciclo de vida completo: draft → matched → contract_signed → active_escrow → in_execution → closing → closed</li>
+        <li>Fases de obra com estados: pending → in_progress → under_review → completed</li>
+        <li>Atribuição de técnicos com papéis (lead_worker, field_worker, supervisor)</li>
+        <li>Templates reutilizáveis de projetos e fases</li>
+        <li>Gestão de equipas (crews + membros)</li>
+        <li>State machine para transições de estado</li>
+      </ul>
+    </div>
+
+    <div class="feature-group">
+      <div class="feature-group-header">Field Service — Operações em Campo</div>
+      <ul class="feature-list">
+        <li>Check-in/check-out geolocalizado</li>
+        <li>Upload de evidências (fotos/vídeos, incluindo HEIC/HEIF)</li>
+        <li>Comparação antes/depois com análise de IA</li>
+        <li>Relatório de progresso diário</li>
+        <li>Ferramenta de checkout de equipamentos</li>
+        <li>Walkthrough guiado por IA</li>
+      </ul>
+    </div>
+
+    <div class="feature-group">
+      <div class="feature-group-header">Controlo de Qualidade</div>
+      <ul class="feature-list">
+        <li>App do inspetor redesenhado — dark/light mode, glassmorphic nav</li>
+        <li>Validação de fases pelo inspetor (aprovação/rejeição com comentários)</li>
+        <li>Comentários em evidências</li>
+        <li>Captura e validação de assinatura digital</li>
+      </ul>
+    </div>
+
+    <div class="feature-group">
+      <div class="feature-group-header">Pagamentos e Financeiro</div>
+      <ul class="feature-list">
+        <li>Stripe Connect — onboarding de workers com contas custom</li>
+        <li>Sistema de escrow (pagamento retido, libertado por fase concluída)</li>
+        <li>Geração de faturas com modelos de comissão (pass-through e absorbed)</li>
+        <li>Transferências automáticas de pagamento para workers</li>
+        <li>Portal público para aprovação de fatura pelo cliente</li>
+      </ul>
+    </div>
+
+    <div class="feature-group">
+      <div class="feature-group-header">Administração</div>
+      <ul class="feature-list">
+        <li>Dashboard admin em Next.js (ox-admin)</li>
+        <li>Gestão de utilizadores e workers</li>
+        <li>Integração CRM HubSpot via webhooks</li>
+        <li>Estatísticas e analytics básicas</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SECTION 3: POR FAZER -->
+  <div class="section" id="todo">
+    <div class="section-header">
+      <div class="section-number">3</div>
+      <h2 class="section-title">O Que Falta Construir</h2>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 1</span><span class="build-card-title">WORKHUB CLIENT — 60% restante</span></div>
+        <span class="build-estimate">5–6 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Fluxo de solicitação de serviço (seleção de tipo: pintura, cerâmica, hidráulica...)</li>
+          <li>Upload de fotos/vídeos no ato do pedido de orçamento</li>
+          <li>Agendamento de visita técnica</li>
+          <li>Acompanhamento do status da cotação em tempo real</li>
+          <li>Visualização e aprovação de orçamento (PDF inline no app)</li>
+          <li>Marketplace de materiais acessível pelo app</li>
+          <li>Rastreio de entrega de materiais</li>
+          <li>Relatório final com fotos antes/depois</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 2</span><span class="build-card-title">OX MEASUREMENT APP — Novo app Flutter</span></div>
+        <span class="build-estimate">8–10 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Novo app Flutter dedicado aos técnicos de medição</li>
+          <li>Input manual de medidas (portas, janelas, paredes, pisos, tetos)</li>
+          <li>Câmera com anotações e marcações visuais</li>
+          <li>Criação de planta simplificada (cômodos + dimensões)</li>
+          <li>Geração automática da lista de materiais a partir das medidas</li>
+          <li>Sincronização com backend — módulo measurements (novo)</li>
+          <li>Exportação em PDF + integração automática com o Quotation System</li>
+          <li><em style="color:var(--muted)">(Fase 4)</em> Suporte a AR/LiDAR para medição automática</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 3</span><span class="build-card-title">OX QUOTATION SYSTEM — Novo módulo NestJS + páginas admin</span></div>
+        <span class="build-estimate">6–8 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Módulo quotations no NestJS com modelos QuotationRequest, Quotation, QuotationItem</li>
+          <li>Status: requested → measuring → quoting → quoted → approved → rejected → in_execution</li>
+          <li>Editor de orçamento com itens de mão de obra e materiais + margens comerciais</li>
+          <li>Geração de PDF profissional (OFFERTE / DEVIS / ORÇAMENTO) com Puppeteer</li>
+          <li>Envio automático ao cliente por email</li>
+          <li>Bridge automático: orçamento aprovado → cria Project com fases no sistema existente</li>
+          <li>Páginas completas no ox-admin para gestão de orçamentos</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 4</span><span class="build-card-title">OX MATERIALS HUB — Novo frontend Next.js + módulo backend</span></div>
+        <span class="build-estimate">8–10 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Módulo materials + suppliers no NestJS (catálogo, fornecedores, preços, stock)</li>
+          <li>Modelos: Material, MaterialCategory, Supplier, SupplierProduct, ProjectMaterialList, MaterialCart</li>
+          <li>Novo frontend Next.js ox-materials-hub — catálogo navegável por categoria</li>
+          <li>Comparação de preços entre fornecedores + disponibilidade em stock</li>
+          <li>Carrinho de compras vinculado ao projeto</li>
+          <li>Geração automática da lista de compras a partir do orçamento aprovado</li>
+          <li>Fase 1: catálogo manual; Fase 4: API automática com Leroy Merlin, Gamma, Hubo, Brico</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 5</span><span class="build-card-title">DELIVERY &amp; LOGISTICS — Novo módulo NestJS</span></div>
+        <span class="build-estimate">4–5 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Módulo delivery no NestJS com modelos DeliveryOrder, DeliveryItem, DeliveryTracking</li>
+          <li>Status: pending → scheduled → in_transit → delivered → confirmed</li>
+          <li>Foto de confirmação de entrega no local da obra</li>
+          <li>Notificação automática à equipa quando os materiais chegarem</li>
+          <li>Fase 1: rastreio manual; Fase 4: GPS em tempo real</li>
+          <li>Associação da entrega ao projeto e à lista de materiais</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 6</span><span class="build-card-title">FIELD SERVICE MANAGEMENT — 25% restante</span></div>
+        <span class="build-estimate">3–4 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Relatório final automático em PDF com fotos antes/depois</li>
+          <li>Checklist de obra configurável por tipo de serviço</li>
+          <li>Controle de horas e produtividade por técnico</li>
+          <li>Integração com módulo de delivery (notificar equipa quando o material chegar)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 7</span><span class="build-card-title">WORKHUB PARTNERS — 50% restante</span></div>
+        <span class="build-estimate">4–5 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Sistema de comissão automatizado (% por projeto ou fase concluída)</li>
+          <li>Ranking de qualidade baseado em avaliações dos clientes</li>
+          <li>Portal de oportunidades — profissionais candidatam-se a obras disponíveis</li>
+          <li>Validação de documentos (VCA, seguro de responsabilidade, registos profissionais)</li>
+          <li>Histórico consolidado de serviços e pagamentos por parceiro</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--muted);font-size:0.75rem;margin-right:8px;">MÓDULO 8</span><span class="build-card-title">OX MANAGEMENT DASHBOARD — 65% restante</span></div>
+        <span class="build-estimate">4–6 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>Dashboard financeiro completo (faturamento, margens, custos, lucro por projeto)</li>
+          <li>Visão integrada de compras de materiais e fornecedores</li>
+          <li>Controle e rastreio de todas as entregas em curso</li>
+          <li>KPIs por equipa e por técnico (horas, projetos, avaliações)</li>
+          <li>Exportação para Excel e contabilidade</li>
+          <li>Integração futura com software de contabilidade belga (Exactonline)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="build-card">
+      <div class="build-card-header">
+        <div><span style="color:var(--purple);font-size:0.75rem;margin-right:8px;">FASE 4</span><span class="build-card-title">IA — Funcionalidades Inteligentes</span></div>
+        <span class="build-estimate">8–12 semanas</span>
+      </div>
+      <div class="build-card-body">
+        <ul class="build-list">
+          <li>OpenAI Vision: análise automática de fotos para identificar tipo e extensão do trabalho</li>
+          <li>Sugestão de materiais e quantidades estimadas a partir de fotos</li>
+          <li>Deteção de erros de medição por comparação com fotos</li>
+          <li>Checklist de obra gerado automaticamente por IA por tipo de serviço</li>
+          <li>Previsão de atrasos baseada em histórico de projetos similares</li>
+          <li>Comunicação automatizada com o cliente (emails e WhatsApp gerados por IA)</li>
+          <li>Comparação inteligente de preços entre fornecedores</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: ROADMAP -->
+  <div class="section" id="roadmap">
+    <div class="section-header">
+      <div class="section-number">4</div>
+      <h2 class="section-title">Roadmap por Fases</h2>
+    </div>
+
+    <div class="phase-cards">
+
+      <div class="phase-card">
+        <div class="phase-card-header">
+          <span class="phase-number">Fase 1</span>
+          <span class="phase-title">MVP de Cotação</span>
+          <span class="phase-duration">≈ 10–11 semanas</span>
+        </div>
+        <div class="phase-objective">Objetivo: Cliente solicita serviço → técnico mede → sistema gera orçamento → cliente aprova → obra inicia automaticamente</div>
+        <ul class="phase-tasks">
+          <li><span>Módulo quotations + measurements no backend</span><span class="task-weeks">4 sem.</span></li>
+          <li><span>Geração de PDF profissional (OFFERTE/DEVIS)</span><span class="task-weeks">1 sem.</span></li>
+          <li><span>Bridge orçamento aprovado → criação de Projeto</span><span class="task-weeks">1 sem.</span></li>
+          <li><span>ox-app-client: fluxo de solicitação de serviço</span><span class="task-weeks">3 sem.</span></li>
+          <li><span>ox-admin: gestão de orçamentos e medições</span><span class="task-weeks">2 sem.</span></li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-card-header">
+          <span class="phase-number">Fase 2</span>
+          <span class="phase-title">Materials Hub</span>
+          <span class="phase-duration">≈ 8–9 semanas</span>
+        </div>
+        <div class="phase-objective">Objetivo: Orçamento aprovado gera lista de materiais → cliente compra pela plataforma → entrega rastreada até à obra</div>
+        <ul class="phase-tasks">
+          <li><span>Módulo materials + suppliers no backend</span><span class="task-weeks">3 sem.</span></li>
+          <li><span>Módulo delivery no backend</span><span class="task-weeks">2 sem.</span></li>
+          <li><span>ox-materials-hub frontend (Next.js)</span><span class="task-weeks">4 sem.</span></li>
+          <li><span>ox-admin: gestão de materiais, fornecedores, entregas</span><span class="task-weeks">2 sem.</span></li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-card-header">
+          <span class="phase-number">Fase 3</span>
+          <span class="phase-title">Apps Avançados</span>
+          <span class="phase-duration">≈ 10 semanas</span>
+        </div>
+        <div class="phase-objective">Objetivo: App de medição completo + sistema de comissão + dashboard financeiro</div>
+        <ul class="phase-tasks">
+          <li><span>ox-app-measurement (novo Flutter app)</span><span class="task-weeks">5 sem.</span></li>
+          <li><span>Sistema de comissão WORKHUB PARTNERS</span><span class="task-weeks">2 sem.</span></li>
+          <li><span>Integração delivery → FSM (notificar equipa)</span><span class="task-weeks">1 sem.</span></li>
+          <li><span>Dashboard financeiro completo no ox-admin</span><span class="task-weeks">2 sem.</span></li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-card-header">
+          <span class="phase-number">Fase 4</span>
+          <span class="phase-title">IA + Integrações Externas</span>
+          <span class="phase-duration">≈ 16–20 semanas</span>
+        </div>
+        <div class="phase-objective">Objetivo: Automatizar e escalar o ecossistema com IA e integrações com fornecedores e sistemas externos</div>
+        <ul class="phase-tasks">
+          <li><span>OpenAI Vision para análise de fotos</span><span class="task-weeks">3 sem.</span></li>
+          <li><span>APIs de fornecedores (Leroy Merlin, Gamma, Hubo)</span><span class="task-weeks">5–6 sem.</span></li>
+          <li><span>Faturação eletrónica (Peppol — Bélgica)</span><span class="task-weeks">4 sem.</span></li>
+          <li><span>LiDAR/AR no app de medição</span><span class="task-weeks">5–6 sem.</span></li>
+          <li><span>WhatsApp Business API</span><span class="task-weeks">2 sem.</span></li>
+          <li><span>Integração software de contabilidade belga</span><span class="task-weeks">3 sem.</span></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 5: RESUMO -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">5</div>
+      <h2 class="section-title">Resumo de Estimativas</h2>
+    </div>
+
+    <div class="summary-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Módulo</th>
+            <th>Status</th>
+            <th>Esforço Restante</th>
+            <th>Fase</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>WORKHUB CLIENT</td><td><span class="status-badge status-partial">40%</span></td><td class="td-accent">5–6 semanas</td><td>Fase 1</td></tr>
+          <tr><td>OX MEASUREMENT APP</td><td><span class="status-badge status-todo">0%</span></td><td class="td-accent">8–10 semanas</td><td>Fases 1 + 3</td></tr>
+          <tr><td>OX QUOTATION SYSTEM</td><td><span class="status-badge status-todo">0%</span></td><td class="td-accent">6–8 semanas</td><td>Fase 1</td></tr>
+          <tr><td>OX MATERIALS HUB</td><td><span class="status-badge status-todo">0%</span></td><td class="td-accent">8–10 semanas</td><td>Fase 2</td></tr>
+          <tr><td>DELIVERY &amp; LOGISTICS</td><td><span class="status-badge status-todo">0%</span></td><td class="td-accent">4–5 semanas</td><td>Fase 2</td></tr>
+          <tr><td>FIELD SERVICE MGMT</td><td><span class="status-badge status-done">75%</span></td><td class="td-accent">3–4 semanas</td><td>Fases 1 + 2</td></tr>
+          <tr><td>WORKHUB PARTNERS</td><td><span class="status-badge status-partial">50%</span></td><td class="td-accent">4–5 semanas</td><td>Fase 3</td></tr>
+          <tr><td>OX MANAGEMENT DASHBOARD</td><td><span class="status-badge status-partial">35%</span></td><td class="td-accent">4–6 semanas</td><td>Fases 1 + 3</td></tr>
+          <tr><td>IA &amp; Integrações Externas</td><td><span class="status-badge status-todo">10%</span></td><td class="td-accent">8–12 semanas</td><td>Fase 4</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="scenario-grid">
+      <div class="scenario-card">
+        <div class="scenario-label">Desenvolvimento Solo</div>
+        <div class="scenario-value">14–17</div>
+        <div class="scenario-sub">meses (vibe-coding)</div>
+      </div>
+      <div class="scenario-card highlighted">
+        <div class="scenario-label">Equipa de 2 Developers</div>
+        <div class="scenario-value">8–10</div>
+        <div class="scenario-sub">meses (recomendado)</div>
+      </div>
+      <div class="scenario-card">
+        <div class="scenario-label">Equipa de 3–4 Developers</div>
+        <div class="scenario-value">5–7</div>
+        <div class="scenario-sub">meses</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: ARQUITECTURA -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">6</div>
+      <h2 class="section-title">Arquitetura do Ecossistema</h2>
+    </div>
+    <div class="arch-code"><span class="c-muted">OXHUB MONOREPO
+│</span>
+├── <span class="c-exists">ox-backend/</span>              <span class="c-muted">← NestJS API (já existe — ESTENDER)</span>
+│   └── src/modules/
+│       ├── <span class="c-exists">[27 módulos existentes: projects, phases, payments, workers...]</span>
+│       ├── <span class="c-new">quotations/</span>      <span class="c-muted">← NOVO: OX Quotation System</span>
+│       ├── <span class="c-new">measurements/</span>    <span class="c-muted">← NOVO: OX Measurement App backend</span>
+│       ├── <span class="c-new">materials/</span>       <span class="c-muted">← NOVO: OX Materials Hub</span>
+│       ├── <span class="c-new">suppliers/</span>       <span class="c-muted">← NOVO: Fornecedores</span>
+│       ├── <span class="c-new">delivery/</span>        <span class="c-muted">← NOVO: Logistics & Delivery</span>
+│       └── <span class="c-future">billing/</span>         <span class="c-muted">← FASE 4: Faturação Eletrónica / Peppol</span>
+│
+├── <span class="c-exists">ox-admin/</span>                <span class="c-muted">← Next.js (já existe — ESTENDER)</span>
+│   └── <span class="c-new">[+ páginas: quotations, materials, delivery, financials, KPIs]</span>
+│
+├── <span class="c-exists">ox-app-client/</span>           <span class="c-muted">← Flutter: WORKHUB CLIENT (evoluir)</span>
+├── <span class="c-exists">ox-app-worker/</span>           <span class="c-muted">← Flutter: Field Teams (já existe)</span>
+├── <span class="c-exists">ox-app-inspector/</span>        <span class="c-muted">← Flutter: Inspectors (já existe)</span>
+├── <span class="c-new">ox-app-measurement/</span>      <span class="c-muted">← Flutter: NOVO — App de Medição</span>
+└── <span class="c-new">ox-materials-hub/</span>        <span class="c-muted">← Next.js: NOVO — Marketplace de Materiais</span>
+
+<span class="c-exists">── Já existe</span>    <span class="c-new">── Novo a criar</span>    <span class="c-future">── Fase 4</span></div>
+  </div>
+
+  <!-- SECTION 7: INTEGRAÇÕES -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">7</div>
+      <h2 class="section-title">Integrações Necessárias</h2>
+    </div>
+    <div class="integration-grid">
+      <div class="integration-card"><div class="integration-name">Stripe Connect</div><div class="integration-phase"><span class="complexity-text">Pagamentos + escrow</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">Firebase</div><div class="integration-phase"><span class="complexity-text">Auth + push</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">Supabase Storage</div><div class="integration-phase"><span class="complexity-text">Ficheiros</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">OpenAI API</div><div class="integration-phase"><span class="complexity-text">IA parcial</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">Puppeteer (PDF)</div><div class="integration-phase"><span class="complexity-text">Geração PDF</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">HubSpot CRM</div><div class="integration-phase"><span class="complexity-text">Webhooks</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">Google Maps</div><div class="integration-phase"><span class="complexity-text">Geolocalização</span><span class="phase-tag phase-exists">Existe</span></div></div>
+      <div class="integration-card"><div class="integration-name">Email Transacional</div><div class="integration-phase"><span class="complexity-text">Notificações</span><span class="phase-tag phase-1">Fase 1</span></div></div>
+      <div class="integration-card"><div class="integration-name">WhatsApp Business</div><div class="integration-phase"><span class="complexity-text">Comunicação</span><span class="phase-tag phase-4">Fase 4</span></div></div>
+      <div class="integration-card"><div class="integration-name">Leroy Merlin API</div><div class="integration-phase"><span class="complexity-text">Catálogo</span><span class="phase-tag phase-4">Fase 4</span></div></div>
+      <div class="integration-card"><div class="integration-name">Gamma / Hubo / Brico</div><div class="integration-phase"><span class="complexity-text">Materiais</span><span class="phase-tag phase-4">Fase 4</span></div></div>
+      <div class="integration-card"><div class="integration-name">Peppol (Bélgica)</div><div class="integration-phase"><span class="complexity-text">Faturação</span><span class="phase-tag phase-4">Fase 4</span></div></div>
+      <div class="integration-card"><div class="integration-name">Exactonline</div><div class="integration-phase"><span class="complexity-text">Contabilidade</span><span class="phase-tag phase-4">Fase 4</span></div></div>
+      <div class="integration-card"><div class="integration-name">LiDAR / ARKit</div><div class="integration-phase"><span class="complexity-text">Medição AR</span><span class="phase-tag phase-4">Fase 4</span></div></div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: RISCOS -->
+  <div class="section" id="risks">
+    <div class="section-header">
+      <div class="section-number">8</div>
+      <h2 class="section-title">Riscos Técnicos</h2>
+    </div>
+
+    <div class="risk-grid">
+      <div class="risk-card">
+        <span class="risk-impact risk-high">Alto</span>
+        <div>
+          <div class="risk-desc">APIs de fornecedores (Leroy Merlin, Gamma) podem não ter APIs públicas</div>
+          <div class="risk-mitigation">Mitigação: Fase 1 com catálogo manual; pressionar por parcerias comerciais</div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <span class="risk-impact risk-high">Alto</span>
+        <div>
+          <div class="risk-desc">Peppol é complexo na Bélgica — requer certificação própria</div>
+          <div class="risk-mitigation">Mitigação: Usar intermediário homologado (Billit, Exactonline, Unifiedpost)</div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <span class="risk-impact risk-high">Alto</span>
+        <div>
+          <div class="risk-desc">GDPR compliance para dados de clientes na Bélgica</div>
+          <div class="risk-mitigation">Mitigação: Dados em servidores EU; implementar desde o início</div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <span class="risk-impact risk-high">Alto</span>
+        <div>
+          <div class="risk-desc">Tempo de desenvolvimento solo para ecossistema completo — 14 a 17 meses</div>
+          <div class="risk-mitigation">Mitigação: Priorizar MVP da Fase 1; avaliar parceiro técnico adicional</div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <span class="risk-impact risk-medium">Médio</span>
+        <div>
+          <div class="risk-desc">LiDAR disponível apenas em dispositivos premium (iPhone Pro, iPad Pro)</div>
+          <div class="risk-mitigation">Mitigação: Medição manual funciona igualmente bem para o MVP</div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <span class="risk-impact risk-medium">Médio</span>
+        <div>
+          <div class="risk-desc">Manutenção de múltiplos apps Flutter em paralelo (4 apps)</div>
+          <div class="risk-mitigation">Mitigação: Partilhar core libs entre apps; considerar monorepo Flutter</div>
+        </div>
+      </div>
+      <div class="risk-card">
+        <span class="risk-impact risk-medium">Médio</span>
+        <div>
+          <div class="risk-desc">Escalabilidade com muitos utilizadores simultâneos</div>
+          <div class="risk-mitigation">Mitigação: Arquitetura monorepo + Docker + Nginx já suporta; Redis para caching</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: PRÓXIMOS PASSOS -->
+  <div class="section" id="next">
+    <div class="section-header">
+      <div class="section-number">9</div>
+      <h2 class="section-title">Próximos Passos Imediatos</h2>
+    </div>
+
+    <ul class="steps-list">
+      <li>
+        <span class="step-num">1</span>
+        <div><strong>Validar este plano</strong> com o sócio e ajustar prioridades de negócio — decidir o que é verdadeiramente essencial para o lançamento</div>
+      </li>
+      <li>
+        <span class="step-num">2</span>
+        <div><strong>Definir MVP mínimo</strong> para lançamento no mercado belga — a Fase 1 (cotação + obra) é o candidato natural</div>
+      </li>
+      <li>
+        <span class="step-num">3</span>
+        <div><strong>Iniciar Fase 1 no backend:</strong> adicionar schema QuotationRequest, Quotation e Measurement ao Prisma → criar módulos quotations e measurements no NestJS → definir o template PDF para OFFERTE/DEVIS</div>
+      </li>
+      <li>
+        <span class="step-num">4</span>
+        <div><strong>Planear UX/UI</strong> das novas telas do WORKHUB CLIENT com designer — o fluxo de solicitação de serviço é a primeira experiência do cliente</div>
+      </li>
+      <li>
+        <span class="step-num">5</span>
+        <div><strong>Avaliar equipa</strong> — desenvolvimento solo ou adicionar um segundo developer para acelerar o roadmap de 14 meses para 8 meses</div>
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:6px;">OX<span style="color:var(--accent)">HUB</span> / WORKHUB</p>
+  <p>Plano de Engenharia de Software — Maio 2026</p>
+  <p style="margin-top:6px;">Este é um documento de planeamento inicial, sujeito a revisão conforme o projeto evolui e as prioridades de negócio se clarificam.</p>
+  <p style="margin-top:6px;color:rgba(107,115,148,0.6)">As estimativas assumem desenvolvimento com contexto já estabelecido no projeto base ox-field-services-3.</p>
+</footer>
+
+</body>
+</html>

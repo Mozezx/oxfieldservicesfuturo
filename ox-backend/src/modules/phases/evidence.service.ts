@@ -382,6 +382,9 @@ export class EvidenceService {
             id: true,
             name: true,
             projectId: true,
+            assignedWorker: {
+              select: { userId: true },
+            },
             project: {
               select: {
                 id: true,
@@ -410,7 +413,10 @@ export class EvidenceService {
       appUser.role === 'client' && project.clientId === appUser.id;
     const isAssignedWorker =
       appUser.role === 'worker' && project.contract?.worker?.userId === appUser.id;
-    const isProjectParticipant = isOwnerClient || isAssignedWorker;
+    const isPhaseAssignedWorker =
+      appUser.role === 'worker' && evidence.phase.assignedWorker?.userId === appUser.id;
+    const isUploader = evidence.uploadedBy === appUser.id;
+    const isProjectParticipant = isOwnerClient || isAssignedWorker || isPhaseAssignedWorker || isUploader;
 
     if (!orgId) {
       // Compatibilidade com dados legados sem organizationId.

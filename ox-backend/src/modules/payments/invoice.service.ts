@@ -136,7 +136,11 @@ export class InvoiceService {
     const missing: string[] = [];
     if (!invoice.clientName.trim()) missing.push('nome do cliente');
     if (!invoice.clientEmail.trim()) missing.push('e-mail do cliente');
-    if (!invoice.clientNif?.trim()) missing.push('NIF do cliente');
+    const country = (invoice.clientCountry ?? 'PT').toUpperCase();
+    const isBusiness = invoice.clientIsBusiness ?? true;
+    if ((country === 'PT' || isBusiness) && !invoice.clientNif?.trim()) {
+      missing.push(country === 'PT' ? 'NIF do cliente' : 'VAT / Tax ID do cliente');
+    }
     if (!invoice.clientAddress?.trim()) missing.push('morada fiscal do cliente');
     if (invoice.items.length === 0) missing.push('pelo menos uma linha da cobrança');
 
@@ -236,6 +240,8 @@ export class InvoiceService {
         clientPhone: dto.clientPhone ?? null,
         clientNif: dto.clientNif?.trim() || null,
         clientAddress: dto.clientAddress?.trim() || null,
+        clientCountry: (dto.clientCountry ?? 'PT').toUpperCase(),
+        clientIsBusiness: dto.clientIsBusiness ?? true,
         subtotal: new Prisma.Decimal(subtotal),
         feePercent: new Prisma.Decimal(feePercent),
         feeAmount: new Prisma.Decimal(feeAmount),
@@ -349,6 +355,14 @@ export class InvoiceService {
             dto.clientAddress !== undefined
               ? dto.clientAddress?.trim() || null
               : existing.clientAddress,
+          clientCountry:
+            dto.clientCountry !== undefined
+              ? (dto.clientCountry || 'PT').toUpperCase()
+              : existing.clientCountry,
+          clientIsBusiness:
+            dto.clientIsBusiness !== undefined
+              ? dto.clientIsBusiness
+              : existing.clientIsBusiness,
           subtotal: new Prisma.Decimal(subtotal),
           feePercent: new Prisma.Decimal(feePercent),
           feeAmount: new Prisma.Decimal(feeAmount),
@@ -602,6 +616,11 @@ export class InvoiceService {
           clientPhone: true,
           clientNif: true,
           clientAddress: true,
+          clientCountry: true,
+          clientIsBusiness: true,
+          vatValid: true,
+          vatValidatedAt: true,
+          vatValidationName: true,
           status: true,
           subtotal: true,
           feePercent: true,

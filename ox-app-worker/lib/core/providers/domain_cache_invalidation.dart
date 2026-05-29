@@ -16,7 +16,7 @@ import '../../features/tools/tools_provider.dart';
 /// notifiers e em widgets sem misturar tipos `Ref`.
 void invalidateWorkerDomainCache(void Function(ProviderOrFamily) invalidate) {
   invalidate(availableJobsProvider);
-  invalidate(activeJobsProvider);
+  invalidate(workerJobsProvider);
   invalidate(jobDetailProvider);
   invalidate(jobTimelineProvider);
   invalidate(projectDocumentsProvider);
@@ -53,13 +53,12 @@ void applyWorkerRealtimeScopes(
   final projectScoped = rid != null && rid.isNotEmpty;
 
   if (scopes.contains('jobs')) {
+    invalidate(availableJobsProvider);
+    invalidate(workerJobsProvider);
     if (projectScoped) {
       invalidate(jobDetailProvider(rid));
       invalidate(jobTimelineProvider(rid));
       invalidate(projectDocumentsProvider(rid));
-    } else {
-      invalidate(availableJobsProvider);
-      invalidate(activeJobsProvider);
     }
   }
   if (scopes.contains('execution')) {

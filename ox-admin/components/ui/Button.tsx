@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from 'react'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -25,6 +25,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost:     'text-text-secondary hover:text-text-primary hover:bg-surface-hover',
   danger:
     'bg-error-muted text-error border border-error/30 hover:brightness-95',
+  outline: 'border-2 border-border text-text-primary bg-transparent hover:bg-surface-hover',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

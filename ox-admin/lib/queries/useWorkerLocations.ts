@@ -5,6 +5,11 @@ export interface WorkerLocationItem {
   id: string
   available: boolean
   rating: number
+  activeExecution?: {
+    phaseName: string
+    projectId: string
+    projectTitle: string
+  } | null
   user: {
     id: string
     name: string

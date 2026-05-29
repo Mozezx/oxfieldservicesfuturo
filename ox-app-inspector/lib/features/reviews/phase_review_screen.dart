@@ -143,8 +143,10 @@ class _PhaseReviewScreenState extends ConsumerState<PhaseReviewScreen> {
   }
 
   Widget _buildContent(PendingReviewPhase phase) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

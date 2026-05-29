@@ -100,6 +100,10 @@ class ApiEndpoints {
   static const toolCheckouts = '/tools/checkouts';
   static String toolById(String id) => '/tools/$id';
 
+  // Tool requisitions (shopping orders)
+  static const toolRequisitions = '/tools/requisitions';
+  static String toolRequisitionById(String id) => '/tools/requisitions/$id';
+
   // FCM
   static const usersFcmToken = '/users/fcm-token';
   static const usersDeviceTokens = '/users/device-tokens';
@@ -110,4 +114,18 @@ class ApiEndpoints {
   static const notificationsUnreadCount = '/notifications/unread-count';
   static String notificationRead(String id) => '/notifications/$id/read';
   static const notificationsReadAll = '/notifications/read-all';
+
+  // Phase time tracking (M2 backend; M6 client).
+  static String timeTrackingStartSession(String phaseId) =>
+      '/time-tracking/phases/$phaseId/sessions';
+  static String timeTrackingAppendSegment(String sessionId) =>
+      '/time-tracking/sessions/$sessionId/segments';
+  static String timeTrackingGeofenceEvents(String sessionId) =>
+      '/time-tracking/sessions/$sessionId/geofence-events';
+  static String timeTrackingLocationPings(String sessionId) =>
+      '/time-tracking/sessions/$sessionId/location-pings';
+  static String timeTrackingCloseSession(String sessionId) =>
+      '/time-tracking/sessions/$sessionId/close';
+  static String timeTrackingSummary(String phaseId) =>
+      '/time-tracking/phases/$phaseId/time-summary';
 }

@@ -9,5 +9,6 @@ import { AdminService } from './admin.service';
   imports: [ConfigModule, PrismaModule, ToconlineModule],
   controllers: [AdminController],
   providers: [AdminService],
+  exports: [AdminService],
 })
 export class AdminModule {}

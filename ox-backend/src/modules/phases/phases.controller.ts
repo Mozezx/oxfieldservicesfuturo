@@ -73,14 +73,15 @@ export class PhasesController {
   @ApiOperation({
     summary: 'Atualizar fase (ex.: responsável pela tarefa)',
     description:
-      'assignedWorkerId deve referir um worker com ProjectAssignment ativo no projeto; null remove.',
+      'assignedWorkerId pode ser qualquer worker válido; um ProjectAssignment será criado automaticamente se necessário. null remove.',
   })
   patchPhase(
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('phaseId', ParseUUIDPipe) phaseId: string,
     @Body() dto: UpdatePhaseDto,
+    @Req() req: any,
   ) {
-    return this.phasesService.updatePhaseForProject(projectId, phaseId, dto);
+    return this.phasesService.updatePhaseForProject(projectId, phaseId, dto, req.user.id);
   }
 
   @Get('phases/:id')

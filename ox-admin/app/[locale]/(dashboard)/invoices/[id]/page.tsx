@@ -103,6 +103,45 @@ export default function InvoiceDetailPage() {
               <span className="block mt-1 whitespace-pre-wrap">{inv.notes}</span>
             </p>
           )}
+          <div className="flex flex-wrap gap-3 text-sm border-t border-border pt-3 mt-3">
+            <div>
+              <span className="text-text-secondary">{t('country')}: </span>
+              <span className="font-medium text-text-primary">
+                {inv.clientCountry || 'PT'}
+              </span>
+            </div>
+            <div>
+              <span className="text-text-secondary">{t('clientType')}: </span>
+              <span className="font-medium text-text-primary">
+                {inv.clientIsBusiness ? t('business') : t('consumer')}
+              </span>
+            </div>
+            {inv.clientCountry && inv.clientCountry !== 'PT' && inv.clientIsBusiness && (
+              <div>
+                <span className="text-text-secondary">VIES: </span>
+                <span
+                  className={
+                    inv.vatValid === true
+                      ? 'text-success font-medium'
+                      : inv.vatValid === false
+                        ? 'text-error font-medium'
+                        : 'text-text-muted'
+                  }
+                >
+                  {inv.vatValid === true
+                    ? t('viesValid')
+                    : inv.vatValid === false
+                      ? t('viesInvalid')
+                      : t('viesUnchecked')}
+                </span>
+                {inv.vatValidationName && (
+                  <span className="text-text-muted ml-1">
+                    ({inv.vatValidationName})
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         </Card>
 
         <Card className="p-6">

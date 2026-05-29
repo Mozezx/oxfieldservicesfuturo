@@ -13,6 +13,7 @@ import '../../core/widgets/ox_app_bar.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../core/widgets/ox_loading.dart';
+import '../../core/router/main_shell.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
@@ -104,44 +105,57 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
       context: context,
       backgroundColor: context.ox.surface,
       useRootNavigator: true,
-      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(LucideIcons.image, color: AppColors.primary),
-            title: Text(t.profilePhotoGallery),
-            onTap: () {
-              Navigator.pop(ctx);
-              _pickAndUpload(ImageSource.gallery, t);
-            },
+      builder: (ctx) {
+        // useSafeArea sem isScrollControlled não aplica inset inferior;
+        // somamos barra do Android + chrome do MainShell (nav + FAB câmera).
+        final bottomInset = MediaQuery.viewPaddingOf(ctx).bottom +
+            kMainShellBottomChrome;
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading:
+                    const Icon(LucideIcons.image, color: AppColors.primary),
+                title: Text(t.profilePhotoGallery),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAndUpload(ImageSource.gallery, t);
+                },
+              ),
+              ListTile(
+                leading:
+                    const Icon(LucideIcons.camera, color: AppColors.primary),
+                title: Text(t.profilePhotoCamera),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  // aguarda o sheet fechar completamente antes de abrir a câmera
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _pickAndUpload(ImageSource.camera, t);
+                  });
+                },
+              ),
+              if ((worker?.avatarUrl ?? '').isNotEmpty)
+                ListTile(
+                  leading:
+                      const Icon(LucideIcons.trash, color: AppColors.error),
+                  title: Text(
+                    t.profilePhotoRemove,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _confirmRemove(t);
+                  },
+                ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(LucideIcons.camera, color: AppColors.primary),
-            title: Text(t.profilePhotoCamera),
-            onTap: () {
-              Navigator.pop(ctx);
-              // aguarda o sheet fechar completamente antes de abrir a câmera
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _pickAndUpload(ImageSource.camera, t);
-              });
-            },
-          ),
-          if ((worker?.avatarUrl ?? '').isNotEmpty)
-            ListTile(
-              leading: const Icon(LucideIcons.trash, color: AppColors.error),
-              title: Text(t.profilePhotoRemove,
-                  style: const TextStyle(color: AppColors.error)),
-              onTap: () {
-                Navigator.pop(ctx);
-                _confirmRemove(t);
-              },
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
 

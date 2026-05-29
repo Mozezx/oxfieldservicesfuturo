@@ -305,38 +305,8 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                   onLabelTap: () => _openLabels(context, ref, job),
                   coverImageUrl: coverImageUrl,
                 ),
-                const SizedBox(height: 14),
-                _PromoCard(subtitle: t.homeHeaderSubtitle),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StatCard(
-                        icon: LucideIcons.checkCircle2,
-                        iconColor: AppColors.info,
-                        title: 'To-Dos',
-                        subtitle: _todosSubtitleForJob(
-                          job,
-                          checklistAsync,
-                          phaseExecAsync,
-                          phaseChecklist,
-                        ),
-                        onTap: () => _openTodosSheet(context, job),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _StatCard(
-                        icon: LucideIcons.fileText,
-                        iconColor: const Color(0xFFB044D7),
-                        title: 'Documents',
-                        subtitle: '$docsCount Total',
-                      ),
-                    ),
-                  ],
-                ),
                 if (job.phases.isNotEmpty) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -466,8 +436,9 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                       }),
                     ],
                   ),
-                ],
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
+                ] else
+                  const SizedBox(height: 14),
                 Text(
                   job.phases.isEmpty
                       ? t.projectOverviewMediaSection(projectPhotos.length)
@@ -613,6 +584,36 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                       },
                     ),
                   ),
+                const SizedBox(height: 20),
+                _PromoCard(subtitle: t.homeHeaderSubtitle),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: LucideIcons.checkCircle2,
+                        iconColor: AppColors.info,
+                        title: 'To-Dos',
+                        subtitle: _todosSubtitleForJob(
+                          job,
+                          checklistAsync,
+                          phaseExecAsync,
+                          phaseChecklist,
+                        ),
+                        onTap: () => _openTodosSheet(context, job),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatCard(
+                        icon: LucideIcons.fileText,
+                        iconColor: const Color(0xFFB044D7),
+                        title: 'Documents',
+                        subtitle: '$docsCount Total',
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
               ],
             );
@@ -1240,13 +1241,34 @@ class _WorkerProjectCommentSheetState extends State<_WorkerProjectCommentSheet> 
           TextField(
             controller: _controller,
             maxLines: 3,
+            style: TextStyle(
+              color: context.ox.textStrong,
+              fontFamily: 'Inter',
+              fontSize: 15,
+            ),
+            cursorColor: AppColors.primary,
             decoration: InputDecoration(
               hintText: 'Escreva uma atualizacao para o cliente',
+              hintStyle: TextStyle(
+                color: context.ox.textMuted,
+                fontFamily: 'Inter',
+              ),
               filled: true,
-              fillColor: AppColors.surface2,
+              fillColor: context.ox.surface2,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: context.ox.surface3),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
+                borderSide: BorderSide(color: context.ox.surface3),
               ),
             ),
           ),

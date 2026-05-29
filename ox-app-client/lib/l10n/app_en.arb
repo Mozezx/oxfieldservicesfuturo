@@ -365,9 +365,9 @@
 
   "redeemTitle": "Add project by link",
   "@redeemTitle": {},
-  "redeemSubtitle": "Paste the link sent by your administrator or enter the invite token.",
+  "redeemSubtitle": "Paste the client portal link or the invite link sent by your administrator.",
   "@redeemSubtitle": {},
-  "redeemInputHint": "https://app.ox.example/i/... or token",
+  "redeemInputHint": "https://app.ox.example/p/... or /i/... or token",
   "@redeemInputHint": {},
   "redeemAddByLink": "Add by link",
   "@redeemAddByLink": {},

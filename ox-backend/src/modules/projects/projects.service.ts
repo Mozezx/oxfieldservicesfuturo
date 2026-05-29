@@ -431,6 +431,9 @@ export class ProjectsService {
       status: true,
       budget: true,
       location: true,
+      latitude: true,
+      longitude: true,
+      geofenceRadiusM: true,
       deadline: true,
       createdAt: true,
       clientId: true,
@@ -465,6 +468,8 @@ export class ProjectsService {
           status: true,
           order: true,
           amount: true,
+          scheduledStartAt: true,
+          scheduledEndAt: true,
           evidences: {
             take: 1,
             orderBy: { uploadedAt: 'desc' },
@@ -501,6 +506,7 @@ export class ProjectsService {
           id: true,
           workerId: true,
           role: true,
+          assignedAt: true,
           removedAt: true,
           worker: {
             select: {
@@ -1981,14 +1987,21 @@ export class ProjectsService {
     );
 
     let assignmentRole: string | null = null;
+    let assignedAt: string | null = null;
     if (viewerWorkerId) {
       const mine = activeAssignments.find(
         (a: any) => a.workerId === viewerWorkerId,
       );
       if (mine) {
         assignmentRole = mine.role;
+        assignedAt = mine.assignedAt
+          ? new Date(mine.assignedAt).toISOString()
+          : null;
       } else if (project.contract?.workerId === viewerWorkerId) {
         assignmentRole = 'lead_worker';
+        assignedAt = project.contract?.signedAt
+          ? new Date(project.contract.signedAt).toISOString()
+          : null;
       }
     }
 
@@ -2018,16 +2031,24 @@ export class ProjectsService {
       deadline: project.deadline?.toISOString() ?? null,
       createdAt: project.createdAt.toISOString(),
       availableEvents,
-      phases: project.phases?.map((phase: any) => ({
-        ...phase,
-        amount: Number(phase.amount),
-      })),
+      phases: (() => {
+        const allPhases: any[] = project.phases ?? [];
+        const anyAssigned = allPhases.some((p: any) => p.assignedWorkerId != null);
+        const filtered =
+          viewerWorkerId && anyAssigned
+            ? allPhases.filter((p: any) => p.assignedWorkerId === viewerWorkerId)
+            : allPhases;
+        return filtered.map((phase: any) => ({
+          ...phase,
+          amount: Number(phase.amount),
+        }));
+      })(),
       directEvidences: project.directEvidences ?? [],
       teamSize,
       leadWorkerName,
       workerVisibleLabelIds:
         this.normalizeWorkerVisibleLabelIds(rawWorkerVisibleLabelIds),
-      ...(viewerWorkerId ? { assignmentRole } : {}),
+      ...(viewerWorkerId ? { assignmentRole, assignedAt } : {}),
     };
   }
 }

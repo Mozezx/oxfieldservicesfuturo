@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Button } from '@/components/ui/Button'
@@ -36,9 +35,7 @@ export default function InspectorsPage() {
   }
 
   return (
-    <>
-      <Header title={t('title')} />
-      <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6">
 
         {/* Page hero */}
         <div className="rounded-xl bg-sidebar-bg text-white px-6 py-5 flex items-center justify-between gap-4 flex-wrap">
@@ -143,7 +140,6 @@ export default function InspectorsPage() {
         </Card>
 
         <AddInspectorModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} />
-      </div>
-    </>
+    </div>
   )
 }

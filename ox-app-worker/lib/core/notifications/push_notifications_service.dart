@@ -16,8 +16,8 @@ import '../api/api_endpoints.dart';
 import '../router/notification_route_helper.dart';
 import '../providers/domain_cache_invalidation.dart';
 
-final FlutterLocalNotificationsPlugin _localNotifications =
-    FlutterLocalNotificationsPlugin();
+/// Instância compartilhada — usada pelo serviço de push E pelo de upload.
+final sharedLocalNotifications = FlutterLocalNotificationsPlugin();
 
 bool _firebaseReady(FirebaseOptions o) {
   return o.projectId.isNotEmpty &&
@@ -175,8 +175,12 @@ class PushNotificationsService {
   }
 
   Future<void> _registerToken(String token) async {
-    final dio = _ref.read(apiClientProvider).dio;
-    await registerFcmTokenWithBackend(dio, token);
+    try {
+      final dio = _ref.read(apiClientProvider).dio;
+      await registerFcmTokenWithBackend(dio, token);
+    } catch (e) {
+      debugPrint('Failed to register FCM token: $e');
+    }
   }
 
   Future<void> _setupLocalNotifications({
@@ -185,20 +189,32 @@ class PushNotificationsService {
   }) async {
     const android = AndroidInitializationSettings('ic_stat_ox');
     const ios = DarwinInitializationSettings();
-    await _localNotifications.initialize(
+    await sharedLocalNotifications.initialize(
       const InitializationSettings(android: android, iOS: ios),
     );
 
-    final channel = AndroidNotificationChannel(
+    final androidImpl = sharedLocalNotifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+
+    await androidImpl?.createNotificationChannel(AndroidNotificationChannel(
       'ox_default',
       channelName,
       description: channelDescription,
       importance: Importance.high,
+    ));
+
+    // Canal silencioso para progresso de upload (sem som/vibração).
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'ox_upload',
+        'File Uploads',
+        importance: Importance.low,
+        enableVibration: false,
+        playSound: false,
+        showBadge: false,
+      ),
     );
-    await _localNotifications
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
   }
 
   Future<void> _showLocalNotification(
@@ -211,7 +227,7 @@ class PushNotificationsService {
     final body = n?.body ?? msg.data['body'] ?? '';
     if (title.isEmpty && body.isEmpty) return;
 
-    await _localNotifications.show(
+    await sharedLocalNotifications.show(
       msg.hashCode,
       title,
       body,

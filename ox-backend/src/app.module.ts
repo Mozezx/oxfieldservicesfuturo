@@ -32,6 +32,10 @@ import { CaptureModule } from './modules/capture/capture.module';
 import { CacheModule } from './cache/cache.module';
 import { HubspotModule } from './modules/hubspot/hubspot.module';
 import { InspectorModule } from './modules/inspector/inspector.module';
+import { WorkhubModule } from './modules/workhub/workhub.module';
+import { TimeTrackingModule } from './modules/time-tracking/time-tracking.module';
+import { DispatchModule } from './modules/dispatch/dispatch.module';
+import { AgentModule } from './modules/agent/agent.module';
 
 @Module({
   imports: [
@@ -94,6 +98,10 @@ import { InspectorModule } from './modules/inspector/inspector.module';
     CaptureModule,
     HubspotModule,
     InspectorModule,
+    WorkhubModule,
+    TimeTrackingModule,
+    DispatchModule,
+    AgentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

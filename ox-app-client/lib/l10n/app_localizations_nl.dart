@@ -1023,10 +1023,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get redeemSubtitle =>
-      'Plak de link die de beheerder heeft verzonden of voer het uitnodigingstoken in.';
+      'Plak de klantportallink of de uitnodigingslink die de beheerder heeft verzonden.';
 
   @override
-  String get redeemInputHint => 'https://app.ox.example/i/... of token';
+  String get redeemInputHint =>
+      'https://app.ox.example/p/... of /i/... of token';
 
   @override
   String get redeemAddByLink => 'Toevoegen via link';

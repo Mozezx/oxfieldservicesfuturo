@@ -171,6 +171,41 @@ export class AdminService {
     }
   }
 
+  /** Stub criado sem nome na obra avulsa — não listar no diretório de clientes. */
+  private static readonly UNREGISTERED_STUB_NAME = 'Cliente não cadastrado';
+
+  async listClients() {
+    const rows = await this.prisma.user.findMany({
+      where: {
+        role: 'client',
+        NOT: {
+          AND: [
+            { name: AdminService.UNREGISTERED_STUB_NAME },
+            { email: { endsWith: '@placeholder.ox' } },
+          ],
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        authId: true,
+        createdAt: true,
+        avatarUrl: true,
+        _count: { select: { projects: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return rows.map(({ authId, ...rest }) => ({
+      ...rest,
+      registered: !authId.startsWith('pending:'),
+      isPlaceholderEmail: rest.email.includes('@placeholder.ox'),
+    }));
+  }
+
   async listInspectors() {
     return this.prisma.user.findMany({
       where: { role: 'inspector' },

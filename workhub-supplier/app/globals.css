@@ -1,0 +1,332 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ─── OXHUB Design System — Supplier Portal ─────────────────────────────
+   Primary:  OX Teal      #14B8C8 → oklch(0.72 0.128 209)
+   Font:     Barlow Condensed (headings) + Barlow (body) + DM Mono (data)
+   Unificado com workhub-materials
+   ─────────────────────────────────────────────────────────────────────── */
+
+@theme inline {
+  --color-background:           var(--background);
+  --color-foreground:           var(--foreground);
+  --color-card:                 var(--card);
+  --color-card-foreground:      var(--card-foreground);
+  --color-popover:              var(--popover);
+  --color-popover-foreground:   var(--popover-foreground);
+  --color-primary:              var(--primary);
+  --color-primary-foreground:   var(--primary-foreground);
+  --color-secondary:            var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted:                var(--muted);
+  --color-muted-foreground:     var(--muted-foreground);
+  --color-accent:               var(--accent);
+  --color-accent-foreground:    var(--accent-foreground);
+  --color-destructive:          var(--destructive);
+  --color-border:               var(--border);
+  --color-input:                var(--input);
+  --color-ring:                 var(--ring);
+  --color-success:              var(--success);
+  --color-warning:              var(--warning);
+  --color-info:                 var(--info);
+  --color-header:               var(--header);
+  --color-header-foreground:    var(--header-foreground);
+  --color-header-border:        var(--header-border);
+
+  --color-chart-1: var(--primary);
+  --color-chart-2: oklch(0.72 0.19 142);
+  --color-chart-3: oklch(0.72 0.17 80);
+  --color-chart-4: oklch(0.60 0.20 264);
+  --color-chart-5: oklch(0.62 0.22 27);
+
+  --color-sidebar:                    var(--sidebar);
+  --color-sidebar-foreground:         var(--sidebar-foreground);
+  --color-sidebar-primary:            var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent:             var(--muted);
+  --color-sidebar-accent-foreground:  var(--muted-foreground);
+  --color-sidebar-border:             var(--border);
+  --color-sidebar-ring:               var(--ring);
+
+  --font-sans:    var(--font-barlow);
+  --font-heading: var(--font-barlow-condensed);
+  --font-mono:    var(--font-dm-mono);
+
+  /* Derivados de --radius em :root — altere só --radius para ajustar tudo */
+  --radius-sm:   calc(var(--radius) * 0.67);
+  --radius-md:   var(--radius);
+  --radius-lg:   calc(var(--radius) * 1.33);
+  --radius-xl:   calc(var(--radius) * 1.67);
+  --radius-2xl:  calc(var(--radius) * 2);
+  --radius-full: 9999px;
+
+  --shadow-xs:  0 1px 3px oklch(0 0 0 / 0.3);
+  --shadow-sm:  0 1px 3px oklch(0 0 0 / 0.08);
+  --shadow-md:  0 4px 16px oklch(0.12 0.03 264 / 0.16);
+  --shadow-lg:  0 8px 32px oklch(0 0 0 / 0.12);
+  --shadow-xl:  0 16px 48px oklch(0 0 0 / 0.18);
+  --shadow-primary: 0 4px 20px oklch(0.72 0.128 209 / 0.30);
+  --shadow-gold:    0 4px 16px oklch(0.72 0.128 209 / 0.22);
+}
+
+/* ─── LIGHT MODE (default) ─────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  /* Primary — OX Teal #14B8C8 */
+  --primary:              oklch(0.72 0.128 209);
+  --primary-foreground:   oklch(1 0 0);
+
+  /* Surfaces — Light */
+  --background:           oklch(0.97 0.005 264);
+  --card:                 oklch(98.564% 0.00511 229.668);
+  --popover:              oklch(1 0 0);
+  --popover-foreground:   oklch(0.12 0.024 264);
+
+  /* Surface hierarchy */
+  --muted:                oklch(0.93 0.009 264);
+  --muted-foreground:     oklch(0.46 0.018 264);
+  --accent:               oklch(0.90 0.012 264);
+  --accent-foreground:    oklch(0.12 0.024 264);
+  --secondary:            oklch(0.93 0.009 264);
+  --secondary-foreground: oklch(0.46 0.018 264);
+
+  /* Text */
+  --foreground:           oklch(0.12 0.024 264);
+  --card-foreground:      oklch(0.12 0.024 264);
+
+  /* Borders & inputs */
+  --border:               oklch(0 0 0 / 9%);
+  --input:                oklch(0.93 0.009 264);
+  --ring:                 oklch(0.72 0.128 209);
+
+  /* Semantic */
+  --destructive:          oklch(0.57 0.22 27);
+  --success:              oklch(0.55 0.19 142);
+  --warning:              oklch(0.58 0.17 80);
+  --info:                 oklch(0.50 0.20 264);
+
+  --radius: 0px;
+
+  --sidebar:              oklch(0.95 0.007 264);
+  --sidebar-foreground:   oklch(0.12 0.024 264);
+
+  --header:               oklch(99.703% 0.00011 271.152);
+  --header-foreground:    oklch(0.12 0.024 264);
+  --header-border:        oklch(0 0 0 / 8%);
+  --header-input-bg:      oklch(96.501% 0.00534 16.12);
+  --header-muted-fg:      oklch(0.46 0.018 264);
+
+  /* ─ Page background — altere só --page-bg para mudar o fundo global ─ */
+  --page-bg: oklch(0.97 0.005 264);
+}
+
+/* ─── DARK MODE ────────────────────────────────────────────────────────── */
+.dark {
+  color-scheme: dark;
+
+  --primary:              oklch(0.72 0.128 209);
+  --primary-foreground:   oklch(1 0 0);
+
+  --background:           oklch(29.168% 0.03413 269.986);
+  --card:                 oklch(0.18 0.014 264);
+  --popover:              oklch(0.19 0.032 264);
+  --popover-foreground:   oklch(0.96 0.004 264);
+
+  --muted:                oklch(0.19 0.032 264);
+  --muted-foreground:     oklch(0.65 0.016 264);
+  --accent:               oklch(0.21 0.033 264);
+  --accent-foreground:    oklch(0.96 0.004 264);
+  --secondary:            oklch(0.19 0.032 264);
+  --secondary-foreground: oklch(0.65 0.016 264);
+
+  --foreground:           oklch(0.96 0.004 264);
+  --card-foreground:      oklch(0.96 0.004 264);
+
+  --border:               oklch(1 0 0 / 6%);
+  --input:                oklch(0.19 0.032 264);
+  --ring:                 oklch(0.72 0.128 209);
+
+  --destructive:          oklch(0.62 0.22 27);
+  --success:              oklch(0.72 0.19 142);
+  --warning:              oklch(0.72 0.17 80);
+  --info:                 oklch(0.60 0.20 264);
+
+  --sidebar:              oklch(0.12 0.026 264);
+  --sidebar-foreground:   oklch(0.96 0.004 264);
+
+  --header:               oklch(0.09 0.028 264);
+  --header-foreground:    oklch(0.96 0.004 264);
+  --header-border:        oklch(1 0 0 / 6%);
+  --header-input-bg:      oklch(29.168% 0.03413 269.986);
+  --header-muted-fg:      oklch(0.65 0.016 264);
+
+  /* ─ Page background — altere só --page-bg para mudar o fundo global ─ */
+  --page-bg: oklch(29.168% 0.03413 269.986);
+}
+
+/* ─── BASE ─────────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply text-foreground font-sans antialiased;
+    background-color: var(--page-bg);
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
+  }
+}
+
+/* ─── ANIMATIONS ───────────────────────────────────────────────────────── */
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes teal-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.72 0.128 209 / 0.4); }
+  50%       { box-shadow: 0 0 0 8px oklch(0.72 0.128 209 / 0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-5px); }
+}
+
+/* ─── UTILITIES ────────────────────────────────────────────────────────── */
+@layer utilities {
+
+  /* Typography */
+  .heading {
+    font-family: var(--font-barlow-condensed), sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  .heading-italic {
+    font-family: var(--font-barlow-condensed), sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .mono {
+    font-family: var(--font-dm-mono), monospace;
+    letter-spacing: -0.02em;
+  }
+
+  /* Gradients — OX Teal */
+  .gradient-primary {
+    background: linear-gradient(135deg, oklch(0.72 0.128 209), oklch(0.60 0.110 209));
+  }
+  .gradient-hero {
+    background: oklch(0.09 0.028 264);
+  }
+  .gradient-gold {
+    background: linear-gradient(135deg, oklch(0.72 0.128 209), oklch(0.60 0.110 209));
+  }
+  .gradient-discount {
+    background: linear-gradient(135deg, oklch(0.62 0.22 27), oklch(0.55 0.20 27));
+  }
+
+  /* Text gradients */
+  .text-gradient-primary {
+    background: linear-gradient(135deg, oklch(0.80 0.13 209), oklch(0.72 0.128 209));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .text-gradient-hero {
+    background: linear-gradient(135deg, oklch(0.96 0.004 264), oklch(0.80 0.05 209));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Glass */
+  .glass {
+    background: oklch(0.14 0.024 264 / 0.82);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid oklch(1 0 0 / 0.08);
+  }
+  .glass-dark {
+    background: oklch(0.09 0.028 264 / 0.90);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid oklch(1 0 0 / 0.06);
+  }
+
+  /* Shadows */
+  .shadow-primary {
+    box-shadow: var(--shadow-primary);
+  }
+  .shadow-gold {
+    box-shadow: var(--shadow-gold);
+  }
+  .shadow-orange {
+    box-shadow: 0 4px 24px oklch(0.72 0.128 209 / 0.30);
+  }
+
+  /* Animations */
+  .animate-float {
+    animation: float 4s ease-in-out infinite;
+  }
+  .animate-pulse-ring {
+    animation: teal-pulse 2s ease-in-out infinite;
+  }
+  .animate-slide-up {
+    animation: slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-slide-in-left {
+    animation: slide-in-left 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-fade-in {
+    animation: fade-in 0.6s ease both;
+  }
+  .animate-count-up {
+    animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Scrollbar */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ─── CUSTOM UTILITIES ──────────────────────────────────────────────────── */
+@utility font-display {
+  font-family: var(--font-barlow-condensed), sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+@utility bg-forge-grid {
+  background-image:
+    linear-gradient(oklch(1 0 0 / 2%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 2%) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@utility bg-forge-grid-fine {
+  background-image:
+    linear-gradient(oklch(1 0 0 / 1.5%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 1.5%) 1px, transparent 1px);
+  background-size: 20px 20px;
+}

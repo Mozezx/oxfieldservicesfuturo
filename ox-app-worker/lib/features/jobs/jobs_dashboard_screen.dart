@@ -70,7 +70,7 @@ class JobsDashboardScreen extends ConsumerWidget {
           if (kShowAvailableJobsForWorker) {
             ref.invalidate(availableJobsProvider);
           }
-          ref.invalidate(activeJobsProvider);
+          ref.invalidate(workerJobsProvider);
           ref.invalidate(workerProfileProvider);
         },
         child: SingleChildScrollView(

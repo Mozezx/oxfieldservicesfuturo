@@ -54,8 +54,9 @@ class _ProfilePhotoGateState extends ConsumerState<ProfilePhotoGate> {
 Future<void> showProfilePhotoPromptDialog(BuildContext context, WidgetRef ref) async {
   final l = AppLocalizations.of(context);
   if (l == null) return;
+  final navigatorContext = Navigator.of(context).context;
   await showDialog<void>(
-    context: context,
+    context: navigatorContext,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surface,

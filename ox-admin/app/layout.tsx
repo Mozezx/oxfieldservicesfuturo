@@ -8,11 +8,6 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'OX Admin Panel',
   description: 'OX Field Services admin dashboard',
-  icons: {
-    icon: [{ url: '/ox-logo.svg', type: 'image/svg+xml' }],
-    shortcut: '/ox-logo.svg',
-    apple: '/ox-logo.svg',
-  },
 }
 
 const themeBootstrapScript = `(function(){try{var k=${JSON.stringify(ADMIN_THEME_STORAGE_KEY)};var t=localStorage.getItem(k);if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`

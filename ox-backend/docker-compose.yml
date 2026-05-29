@@ -2,6 +2,7 @@ version: '3.9'
 
 services:
 
+  # ─── PRODUÇÃO / CLOUD ────────────────────────────────────────────────────────
   ox-api:
     build:
       context: .
@@ -25,7 +26,42 @@ services:
     networks:
       - ox-network
     restart: unless-stopped
+    profiles:
+      - cloud
 
+  # ─── DEV LOCAL (supabase start + redis sem senha) ────────────────────────────
+  ox-api-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: ox-api-dev
+    ports:
+      - "3000:3000"
+      - "9229:9229"
+    env_file:
+      - .env.local
+    environment:
+      # Supabase CLI roda no HOST — substituir 127.0.0.1 pelo gateway do Docker
+      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      DIRECT_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      SUPABASE_URL: http://host.docker.internal:54321
+      # Redis roda dentro do compose — apontar para o serviço
+      REDIS_URL: redis://redis-dev:6379
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      redis-dev:
+        condition: service_healthy
+    networks:
+      - ox-network
+    restart: unless-stopped
+    profiles:
+      - dev
+
+  # ─── MIGRATIONS ──────────────────────────────────────────────────────────────
   ox-migrate:
     build:
       context: .
@@ -41,6 +77,23 @@ services:
     profiles:
       - migrate
 
+  ox-migrate-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: ox-migrate-dev
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      DIRECT_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ox-network
+    profiles:
+      - migrate-dev
+
+  # ─── REDIS CLOUD (com senha) ─────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
     container_name: ox-redis
@@ -57,20 +110,48 @@ services:
     networks:
       - ox-network
     restart: unless-stopped
+    profiles:
+      - cloud
 
+  # ─── REDIS DEV (sem senha) ───────────────────────────────────────────────────
+  redis-dev:
+    image: redis:7-alpine
+    container_name: ox-redis-dev
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_dev_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ox-network
+    restart: unless-stopped
+    profiles:
+      - dev
+
+  # ─── STRIPE CLI ──────────────────────────────────────────────────────────────
   stripe-cli:
     image: stripe/stripe-cli:latest
     container_name: ox-stripe-cli
-    command: listen --forward-to ox-api:3000/webhooks/stripe
+    # Encaminha para ambos os endpoints de webhook
+    command: >
+      listen
+      --forward-to host.docker.internal:3000/webhooks/stripe
+      --forward-to host.docker.internal:3000/workhub/orders/stripe/webhook
     environment:
       STRIPE_API_KEY: ${STRIPE_SECRET_KEY}
-    depends_on:
-      - ox-api
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - ox-network
     profiles:
       - stripe
 
+  # ─── REDIS UI ────────────────────────────────────────────────────────────────
   redis-commander:
     image: rediscommander/redis-commander:latest
     container_name: ox-redis-ui
@@ -87,6 +168,8 @@ services:
 
 volumes:
   redis_data:
+    driver: local
+  redis_dev_data:
     driver: local
 
 networks:

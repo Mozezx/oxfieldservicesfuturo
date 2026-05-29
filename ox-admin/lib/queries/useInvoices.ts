@@ -27,6 +27,11 @@ export interface InvoiceListRow {
   clientPhone: string | null
   clientNif: string | null
   clientAddress: string | null
+  clientCountry: string
+  clientIsBusiness: boolean
+  vatValid: boolean | null
+  vatValidatedAt: string | null
+  vatValidationName: string | null
   status: InvoiceStatus
   subtotal: number
   feePercent: number
@@ -59,6 +64,8 @@ export interface CreateInvoicePayload {
   clientPhone?: string
   clientNif?: string
   clientAddress?: string
+  clientCountry?: string
+  clientIsBusiness?: boolean
   dueDate?: string
   notes?: string
   feePercent?: number
@@ -93,6 +100,15 @@ function mapInvoice(raw: Record<string, unknown>): InvoiceListRow {
     feeModel,
     clientNif: raw.clientNif != null ? String(raw.clientNif) : null,
     clientAddress: raw.clientAddress != null ? String(raw.clientAddress) : null,
+    clientCountry:
+      raw.clientCountry != null ? String(raw.clientCountry).toUpperCase() : 'PT',
+    clientIsBusiness: raw.clientIsBusiness !== false,
+    vatValid:
+      raw.vatValid === true ? true : raw.vatValid === false ? false : null,
+    vatValidatedAt:
+      raw.vatValidatedAt != null ? String(raw.vatValidatedAt) : null,
+    vatValidationName:
+      raw.vatValidationName != null ? String(raw.vatValidationName) : null,
     toconlineDocId: raw.toconlineDocId != null ? String(raw.toconlineDocId) : null,
     toconlineDocNumber:
       raw.toconlineDocNumber != null ? String(raw.toconlineDocNumber) : null,

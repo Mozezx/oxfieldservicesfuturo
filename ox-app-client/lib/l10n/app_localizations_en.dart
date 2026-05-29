@@ -1023,10 +1023,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get redeemSubtitle =>
-      'Paste the link sent by your administrator or enter the invite token.';
+      'Paste the client portal link or the invite link sent by your administrator.';
 
   @override
-  String get redeemInputHint => 'https://app.ox.example/i/... or token';
+  String get redeemInputHint =>
+      'https://app.ox.example/p/... or /i/... or token';
 
   @override
   String get redeemAddByLink => 'Add by link';

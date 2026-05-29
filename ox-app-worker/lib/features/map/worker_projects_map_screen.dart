@@ -25,11 +25,7 @@ class WorkerProjectsMapScreen extends ConsumerWidget {
 
     return async.when(
       loading: () => Scaffold(
-        backgroundColor: AppColors.appBackground,
         appBar: AppBar(
-          backgroundColor: AppColors.navBackground,
-          foregroundColor: AppColors.textPrimary,
-          elevation: 0,
           title: Text(
             t.workerMapTitle,
             style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700),
@@ -38,11 +34,7 @@ class WorkerProjectsMapScreen extends ConsumerWidget {
         body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (_, __) => Scaffold(
-        backgroundColor: AppColors.appBackground,
         appBar: AppBar(
-          backgroundColor: AppColors.navBackground,
-          foregroundColor: AppColors.textPrimary,
-          elevation: 0,
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
             onPressed: () => context.pop(),
@@ -71,11 +63,35 @@ class _WorkerProjectsMapBody extends StatefulWidget {
 class _WorkerProjectsMapBodyState extends State<_WorkerProjectsMapBody> {
   static const _defaultCenter = LatLng(-23.5505, -46.6333);
 
+  // Standard Google Maps dark style
+  static const _darkMapStyle = '''[
+    {"elementType":"geometry","stylers":[{"color":"#212121"}]},
+    {"elementType":"labels.text.fill","stylers":[{"color":"#757575"}]},
+    {"elementType":"labels.text.stroke","stylers":[{"color":"#212121"}]},
+    {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#757575"}]},
+    {"featureType":"administrative.country","elementType":"labels.text.fill","stylers":[{"color":"#9e9e9e"}]},
+    {"featureType":"administrative.locality","elementType":"labels.text.fill","stylers":[{"color":"#bdbdbd"}]},
+    {"featureType":"poi","elementType":"labels.text.fill","stylers":[{"color":"#757575"}]},
+    {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#181818"}]},
+    {"featureType":"poi.park","elementType":"labels.text.fill","stylers":[{"color":"#616161"}]},
+    {"featureType":"poi.park","elementType":"labels.text.stroke","stylers":[{"color":"#1b1b1b"}]},
+    {"featureType":"road","elementType":"geometry.fill","stylers":[{"color":"#2c2c2c"}]},
+    {"featureType":"road","elementType":"labels.text.fill","stylers":[{"color":"#8a8a8a"}]},
+    {"featureType":"road.arterial","elementType":"geometry","stylers":[{"color":"#373737"}]},
+    {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#3c3c3c"}]},
+    {"featureType":"road.highway.controlled_access","elementType":"geometry","stylers":[{"color":"#4e4e4e"}]},
+    {"featureType":"road.local","elementType":"labels.text.fill","stylers":[{"color":"#616161"}]},
+    {"featureType":"transit","elementType":"labels.text.fill","stylers":[{"color":"#757575"}]},
+    {"featureType":"water","elementType":"geometry","stylers":[{"color":"#000000"}]},
+    {"featureType":"water","elementType":"labels.text.fill","stylers":[{"color":"#3d3d3d"}]}
+  ]''';
+
   GoogleMapController? _controller;
   MapType _mapType = MapType.satellite;
   Set<Marker> _markers = {};
   bool _resolving = true;
   int _failedGeocode = 0;
+
 
   @override
   void initState() {
@@ -276,12 +292,11 @@ class _WorkerProjectsMapBodyState extends State<_WorkerProjectsMapBody> {
     final withAddress =
         widget.jobs.where((j) => j.location.trim().isNotEmpty).toList();
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mapStyle = (_mapType == MapType.normal && isDark) ? _darkMapStyle : null;
+
     return Scaffold(
-      backgroundColor: AppColors.appBackground,
       appBar: AppBar(
-        backgroundColor: AppColors.navBackground,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => context.pop(),
@@ -315,6 +330,7 @@ class _WorkerProjectsMapBodyState extends State<_WorkerProjectsMapBody> {
                 zoom: 11,
               ),
               mapType: _mapType,
+              style: mapStyle,
               markers: _markers,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
@@ -341,7 +357,7 @@ class _WorkerProjectsMapBodyState extends State<_WorkerProjectsMapBody> {
             ),
           Positioned(
             left: 16,
-            bottom: 32,
+            bottom: 16 + MediaQuery.of(context).padding.bottom,
             child: _RoundFab(
               onPressed: _goToMyLocation,
               icon: LucideIcons.navigation,
@@ -349,7 +365,7 @@ class _WorkerProjectsMapBodyState extends State<_WorkerProjectsMapBody> {
           ),
           Positioned(
             right: 16,
-            bottom: 32,
+            bottom: 16 + MediaQuery.of(context).padding.bottom,
             child: _RoundFab(
               onPressed: _toggleMapType,
               icon: LucideIcons.layers,
@@ -369,17 +385,20 @@ class _RoundFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF1A2235) : Colors.white;
+    final fg = isDark ? const Color(0xFFF3F4F6) : AppColors.textPrimary;
     return Material(
       elevation: 4,
       shape: const CircleBorder(),
-      color: Colors.white,
+      color: bg,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Icon(icon, size: 22, color: AppColors.textPrimary),
+          child: Icon(icon, size: 22, color: fg),
         ),
       ),
     );

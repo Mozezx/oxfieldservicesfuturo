@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsDateString, IsArray, ValidateNested, Min, IsUUID, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsDateString, IsArray, ValidateNested, Min, Max, IsUUID, IsEmail } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -97,4 +97,25 @@ export class CreateProjectDto {
   @IsOptional()
   @IsUUID()
   templateId?: string;
+
+  @ApiPropertyOptional({ description: 'Latitude da obra em graus decimais (WGS84). Obrigatório para geofencing.' })
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  latitude?: number;
+
+  @ApiPropertyOptional({ description: 'Longitude da obra em graus decimais (WGS84).' })
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  longitude?: number;
+
+  @ApiPropertyOptional({ description: 'Raio do geofence em metros (50–500). Default: 200.' })
+  @IsOptional()
+  @IsNumber()
+  @Min(50)
+  @Max(500)
+  geofenceRadiusM?: number;
 }

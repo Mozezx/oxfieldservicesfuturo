@@ -1,0 +1,79 @@
+/* OX Design System — CSS Variables
+   Importar no globals.css de cada projeto Next.js:
+   @import './tokens.css';  ou copiar direto no globals.css
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  /* Primária */
+  --color-primary:       #14B8C8;
+  --color-primary-dark:  #0B5C6B;
+  --color-primary-light: #E8F4F6;
+
+  /* Backgrounds (light) */
+  --color-bg:       #F5F7FA;
+  --color-surface:  #FFFFFF;
+  --color-surface2: #EEF2F6;
+  --color-surface3: #E4E4E7;
+  --color-divider:  #E4E4E7;
+
+  /* Texto (light) */
+  --color-text:          #111827;
+  --color-text-secondary:#6B7280;
+  --color-text-tertiary: #9CA3AF;
+  --color-text-disabled: #D1D5DB;
+
+  /* Semânticas */
+  --color-success:       #22C55E;
+  --color-success-light: #DCFCE7;
+  --color-warning:       #F59E0B;
+  --color-warning-light: #FEF3C7;
+  --color-error:         #EF4444;
+  --color-error-light:   #FEF2F2;
+  --color-info:          #3B82F6;
+  --color-info-light:    #EFF6FF;
+
+  /* Radius */
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
+  --radius-full: 999px;
+
+  /* Sombras */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 16px rgba(15,76,129,0.16);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+
+  /* Tipografia */
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  /* Controles */
+  --control-height: 52px;
+}
+
+/* Dark mode */
+.dark {
+  --color-bg:            #0A0F1E;
+  --color-surface:       #111827;
+  --color-surface2:      #1A2235;
+  --color-surface3:      #1E2A3E;
+  --color-divider:       rgba(255,255,255,0.06);
+
+  --color-text:          #F3F4F6;
+  --color-text-secondary:#9CA3AF;
+  --color-text-tertiary: #6B7280;
+  --color-text-disabled: #374151;
+}
+
+/* Reset e base */
+* { box-sizing: border-box; }
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

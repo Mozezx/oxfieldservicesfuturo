@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
 import { Send, Trash2, Zap } from 'lucide-react'
-import { Header } from '@/components/layout/Header'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -34,7 +33,6 @@ function testResultBadgeClass(success: boolean): string {
 
 export default function WebhooksSettingsPage() {
   const t = useTranslations('webhooks')
-  const tNav = useTranslations('nav')
   const { data: webhooks = [], isLoading } = useWebhooks()
   const createMut = useCreateWebhook()
   const deleteMut = useDeleteWebhook()
@@ -80,9 +78,7 @@ export default function WebhooksSettingsPage() {
   }
 
   return (
-    <>
-      <Header title={tNav('webhooks')} />
-      <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="mx-auto max-w-6xl space-y-6">
         <PageHeader
           title={t('title')}
           subtitle={t('subtitle')}
@@ -181,7 +177,6 @@ export default function WebhooksSettingsPage() {
             </div>
           )}
         </Card>
-      </div>
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title={t('modalTitle')} className="max-w-2xl">
         <WebhookForm
@@ -206,6 +201,6 @@ export default function WebhooksSettingsPage() {
           </Button>
         </div>
       </Modal>
-    </>
+    </div>
   )
 }

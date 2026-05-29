@@ -4,7 +4,7 @@ import { ReactNode } from 'react'
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn('overflow-x-auto', className)}>
-      <table className="w-full text-sm text-left">{children}</table>
+      <table className="w-full min-w-[720px] text-left text-sm">{children}</table>
     </div>
   )
 }
@@ -22,11 +22,13 @@ export function Tbody({ children }: { children: ReactNode }) {
 }
 
 export function Th({ children, className }: { children: ReactNode; className?: string }) {
-  return <th className={cn('px-4 py-3 font-semibold', className)}>{children}</th>
+  return (
+    <th className={cn('px-3 py-2.5 font-semibold sm:px-4 sm:py-3', className)}>{children}</th>
+  )
 }
 
 export function Td({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cn('px-4 py-3 text-text-primary', className)}>{children}</td>
+  return <td className={cn('px-3 py-2.5 text-text-primary sm:px-4 sm:py-3', className)}>{children}</td>
 }
 
 export function Tr({

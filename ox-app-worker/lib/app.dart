@@ -7,15 +7,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/l10n/locale_provider.dart';
 import 'core/location/worker_location_tracker.dart';
 import 'core/notifications/push_notifications_service.dart';
+import 'core/notifications/upload_progress_notification.dart';
 import 'core/providers/domain_cache_invalidation.dart';
 import 'core/realtime/realtime_sync_listener.dart';
 import 'core/router/app_router.dart';
 import 'core/sync/evidence_sync.dart';
 import 'core/sync/prefetch_service.dart';
+import 'core/sync/time_events_sync.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/ox_offline_banner.dart';
 import 'features/auth/auth_controller.dart';
+import 'features/execution/time/notifiers/time_session_notifier.dart';
 import 'features/profile/profile_photo_prompt.dart';
 import 'features/profile/stripe_connect_provider.dart';
 import 'l10n/app_localizations.dart';
@@ -68,6 +71,7 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
       if (event == AuthChangeEvent.signedIn && session != null) {
         ref.read(workerLocationTrackerProvider).start().ignore();
         ref.read(evidenceSyncServiceProvider).flushQueue();
+        ref.read(timeEventsSyncProvider).start();
         ref.read(prefetchServiceProvider).prefetchForActiveWorker().ignore();
         final provider = session.user.appMetadata['provider'] as String? ?? 'email';
         if (provider != 'email') {
@@ -81,6 +85,8 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(evidenceSyncServiceProvider).start();
+      ref.read(timeEventsSyncProvider).start();
+      ref.read(uploadProgressNotificationProvider);
       final router = ref.read(routerProvider);
       final locale = ref.read(localeProvider);
       final l10n = lookupAppLocalizations(locale);
@@ -124,7 +130,10 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
       ref.read(workerLocationTrackerProvider).refreshNow().ignore();
       invalidateWorkerDomainCache(ref.invalidate);
       ref.read(evidenceSyncServiceProvider).flushQueue();
+      ref.read(timeEventsSyncProvider).kick();
       ref.read(prefetchServiceProvider).prefetchForActiveWorker().ignore();
+      // Replay any geofence transitions iOS delivered while we were suspended.
+      ref.read(timeSessionNotifierProvider.notifier).drainIosPendingEvents();
     } else if (state != AppLifecycleState.resumed) {
       ref.read(workerLocationTrackerProvider).stop();
     }

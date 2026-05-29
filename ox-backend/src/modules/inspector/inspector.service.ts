@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CacheService } from '../../cache/cache.service';
 import { ReviewPhaseDto } from './dto/review-phase.dto';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class InspectorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly cache: CacheService,
   ) {}
 
   async getActivePhases() {
@@ -139,6 +141,10 @@ export class InspectorService {
       });
 
       await this.maybeAdvanceProjectToClosing(phase.projectId);
+
+      // Invalida o cache da listagem de projetos para que o worker
+      // veja o status atualizado imediatamente no próximo pull-to-refresh.
+      await this.cache.invalidateByPrefix('projects:list:');
 
       return { phaseId, action: 'approve', status: 'completed' };
     }

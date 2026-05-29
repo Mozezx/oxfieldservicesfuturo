@@ -37,35 +37,50 @@ export function AddressAutocompleteInput({
   const inputRef = useRef<HTMLInputElement | null>(null)
   const acRef = useRef<google.maps.places.Autocomplete | null>(null)
   const [ready, setReady] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     if (!apiKey || !inputRef.current) return
     let cancelled = false
+    setLoadError(false)
+    setReady(false)
     loadGoogleMapsApi(apiKey, ['places'])
       .then((google) => {
         if (cancelled || !inputRef.current) return
-        const ac = new google.maps.places.Autocomplete(inputRef.current, {
-          fields: ['formatted_address', 'geometry', 'name'],
-        })
-        acRef.current = ac
-        ac.addListener('place_changed', () => {
-          const place = ac.getPlace()
-          const loc = place.geometry?.location
-          if (!loc) return
-          onChange({
-            address: place.formatted_address ?? place.name ?? value.address,
-            latitude: loc.lat(),
-            longitude: loc.lng(),
+        if (!google.maps.places) {
+          setLoadError(true)
+          return
+        }
+        try {
+          const ac = new google.maps.places.Autocomplete(inputRef.current, {
+            fields: ['formatted_address', 'geometry', 'name'],
           })
-        })
-        setReady(true)
+          acRef.current = ac
+          ac.addListener('place_changed', () => {
+            const place = ac.getPlace()
+            const loc = place.geometry?.location
+            if (!loc) return
+            onChange({
+              address: place.formatted_address ?? place.name ?? value.address,
+              latitude: loc.lat(),
+              longitude: loc.lng(),
+            })
+          })
+          setReady(true)
+        } catch {
+          setLoadError(true)
+        }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setLoadError(true)
+      })
     return () => {
       cancelled = true
+      acRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiKey])
+  }, [apiKey, retryKey])
 
   // Sync external address changes (eg. after click on map → reverse geocode)
   useEffect(() => {
@@ -85,8 +100,18 @@ export function AddressAutocompleteInput({
         placeholder={placeholder ?? t('searchPlaceholder')}
         className="w-full bg-surface border border-border rounded-input pl-9 pr-9 py-2 text-text-primary text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition-colors"
       />
-      {!ready && apiKey && (
+      {!ready && apiKey && !loadError && (
         <Loader2 className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-text-disabled animate-spin" />
+      )}
+      {loadError && (
+        <button
+          type="button"
+          title={t('retry')}
+          onClick={() => setRetryKey((k) => k + 1)}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-accent hover:underline px-1"
+        >
+          {t('retry')}
+        </button>
       )}
     </div>
   )

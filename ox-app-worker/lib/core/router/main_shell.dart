@@ -7,6 +7,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme_colors.dart';
 import '../../l10n/app_localizations.dart';
 
+/// Altura aproximada da barra flutuante + FAB de câmera em [MainShell]
+/// (sem o inset do sistema). Somar `MediaQuery.viewPaddingOf.bottom` em
+/// bottom sheets abertos dentro das tabs do shell.
+const double kMainShellBottomChrome = 104;
+
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.navigationShell});
 
@@ -53,6 +58,7 @@ class MainShell extends StatelessWidget {
               toolsLabel: t.navTools,
               profileLabel: t.navProfile,
               bottomPadding: bottom,
+              isDarkTheme: Theme.of(context).brightness == Brightness.dark,
             ),
           ),
         ],
@@ -72,6 +78,7 @@ class _FloatingNavBar extends StatelessWidget {
     required this.toolsLabel,
     required this.profileLabel,
     required this.bottomPadding,
+    required this.isDarkTheme,
   });
 
   final int visualIndex;
@@ -81,9 +88,19 @@ class _FloatingNavBar extends StatelessWidget {
   final String toolsLabel;
   final String profileLabel;
   final double bottomPadding;
+  final bool isDarkTheme;
 
   @override
   Widget build(BuildContext context) {
+    final navBarBg =
+        isDarkTheme ? const Color(0xF2FFFFFF) : const Color(0xF2111117);
+    final navBarMuted =
+        isDarkTheme ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
+    final navOnLight = navBarBg.computeLuminance() > 0.5;
+    final navBorderColor = navOnLight
+        ? Colors.black.withValues(alpha: 0.08)
+        : Colors.white.withValues(alpha: 0.12);
+
     // Stack-based layout: FAB sits at top-center, nav bar has top padding so
     // the FAB overlaps it (28 px). No negative SizedBox — those break
     // BoxConstraints assertions in debug builds.
@@ -100,11 +117,9 @@ class _FloatingNavBar extends StatelessWidget {
               child: Container(
                 height: 64,
                 decoration: BoxDecoration(
-                  color: context.ox.navBg,
+                  color: navBarBg,
                   borderRadius: BorderRadius.circular(32),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                  ),
+                  border: Border.all(color: navBorderColor),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x50000000),
@@ -124,12 +139,14 @@ class _FloatingNavBar extends StatelessWidget {
                             icon: LucideIcons.house,
                             label: homeLabel,
                             isSelected: visualIndex == 0,
+                            inactiveColor: navBarMuted,
                             onTap: () => onTap(0),
                           ),
                           _NavItem(
                             icon: LucideIcons.briefcase,
                             label: projectsLabel,
                             isSelected: visualIndex == 1,
+                            inactiveColor: navBarMuted,
                             onTap: () => onTap(1),
                           ),
                         ],
@@ -146,12 +163,14 @@ class _FloatingNavBar extends StatelessWidget {
                             icon: LucideIcons.wrench,
                             label: toolsLabel,
                             isSelected: visualIndex == 3,
+                            inactiveColor: navBarMuted,
                             onTap: () => onTap(3),
                           ),
                           _NavItem(
                             icon: LucideIcons.circleUser,
                             label: profileLabel,
                             isSelected: visualIndex == 4,
+                            inactiveColor: navBarMuted,
                             onTap: () => onTap(4),
                           ),
                         ],
@@ -180,18 +199,19 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.isSelected,
+    required this.inactiveColor,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool isSelected;
+  final Color inactiveColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     const activeColor = AppColors.primary;
-    final inactiveColor = context.ox.navMuted;
 
     return GestureDetector(
       onTap: onTap,

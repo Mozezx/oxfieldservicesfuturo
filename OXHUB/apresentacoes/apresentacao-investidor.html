@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OXHUB — Apresentação ao Investidor</title>
+<style>
+  :root {
+    --black: #0a0a0a;
+    --dark: #111827;
+    --card: #1a1f2e;
+    --card2: #1e2435;
+    --border: #2a3144;
+    --yellow: #f5c518;
+    --yellow2: #ffd740;
+    --blue: #3b82f6;
+    --blue2: #60a5fa;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --muted2: #64748b;
+    --white: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--yellow); }
+  .nav-tag {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    color: var(--muted); text-transform: uppercase;
+  }
+
+  /* SECTIONS */
+  section { padding: 60px 20px; }
+  section:first-of-type { padding-top: 100px; }
+
+  .label {
+    display: inline-block;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--yellow);
+    margin-bottom: 12px;
+  }
+
+  h1 { font-size: 36px; font-weight: 900; line-height: 1.1; letter-spacing: -1px; }
+  h1 span { color: var(--yellow); }
+  h2 { font-size: 26px; font-weight: 800; line-height: 1.2; letter-spacing: -0.5px; }
+  h3 { font-size: 18px; font-weight: 700; }
+  p { color: var(--muted); font-size: 15px; }
+
+  .divider {
+    height: 1px; background: var(--border); margin: 0 20px;
+  }
+
+  /* HERO */
+  .hero { text-align: center; padding-bottom: 40px; }
+  .hero h1 { font-size: 42px; margin-bottom: 16px; }
+  .hero p { font-size: 16px; margin: 0 auto 28px; max-width: 340px; }
+  .hero-badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .badge {
+    padding: 6px 14px; border-radius: 100px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+    border: 1px solid;
+  }
+  .badge-yellow { color: var(--yellow); border-color: var(--yellow); background: rgba(245,197,24,0.08); }
+  .badge-blue   { color: var(--blue2); border-color: var(--blue);  background: rgba(59,130,246,0.08); }
+  .badge-green  { color: var(--green); border-color: var(--green); background: rgba(16,185,129,0.08); }
+
+  /* METRIC CARDS */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
+  .metric-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px 16px; text-align: center;
+  }
+  .metric-card .num { font-size: 30px; font-weight: 900; color: var(--yellow); line-height: 1; }
+  .metric-card .sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .metric-full { grid-column: span 2; }
+
+  /* MODULE CARDS */
+  .modules { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+  .module-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .module-icon {
+    width: 42px; height: 42px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .icon-yellow { background: rgba(245,197,24,0.12); }
+  .icon-blue   { background: rgba(59,130,246,0.12); }
+  .icon-green  { background: rgba(16,185,129,0.12); }
+  .icon-purple { background: rgba(139,92,246,0.12); }
+  .icon-red    { background: rgba(239,68,68,0.12); }
+  .icon-teal   { background: rgba(20,184,166,0.12); }
+  .icon-orange { background: rgba(249,115,22,0.12); }
+  .icon-pink   { background: rgba(236,72,153,0.12); }
+  .module-info h3 { font-size: 15px; margin-bottom: 3px; }
+  .module-info p  { font-size: 13px; }
+  .module-screens {
+    margin-left: auto; flex-shrink: 0;
+    font-size: 11px; font-weight: 700;
+    color: var(--yellow); background: rgba(245,197,24,0.1);
+    padding: 4px 9px; border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  /* SCENARIO TABS */
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 100px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); color: var(--muted);
+    background: transparent; transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab.active { background: var(--yellow); color: var(--black); border-color: var(--yellow); }
+
+  .scenario-panel { display: none; }
+  .scenario-panel.active { display: block; }
+
+  .scenario-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 22px; margin-bottom: 12px;
+  }
+  .scenario-card.highlight { border-color: var(--yellow); background: rgba(245,197,24,0.05); }
+  .scenario-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+  }
+  .scenario-emoji { font-size: 28px; }
+  .scenario-header h3 { font-size: 17px; }
+  .scenario-header p  { font-size: 12px; margin-top: 2px; }
+
+  .cost-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .cost-row:last-child { border-bottom: none; }
+  .cost-label { font-size: 13px; color: var(--muted); }
+  .cost-val { font-size: 14px; font-weight: 700; }
+  .cost-val.yellow { color: var(--yellow); }
+  .cost-val.green  { color: var(--green); }
+
+  .team-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 100px;
+    font-size: 12px; font-weight: 600;
+    background: var(--card2); border: 1px solid var(--border);
+  }
+  .pill-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-yellow { background: var(--yellow); }
+  .dot-blue   { background: var(--blue2); }
+  .dot-green  { background: var(--green); }
+  .dot-purple { background: #a78bfa; }
+  .dot-gray   { background: var(--muted2); }
+
+  /* COMPARISON TABLE */
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 20px; }
+  .compare-table th {
+    text-align: left; padding: 10px 8px;
+    border-bottom: 2px solid var(--border);
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted2);
+  }
+  .compare-table td { padding: 12px 8px; border-bottom: 1px solid var(--border); }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr.highlight-row td { background: rgba(245,197,24,0.06); }
+  .compare-table .scenario-name { font-weight: 700; font-size: 13px; }
+  .compare-table .eur { color: var(--blue2); font-weight: 600; }
+  .compare-table .brl { color: var(--muted); font-size: 12px; }
+  .best-tag {
+    display: inline-block; font-size: 10px; font-weight: 800;
+    background: var(--yellow); color: var(--black);
+    padding: 2px 7px; border-radius: 100px; letter-spacing: 0.5px;
+    vertical-align: middle; margin-left: 4px;
+  }
+
+  /* TIMELINE */
+  .timeline { margin-top: 24px; position: relative; }
+  .timeline::before {
+    content: ''; position: absolute; left: 19px; top: 0; bottom: 0;
+    width: 2px; background: var(--border);
+  }
+  .timeline-item { display: flex; gap: 18px; margin-bottom: 24px; position: relative; }
+  .timeline-dot {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; position: relative; z-index: 1;
+  }
+  .tl-yellow { background: rgba(245,197,24,0.15); border: 2px solid var(--yellow); }
+  .tl-blue   { background: rgba(59,130,246,0.15); border: 2px solid var(--blue); }
+  .tl-green  { background: rgba(16,185,129,0.15); border: 2px solid var(--green); }
+  .timeline-content { padding-top: 6px; }
+  .timeline-content h3 { font-size: 15px; margin-bottom: 4px; }
+  .timeline-content p { font-size: 13px; }
+  .tl-phase {
+    display: inline-block; font-size: 10px; font-weight: 800;
+    padding: 2px 8px; border-radius: 100px; margin-bottom: 6px;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .tl-yellow-tag { background: rgba(245,197,24,0.15); color: var(--yellow); }
+  .tl-blue-tag   { background: rgba(59,130,246,0.15); color: var(--blue2); }
+  .tl-green-tag  { background: rgba(16,185,129,0.15); color: var(--green); }
+
+  /* REVENUE */
+  .revenue-block {
+    background: linear-gradient(135deg, rgba(245,197,24,0.1), rgba(59,130,246,0.08));
+    border: 1px solid rgba(245,197,24,0.3);
+    border-radius: 18px; padding: 24px; text-align: center; margin-top: 24px;
+  }
+  .revenue-block .big { font-size: 40px; font-weight: 900; color: var(--yellow); }
+  .revenue-block .target { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+  /* CTA */
+  .cta-section {
+    background: linear-gradient(180deg, transparent, rgba(245,197,24,0.04));
+    text-align: center; padding: 50px 20px 80px;
+  }
+  .cta-section h2 { margin-bottom: 12px; }
+  .cta-section p  { margin-bottom: 28px; }
+  .cta-btn {
+    display: inline-block; padding: 16px 36px;
+    background: var(--yellow); color: var(--black);
+    font-size: 16px; font-weight: 800; border-radius: 100px;
+    letter-spacing: -0.3px; text-decoration: none;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 20px; text-align: center;
+    font-size: 12px; color: var(--muted2);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  section { animation: fadeUp 0.5s ease both; }
+
+  /* SCROLL REVEAL (simple) */
+  .reveal { opacity: 0; transform: translateY(16px); transition: all 0.5s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">OX<span>HUB</span></div>
+  <div class="nav-tag">Investor Deck · 2026</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="label">Ecossistema de Construção</div>
+  <h1>Construção civil.<br><span>Reinventada.</span></h1>
+  <p>Plataforma que conecta clientes, materiais, equipes e gestão — da medição ao relatório final.</p>
+  <div class="hero-badges">
+    <span class="badge badge-yellow">Bélgica</span>
+    <span class="badge badge-blue">SaaS + Marketplace</span>
+    <span class="badge badge-green">Field Service</span>
+  </div>
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="num">8</div>
+      <div class="sub">Módulos integrados</div>
+    </div>
+    <div class="metric-card">
+      <div class="num">12</div>
+      <div class="sub">Tipos de usuários</div>
+    </div>
+    <div class="metric-card">
+      <div class="num">€35k</div>
+      <div class="sub">Receita alvo/mês</div>
+    </div>
+    <div class="metric-card">
+      <div class="num">+500</div>
+      <div class="sub">Telas a desenvolver</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- O QUE É -->
+<section>
+  <div class="label">O Produto</div>
+  <h2>Um ecossistema completo para obras</h2>
+  <p style="margin-top: 12px;">O cliente entra, escolhe o serviço, recebe orçamento, aprova, compra material, acompanha a obra e recebe o relatório. Tudo num só lugar.</p>
+
+  <div class="modules">
+    <div class="module-card">
+      <div class="module-icon icon-yellow">🏠</div>
+      <div class="module-info">
+        <h3>WORKHUB CLIENT</h3>
+        <p>Portal do cliente — solicita, aprova e acompanha</p>
+      </div>
+      <span class="module-screens">~55 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-blue">📐</div>
+      <div class="module-info">
+        <h3>OX MEASUREMENT APP</h3>
+        <p>Medição técnica com câmera e AR</p>
+      </div>
+      <span class="module-screens">~30 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-green">📋</div>
+      <div class="module-info">
+        <h3>OX QUOTATION SYSTEM</h3>
+        <p>Orçamentos automáticos em PDF profissional</p>
+      </div>
+      <span class="module-screens">~33 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-purple">🏪</div>
+      <div class="module-info">
+        <h3>OX MATERIALS HUB</h3>
+        <p>Marketplace de materiais com comparação de preços</p>
+      </div>
+      <span class="module-screens">~65 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-orange">🚚</div>
+      <div class="module-info">
+        <h3>DELIVERY & LOGISTICS</h3>
+        <p>Rastreio de entrega associado ao projeto</p>
+      </div>
+      <span class="module-screens">~22 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-teal">⚙️</div>
+      <div class="module-info">
+        <h3>FIELD SERVICE MGT</h3>
+        <p>Equipes em campo — tarefas, check-in, relatório</p>
+      </div>
+      <span class="module-screens">~40 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-pink">🤝</div>
+      <div class="module-info">
+        <h3>WORKHUB PARTNERS</h3>
+        <p>Portal de parceiros, comissões e oportunidades</p>
+      </div>
+      <span class="module-screens">~33 telas</span>
+    </div>
+    <div class="module-card">
+      <div class="module-icon icon-red">📊</div>
+      <div class="module-info">
+        <h3>OX MANAGEMENT</h3>
+        <p>Dashboard admin — faturamento, equipes, KPIs</p>
+      </div>
+      <span class="module-screens">~37 telas</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- BASE EXISTENTE -->
+<section>
+  <div class="label">Vantagem Competitiva</div>
+  <h2>Já temos a base construída</h2>
+  <p style="margin-top: 12px;">O OX Field Services já está em produção. Não estamos começando do zero.</p>
+  <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+    <div class="scenario-card">
+      <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px;">
+        <span style="font-size: 22px;">✅</span>
+        <h3 style="font-size: 15px;">Backend completo</h3>
+      </div>
+      <div class="team-pills">
+        <span class="pill"><span class="pill-dot dot-blue"></span>NestJS</span>
+        <span class="pill"><span class="pill-dot dot-green"></span>Prisma</span>
+        <span class="pill"><span class="pill-dot dot-yellow"></span>Supabase</span>
+        <span class="pill"><span class="pill-dot dot-purple"></span>PostgreSQL</span>
+      </div>
+    </div>
+    <div class="scenario-card">
+      <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px;">
+        <span style="font-size: 22px;">✅</span>
+        <h3 style="font-size: 15px;">Módulos já implementados</h3>
+      </div>
+      <div class="team-pills">
+        <span class="pill"><span class="pill-dot dot-yellow"></span>Auth multi-role</span>
+        <span class="pill"><span class="pill-dot dot-blue"></span>Pagamentos</span>
+        <span class="pill"><span class="pill-dot dot-green"></span>Escrow</span>
+        <span class="pill"><span class="pill-dot dot-purple"></span>Contratos</span>
+        <span class="pill"><span class="pill-dot dot-yellow"></span>Matching</span>
+        <span class="pill"><span class="pill-dot dot-blue"></span>Notificações</span>
+        <span class="pill"><span class="pill-dot dot-green"></span>Relatórios</span>
+        <span class="pill"><span class="pill-dot dot-gray"></span>Contabilidade BE</span>
+      </div>
+    </div>
+    <div class="scenario-card">
+      <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px;">
+        <span style="font-size: 22px;">🎨</span>
+        <h3 style="font-size: 15px;">Interfaces precisam de redesign</h3>
+      </div>
+      <p style="font-size: 13px;">As interfaces atuais foram geradas por IA. Queremos substituí-las por design humano, profissional e premium.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CENÁRIOS DE EQUIPE -->
+<section>
+  <div class="label">Investimento em Equipe</div>
+  <h2>Quanto custa montar a equipe</h2>
+  <p style="margin-top: 12px;">5 cenários de acordo com o tamanho do investimento e velocidade desejada.</p>
+
+  <div class="tabs" style="margin-top: 24px;">
+    <button class="tab active" onclick="showTab('d')">Solo + Designer</button>
+    <button class="tab" onclick="showTab('mvt')">Time Mínimo</button>
+    <button class="tab" onclick="showTab('a')">Lean</button>
+    <button class="tab" onclick="showTab('b')">Startup</button>
+    <button class="tab" onclick="showTab('c')">Completo</button>
+  </div>
+
+  <!-- CENÁRIO D -->
+  <div class="scenario-panel active" id="panel-d">
+    <div class="scenario-card highlight">
+      <div class="scenario-header">
+        <span class="scenario-emoji">👤</span>
+        <div>
+          <h3>Cenário D — Solo Dev + Designer</h3>
+          <p>Você vibecoda tudo. Um designer cria as interfaces em Figma.</p>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Designer mid-level (remoto)</span>
+        <div>
+          <div class="cost-val yellow">€900 – €1.600/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 5.600 – R$ 9.900/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Designer sênior (remoto)</span>
+        <div>
+          <div class="cost-val yellow">€1.800 – €3.000/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 11.200 – R$ 18.600/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Infraestrutura + ferramentas</span>
+        <div>
+          <div class="cost-val">€230 – €450/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 1.430 – R$ 2.790/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label" style="font-weight:700;color:var(--text);">TOTAL/MÊS</span>
+        <div>
+          <div class="cost-val green">€1.130 – €3.450/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 7.000 – R$ 21.400/mês</div>
+        </div>
+      </div>
+      <div style="margin-top:16px; padding: 14px; background: rgba(16,185,129,0.08); border-radius: 12px; border: 1px solid rgba(16,185,129,0.2);">
+        <div style="font-size:13px; color: var(--green); font-weight: 700; margin-bottom: 6px;">MVP em 4–6 meses</div>
+        <div style="font-size:13px; color: var(--muted);">Custo total: <strong style="color:var(--text);">€7k–21k</strong> <span style="color:var(--muted2);">/ R$ 41k–128k</span></div>
+      </div>
+      <div class="team-pills" style="margin-top:14px;">
+        <span class="pill"><span class="pill-dot dot-yellow"></span>Você (dev)</span>
+        <span class="pill"><span class="pill-dot dot-blue"></span>1 Designer</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MVT -->
+  <div class="scenario-panel" id="panel-mvt">
+    <div class="scenario-card highlight">
+      <div class="scenario-header">
+        <span class="scenario-emoji">🚀</span>
+        <div>
+          <h3>Equipe Mínima Viável (MVT)</h3>
+          <p>Você + designer + dev web + dev mobile.</p>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Lead UX/UI Designer</span>
+        <div>
+          <div class="cost-val yellow">€2.000 – €3.200/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 12.400 – R$ 19.800/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Frontend Dev Web</span>
+        <div>
+          <div class="cost-val yellow">€1.800 – €3.000/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 11.200 – R$ 18.600/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Mobile Dev (React Native)</span>
+        <div>
+          <div class="cost-val yellow">€2.000 – €3.200/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 12.400 – R$ 19.800/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Infra + ferramentas</span>
+        <div>
+          <div class="cost-val">€300 – €600/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 1.860 – R$ 3.720/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label" style="font-weight:700;color:var(--text);">TOTAL/MÊS</span>
+        <div>
+          <div class="cost-val green">€6.100 – €10.000/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 37.800 – R$ 62.000/mês</div>
+        </div>
+      </div>
+      <div style="margin-top:16px; padding: 14px; background: rgba(16,185,129,0.08); border-radius: 12px; border: 1px solid rgba(16,185,129,0.2);">
+        <div style="font-size:13px; color: var(--green); font-weight: 700; margin-bottom: 6px;">MVP em 4–5 meses</div>
+        <div style="font-size:13px; color: var(--muted);">Custo total: <strong style="color:var(--text);">€24k–50k</strong> <span style="color:var(--muted2);">/ R$ 149k–310k</span></div>
+      </div>
+      <div class="team-pills" style="margin-top:14px;">
+        <span class="pill"><span class="pill-dot dot-yellow"></span>Você (tech lead)</span>
+        <span class="pill"><span class="pill-dot dot-blue"></span>Designer</span>
+        <span class="pill"><span class="pill-dot dot-green"></span>Dev Web</span>
+        <span class="pill"><span class="pill-dot dot-purple"></span>Dev Mobile</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEAN -->
+  <div class="scenario-panel" id="panel-a">
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <span class="scenario-emoji">🌍</span>
+        <div>
+          <h3>Cenário A — Lean Remota</h3>
+          <p>Equipe remota Europa Leste / Brasil. 8 pessoas.</p>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label" style="font-weight:700;color:var(--text);">TOTAL/MÊS</span>
+        <div>
+          <div class="cost-val yellow">€17.800 – €23.400/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 110k – R$ 145k/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">MVP (6 meses)</span>
+        <div>
+          <div class="cost-val">€107k – €140k</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 663k – R$ 868k</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Produto completo (18 meses)</span>
+        <div>
+          <div class="cost-val">€320k – €421k</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 1,98M – R$ 2,61M</div>
+        </div>
+      </div>
+      <div class="team-pills" style="margin-top:14px;">
+        <span class="pill"><span class="pill-dot dot-yellow"></span>3 Designers</span>
+        <span class="pill"><span class="pill-dot dot-blue"></span>Tech Lead</span>
+        <span class="pill"><span class="pill-dot dot-green"></span>2 Devs</span>
+        <span class="pill"><span class="pill-dot dot-purple"></span>Mobile Dev</span>
+        <span class="pill"><span class="pill-dot dot-gray"></span>QA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STARTUP -->
+  <div class="scenario-panel" id="panel-b">
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <span class="scenario-emoji">🏢</span>
+        <div>
+          <h3>Cenário B — Startup Híbrida</h3>
+          <p>Mix remoto + Europa Ocidental. 11 pessoas.</p>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label" style="font-weight:700;color:var(--text);">TOTAL/MÊS</span>
+        <div>
+          <div class="cost-val yellow">€38.300 – €52.800/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 237k – R$ 327k/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">MVP (6 meses)</span>
+        <div>
+          <div class="cost-val">€230k – €317k</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 1,43M – R$ 1,97M</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Produto completo (18 meses)</span>
+        <div>
+          <div class="cost-val">€689k – €950k</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 4,27M – R$ 5,89M</div>
+        </div>
+      </div>
+      <div class="team-pills" style="margin-top:14px;">
+        <span class="pill"><span class="pill-dot dot-yellow"></span>3 Designers</span>
+        <span class="pill"><span class="pill-dot dot-blue"></span>UX Researcher</span>
+        <span class="pill"><span class="pill-dot dot-green"></span>Arquiteto</span>
+        <span class="pill"><span class="pill-dot dot-purple"></span>3 Devs</span>
+        <span class="pill"><span class="pill-dot dot-gray"></span>PM + QA</span>
+        <span class="pill"><span class="pill-dot dot-yellow"></span>DevOps</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPLETO -->
+  <div class="scenario-panel" id="panel-c">
+    <div class="scenario-card">
+      <div class="scenario-header">
+        <span class="scenario-emoji">🏆</span>
+        <div>
+          <h3>Cenário C — Completo Bélgica</h3>
+          <p>Equipe local Bélgica, full-time com encargos. 12 pessoas.</p>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label" style="font-weight:700;color:var(--text);">TOTAL/MÊS</span>
+        <div>
+          <div class="cost-val yellow">€76k – €99.500/mês</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 471k – R$ 617k/mês</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">MVP (6 meses)</span>
+        <div>
+          <div class="cost-val">€456k – €597k</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 2,83M – R$ 3,70M</div>
+        </div>
+      </div>
+      <div class="cost-row">
+        <span class="cost-label">Produto completo (18 meses)</span>
+        <div>
+          <div class="cost-val">€1,37M – €1,79M</div>
+          <div style="font-size:11px;color:var(--muted);">R$ 8,48M – R$ 11,1M</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- TABELA COMPARATIVA -->
+<section>
+  <div class="label">Comparação</div>
+  <h2>Todos os cenários</h2>
+  <p style="margin-top:8px;">Custo total do MVP em 6 meses</p>
+
+  <div style="overflow-x:auto; margin-top: 16px;">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Cenário</th>
+          <th>EUR</th>
+          <th>BRL</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row">
+          <td><span class="scenario-name">D — Solo + Designer</span><span class="best-tag">AGORA</span></td>
+          <td class="eur">€7k–21k</td>
+          <td class="brl">R$ 41k–128k</td>
+          <td style="color:var(--muted);font-size:12px;">2 pess.</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><span class="scenario-name">MVT — Mínima</span><span class="best-tag" style="background:var(--blue2)">IDEAL</span></td>
+          <td class="eur">€24k–50k</td>
+          <td class="brl">R$ 149k–310k</td>
+          <td style="color:var(--muted);font-size:12px;">4 pess.</td>
+        </tr>
+        <tr>
+          <td class="scenario-name">A — Lean Remota</td>
+          <td class="eur">€107k–140k</td>
+          <td class="brl">R$ 663k–868k</td>
+          <td style="color:var(--muted);font-size:12px;">8 pess.</td>
+        </tr>
+        <tr>
+          <td class="scenario-name">B — Startup</td>
+          <td class="eur">€230k–317k</td>
+          <td class="brl">R$ 1,4M–2M</td>
+          <td style="color:var(--muted);font-size:12px;">11 pess.</td>
+        </tr>
+        <tr>
+          <td class="scenario-name">C — Bélgica local</td>
+          <td class="eur">€456k–597k</td>
+          <td class="brl">R$ 2,8M–3,7M</td>
+          <td style="color:var(--muted);font-size:12px;">12 pess.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size: 11px; margin-top: 12px; color: var(--muted2);">* Câmbio de referência: 1 EUR ≈ R$ 6,20 (maio 2026)</p>
+</section>
+
+<div class="divider"></div>
+
+<!-- TIMELINE -->
+<section>
+  <div class="label">Roadmap</div>
+  <h2>Da ideia ao produto</h2>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-dot tl-yellow">🎨</div>
+      <div class="timeline-content">
+        <span class="tl-phase tl-yellow-tag">Meses 1–2</span>
+        <h3>Design System + MVP</h3>
+        <p>Design system base, redesign Field Services, telas core do WORKHUB CLIENT e dashboard admin.</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-dot tl-blue">⚡</div>
+      <div class="timeline-content">
+        <span class="tl-phase tl-blue-tag">Meses 3–6</span>
+        <h3>MVP Funcional</h3>
+        <p>Cadastro, orçamento, aprovação, gestão de tarefas, relatório final, pagamento. Primeiros clientes na Bélgica.</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-dot tl-green">🏪</div>
+      <div class="timeline-content">
+        <span class="tl-phase tl-green-tag">Meses 7–12</span>
+        <h3>Marketplace de Materiais</h3>
+        <p>OX Materials Hub, delivery integrado, app de medição, portal de parceiros.</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-dot tl-yellow">🤖</div>
+      <div class="timeline-content">
+        <span class="tl-phase tl-yellow-tag">Meses 13–18</span>
+        <h3>IA + Escala</h3>
+        <p>Orçamento automático por IA, integração Peppol, faturação eletrônica, escala para mais cidades belgas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MODELO DE RECEITA -->
+<section>
+  <div class="label">Monetização</div>
+  <h2>Como o dinheiro entra</h2>
+
+  <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+    <div class="scenario-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <span style="font-size:24px;">💼</span>
+        <h3>Comissão sobre serviços</h3>
+      </div>
+      <p style="font-size:13px;">8–15% sobre cada projeto contratado pela plataforma.</p>
+    </div>
+    <div class="scenario-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <span style="font-size:24px;">🏪</span>
+        <h3>Margem sobre materiais</h3>
+      </div>
+      <p style="font-size:13px;">5–12% sobre venda de materiais pelo marketplace.</p>
+    </div>
+    <div class="scenario-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <span style="font-size:24px;">🔄</span>
+        <h3>Assinatura SaaS</h3>
+      </div>
+      <p style="font-size:13px;">Planos para parceiros e empresas: €49–299/mês.</p>
+    </div>
+    <div class="scenario-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <span style="font-size:24px;">🚚</span>
+        <h3>Logística e delivery</h3>
+      </div>
+      <p style="font-size:13px;">Taxa sobre organização e rastreio de entregas de materiais.</p>
+    </div>
+  </div>
+
+  <div class="revenue-block">
+    <div class="big">€35k</div>
+    <div class="target">Receita recorrente mensal alvo</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:8px;">Equivale a ~R$ 217.000/mês</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="label">Próximo Passo</div>
+  <h2>Estamos prontos para começar</h2>
+  <p>Com a base técnica existente e a estratégia definida, o investimento vai diretamente para design, desenvolvimento e aquisição dos primeiros clientes na Bélgica.</p>
+</section>
+
+<footer>
+  <div style="font-size:16px;font-weight:800;margin-bottom:6px;">OX<span style="color:var(--yellow);">HUB</span></div>
+  <div>Confidencial · Apresentação ao Investidor · Maio 2026</div>
+  <div style="margin-top:6px;">Câmbio: 1 EUR ≈ R$ 6,20</div>
+</footer>
+
+<script>
+  function showTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.scenario-panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('panel-' + id).classList.add('active');
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

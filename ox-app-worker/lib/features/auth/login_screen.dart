@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/errors/error_ui.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
@@ -34,6 +35,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final ox = context.ox;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final authState = ref.watch(authControllerProvider);
 
     ref.listen(authControllerProvider, (_, next) {
@@ -52,7 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: ox.scaffold,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -67,7 +70,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
+                      color: isDark
+                          ? AppColors.primary.withValues(alpha: 0.15)
+                          : AppColors.primaryLight,
                       shape: BoxShape.circle,
                     ),
                     child: ClipOval(
@@ -82,18 +87,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 24),
                   Text(
                     t.loginWelcomeBack,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: ox.textStrong,
                       fontFamily: 'Inter',
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     t.loginSubtitle,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: ox.textMuted,
                       fontFamily: 'Inter',
                       fontSize: 14,
                     ),
@@ -130,7 +135,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Text(
                           t.loginForgotPassword,
                           style: const TextStyle(
-                            color: AppColors.accent,
+                            color: AppColors.primary,
                             fontWeight: FontWeight.w500,
                             fontFamily: 'Inter',
                             fontSize: 13,
@@ -154,21 +159,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 20),
                     Row(
                       children: [
-                        const Expanded(
-                            child: Divider(color: AppColors.divider)),
+                        Expanded(child: Divider(color: ox.surface3)),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
                             t.loginOrContinueWith,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: TextStyle(
+                              color: ox.textMuted,
                               fontFamily: 'Inter',
                               fontSize: 12,
                             ),
                           ),
                         ),
-                        const Expanded(
-                            child: Divider(color: AppColors.divider)),
+                        Expanded(child: Divider(color: ox.surface3)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -176,6 +179,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       children: [
                         Expanded(
                           child: _SocialButton(
+                            ox: ox,
                             label: 'Google',
                             icon: CustomPaint(
                               size: const Size(18, 18),
@@ -189,6 +193,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _SocialButton(
+                            ox: ox,
                             label: 'Facebook',
                             icon: const _FacebookIcon(),
                             onTap: () => ref
@@ -204,8 +209,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: Text.rich(
                       TextSpan(
                         text: t.loginNoAccount,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: ox.textMuted,
                           fontFamily: 'Inter',
                           fontSize: 14,
                         ),
@@ -234,11 +239,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
 class _SocialButton extends StatelessWidget {
   const _SocialButton({
+    required this.ox,
     required this.label,
     required this.icon,
     required this.onTap,
   });
 
+  final AppThemeColors ox;
   final String label;
   final Widget icon;
   final VoidCallback onTap;
@@ -250,11 +257,11 @@ class _SocialButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.divider, width: 1.5),
+          foregroundColor: ox.textStrong,
+          side: BorderSide(color: ox.surface3, width: 1.5),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          backgroundColor: AppColors.surface,
+          backgroundColor: ox.surface2,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -263,11 +270,11 @@ class _SocialButton extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontWeight: FontWeight.w500,
                 fontSize: 14,
-                color: AppColors.textPrimary,
+                color: ox.textStrong,
               ),
             ),
           ],

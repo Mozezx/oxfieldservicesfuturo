@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 
-import '../theme/app_colors.dart';
 import 'ox_loading.dart';
 
 /// Miniatura de vídeo (URL http/https) para grelhas; usa [VideoThumbnail] nativo.
@@ -116,11 +115,11 @@ class _VideoEvidenceThumbState extends State<VideoEvidenceThumb> {
       child: Container(
         width: widget.width,
         height: widget.height,
-        color: AppColors.surface2,
+        color: const Color(0xFF1C3A44),
         alignment: Alignment.center,
         child: const Icon(
           LucideIcons.playCircle,
-          color: AppColors.textSecondary,
+          color: Color(0xFF4FB0C0),
           size: 36,
         ),
       ),

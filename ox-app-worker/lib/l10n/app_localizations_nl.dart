@@ -1429,7 +1429,26 @@ class AppLocalizationsNl extends AppLocalizations {
   String get homeFilterActive => 'Actief';
 
   @override
-  String get homeFilterFavorites => 'Favorieten';
+  String get homeFilterFavorites => 'Fases';
+
+  @override
+  String get homeDateFilterAll => 'Alle dagen';
+
+  @override
+  String get homeDateFilterToday => 'Vandaag';
+
+  @override
+  String get homeDateFilterTomorrow => 'Morgen';
+
+  @override
+  String get homeDateFilterPhaseless => 'Geen Fases';
+
+  @override
+  String get homeNoPhaselessProjects => 'Geen projecten zonder fases';
+
+  @override
+  String get homeNoPhaselessProjectsSubtitle =>
+      'Al uw projecten hebben geconfigureerde fasen';
 
   @override
   String get homeNoAssignedProjectTitle => 'Nog geen project toegewezen';
@@ -1872,4 +1891,139 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get nativeCameraBack => 'Terug';
+
+  @override
+  String get timerSectionLabel => 'TIJD OP LOCATIE';
+
+  @override
+  String get timerStart => 'Uitvoering starten';
+
+  @override
+  String get timerPause => 'Pauzeren';
+
+  @override
+  String get timerResume => 'Hervatten';
+
+  @override
+  String get timerComplete => 'Fase afronden';
+
+  @override
+  String get timerInsideSite => 'Op locatie';
+
+  @override
+  String get timerOutsideSite => 'Buiten locatie — gepauzeerd';
+
+  @override
+  String get timerLocationUnknown => 'Locatie onbekend';
+
+  @override
+  String get timerStatusIdle => 'Klaar om te starten';
+
+  @override
+  String get timerStatusRunning => 'Loopt';
+
+  @override
+  String get timerStatusPausedManual => 'Handmatig gepauzeerd';
+
+  @override
+  String get timerStatusPausedGeofence => 'Gepauzeerd — je verliet de locatie';
+
+  @override
+  String get timerStatusClosing => 'Opslaan...';
+
+  @override
+  String get timerStatusStarting => 'Starten...';
+
+  @override
+  String get timerPermissionRequired =>
+      'Geef ALTIJD-locatie om tijd te registreren';
+
+  @override
+  String get timerPermissionGrant => 'Toestemming geven';
+
+  @override
+  String timerOfflineQueued(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString gebeurtenissen wachten op sync',
+      one: '1 gebeurtenis wacht op sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timerSyncedAllUp => 'Alles gesynchroniseerd';
+
+  @override
+  String get timerNoGeofenceConfigured =>
+      'Deze locatie heeft geen geofence ingesteld. Vraag de admin.';
+
+  @override
+  String get timerAskAdmin => 'Vraag admin';
+
+  @override
+  String get timerSegmentsLabel => 'Segmenten';
+
+  @override
+  String timerOpenedAt(String time) {
+    return 'Gestart om $time';
+  }
+
+  @override
+  String get timerStopConfirmTitle => 'Fase afronden?';
+
+  @override
+  String get timerStopConfirmBody =>
+      'De timer wordt gesloten en de fase gaat naar review. Deze actie kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get timerStopConfirmAction => 'Fase afronden';
+
+  @override
+  String get timerErrorTitle => 'Kon niet starten';
+
+  @override
+  String get timerErrorAnotherActive =>
+      'Een andere fase is actief. Sluit die eerst af.';
+
+  @override
+  String get timerGoToActivePhase => 'Ga naar fase';
+
+  @override
+  String get timerErrorLocationUnavailable =>
+      'GPS niet beschikbaar. Controleer of locatie aan staat.';
+
+  @override
+  String get timerErrorNotAuthenticated => 'Sessie verlopen. Log opnieuw in.';
+
+  @override
+  String get timerErrorOutsideGeofence =>
+      'Je bevindt je buiten het werkgebied. Kom dichterbij om te starten.';
+
+  @override
+  String timerErrorOutsideGeofenceDist(String dist, String max) {
+    return 'Je bent $dist m van de werklocatie (max $max m). Kom dichterbij om te starten.';
+  }
+
+  @override
+  String get timerErrorNotAssigned =>
+      'Je bent niet meer toegewezen aan deze fase. Neem contact op met de beheerder.';
+
+  @override
+  String get timerErrorPhaseInvalidStatus =>
+      'Deze fase kan nu niet worden gestart. Vernieuw de pagina.';
+
+  @override
+  String get errorWrongCredentials =>
+      'E-mailadres of wachtwoord onjuist. Controleer en probeer opnieuw.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Bevestig je e-mail voor je inlogt. Controleer je inbox.';
 }

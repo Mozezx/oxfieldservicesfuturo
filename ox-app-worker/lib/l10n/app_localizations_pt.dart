@@ -1431,7 +1431,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeFilterActive => 'Ativos';
 
   @override
-  String get homeFilterFavorites => 'Favoritos';
+  String get homeFilterFavorites => 'Fases';
+
+  @override
+  String get homeDateFilterAll => 'Todos os dias';
+
+  @override
+  String get homeDateFilterToday => 'Hoje';
+
+  @override
+  String get homeDateFilterTomorrow => 'Amanhã';
+
+  @override
+  String get homeDateFilterPhaseless => 'Sem Fases';
+
+  @override
+  String get homeNoPhaselessProjects => 'Nenhum projeto sem fases';
+
+  @override
+  String get homeNoPhaselessProjectsSubtitle =>
+      'Todos os seus projetos têm fases configuradas';
 
   @override
   String get homeNoAssignedProjectTitle => 'Nenhum projeto atribuido ainda';
@@ -1871,4 +1890,139 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get nativeCameraBack => 'Voltar';
+
+  @override
+  String get timerSectionLabel => 'TEMPO NA OBRA';
+
+  @override
+  String get timerStart => 'Iniciar execução';
+
+  @override
+  String get timerPause => 'Pausar';
+
+  @override
+  String get timerResume => 'Retomar';
+
+  @override
+  String get timerComplete => 'Concluir fase';
+
+  @override
+  String get timerInsideSite => 'Na obra';
+
+  @override
+  String get timerOutsideSite => 'Fora da obra — pausado';
+
+  @override
+  String get timerLocationUnknown => 'Localização desconhecida';
+
+  @override
+  String get timerStatusIdle => 'Pronto para começar';
+
+  @override
+  String get timerStatusRunning => 'A correr';
+
+  @override
+  String get timerStatusPausedManual => 'Pausado manualmente';
+
+  @override
+  String get timerStatusPausedGeofence => 'Pausado — afastou-se da obra';
+
+  @override
+  String get timerStatusClosing => 'A guardar...';
+
+  @override
+  String get timerStatusStarting => 'A iniciar...';
+
+  @override
+  String get timerPermissionRequired =>
+      'Conceder localização SEMPRE para cronometrar';
+
+  @override
+  String get timerPermissionGrant => 'Conceder permissão';
+
+  @override
+  String timerOfflineQueued(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString eventos por sincronizar',
+      one: '1 evento por sincronizar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timerSyncedAllUp => 'Tudo sincronizado';
+
+  @override
+  String get timerNoGeofenceConfigured =>
+      'Esta obra não tem geofence configurado. Contacte o admin.';
+
+  @override
+  String get timerAskAdmin => 'Pedir ao admin';
+
+  @override
+  String get timerSegmentsLabel => 'Segmentos';
+
+  @override
+  String timerOpenedAt(String time) {
+    return 'Iniciado às $time';
+  }
+
+  @override
+  String get timerStopConfirmTitle => 'Concluir fase?';
+
+  @override
+  String get timerStopConfirmBody =>
+      'O cronômetro será fechado e a fase passará para revisão. Esta acção não pode ser desfeita.';
+
+  @override
+  String get timerStopConfirmAction => 'Concluir fase';
+
+  @override
+  String get timerErrorTitle => 'Não foi possível iniciar';
+
+  @override
+  String get timerErrorAnotherActive =>
+      'Outra fase está activa. Conclua-a antes de iniciar esta.';
+
+  @override
+  String get timerGoToActivePhase => 'Ir para fase';
+
+  @override
+  String get timerErrorLocationUnavailable =>
+      'GPS indisponível. Verifique se a localização está activa.';
+
+  @override
+  String get timerErrorNotAuthenticated => 'Sessão expirada. Entre novamente.';
+
+  @override
+  String get timerErrorOutsideGeofence =>
+      'Você está fora do raio da obra. Aproxime-se para iniciar.';
+
+  @override
+  String timerErrorOutsideGeofenceDist(String dist, String max) {
+    return 'Você está a $dist m da obra (máx $max m). Aproxime-se para iniciar.';
+  }
+
+  @override
+  String get timerErrorNotAssigned =>
+      'Você não está mais atribuído a esta fase. Fale com o gestor.';
+
+  @override
+  String get timerErrorPhaseInvalidStatus =>
+      'Esta fase não pode ser iniciada no momento. Atualize a página.';
+
+  @override
+  String get errorWrongCredentials =>
+      'E-mail ou senha incorretos. Verifique e tente novamente.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.';
 }

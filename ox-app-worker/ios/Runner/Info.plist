@@ -63,12 +63,19 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O app precisa do microfone para gravar comentarios em audio nas evidencias.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>O app usa sua localizacao para atualizar sua posicao para a equipe de administracao.</string>
+	<string>Usado para confirmar que estas na obra ao iniciar uma fase.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Permite cronometrar fases mesmo com o app em background, pausando automaticamente se te afastares da obra.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Permite cronometrar fases mesmo com o app em background.</string>
 	<key>GMSApiKey</key>
 	<string></string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>location</string>
+		<string>fetch</string>
+		<string>processing</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORKHUB — Plataforma Integrada de Construção Civil</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f3ef;
+    --yellow: #f5c518;
+    --yellow-dim: #c9a010;
+    --blue: #1a3a5c;
+    --blue-light: #2a5a8c;
+    --gray: #888880;
+    --gray-light: #d0cec8;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: rgba(245,197,24,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 3rem;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.15em;
+    color: var(--yellow);
+  }
+  .nav-logo span { color: var(--white); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gray); text-decoration: none; transition: color 0.2s;
+    font-weight: 500;
+  }
+  .nav-links a:hover { color: var(--yellow); }
+  .nav-cta {
+    background: var(--yellow); color: var(--black);
+    padding: 0.55rem 1.4rem; border-radius: 3px;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; text-decoration: none; transition: background 0.2s;
+  }
+  .nav-cta:hover { background: var(--yellow-dim); }
+
+  /* SLIDES */
+  .slide {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 6rem 3rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide-inner {
+    max-width: 1200px; width: 100%;
+    margin: 0 auto;
+  }
+
+  /* SLIDE 1 — HERO */
+  #s1 {
+    background: var(--black);
+    flex-direction: column;
+    text-align: center;
+  }
+  #s1::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 60%, rgba(245,197,24,0.08) 0%, transparent 70%),
+      repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(245,197,24,0.04) 80px),
+      repeating-linear-gradient(0deg, transparent, transparent 79px, rgba(245,197,24,0.04) 80px);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-block;
+    border: 1px solid var(--border);
+    padding: 0.4rem 1rem;
+    font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--yellow); margin-bottom: 2rem;
+    font-family: 'DM Mono', monospace;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 12rem);
+    line-height: 0.9;
+    letter-spacing: 0.05em;
+    color: var(--white);
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  .hero-title .accent { color: var(--yellow); }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--gray); max-width: 560px; margin: 2rem auto 0;
+    line-height: 1.7; font-weight: 300;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-tags {
+    display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap;
+    margin-top: 2.5rem;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .tag {
+    padding: 0.4rem 1rem; border: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.72rem; letter-spacing: 0.08em; color: var(--gray-light);
+    border-radius: 2px; background: rgba(255,255,255,0.03);
+  }
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    color: var(--gray); font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase;
+    animation: fadeUp 0.8s 0.5s ease both;
+  }
+  .scroll-line {
+    width: 1px; height: 40px;
+    background: linear-gradient(to bottom, var(--yellow), transparent);
+    animation: scrollPulse 1.8s ease-in-out infinite;
+  }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--yellow); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .section-label::before {
+    content: ''; display: block; width: 30px; height: 1px; background: var(--yellow);
+  }
+
+  /* SLIDE 2 — PROBLEMA */
+  #s2 { background: var(--surface); }
+  .problem-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 3rem; align-items: center;
+  }
+  .problem-left h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1; letter-spacing: 0.05em;
+    margin-bottom: 1.5rem;
+  }
+  .problem-left p {
+    color: var(--gray); line-height: 1.8; font-size: 0.95rem; font-weight: 300;
+  }
+  .problem-right { display: flex; flex-direction: column; gap: 1rem; }
+  .problem-item {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 1.2rem 1.4rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.02);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .problem-item:hover {
+    border-color: rgba(245,197,24,0.3);
+    background: rgba(245,197,24,0.04);
+  }
+  .problem-icon {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(245,197,24,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+  }
+  .problem-text { font-size: 0.88rem; color: var(--gray-light); line-height: 1.6; }
+  .problem-text strong { color: var(--white); display: block; margin-bottom: 0.2rem; font-size: 0.9rem; }
+
+  /* SLIDE 3 — SOLUÇÃO */
+  #s3 { background: var(--black); }
+  .solution-flow {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; flex-wrap: wrap; margin-top: 3rem;
+  }
+  .flow-step {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; padding: 1.5rem 1rem;
+    position: relative;
+  }
+  .flow-num {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid var(--yellow);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+    color: var(--yellow); margin-bottom: 0.8rem;
+    background: rgba(245,197,24,0.06);
+  }
+  .flow-label {
+    font-size: 0.72rem; color: var(--gray-light); max-width: 90px;
+    line-height: 1.4; font-weight: 500;
+  }
+  .flow-arrow {
+    color: var(--yellow); font-size: 1.2rem; margin: 0 -0.5rem;
+    opacity: 0.5; align-self: center; padding-bottom: 2rem;
+  }
+  .solution-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    letter-spacing: 0.05em; margin-bottom: 1rem;
+  }
+  .solution-headline .yl { color: var(--yellow); }
+  .solution-desc {
+    color: var(--gray); font-size: 0.95rem; line-height: 1.8;
+    max-width: 640px; font-weight: 300;
+  }
+
+  /* SLIDE 4 — MÓDULOS */
+  #s4 { background: var(--surface); align-items: flex-start; padding-top: 8rem; }
+  .modules-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    letter-spacing: 0.05em; margin-bottom: 3rem;
+  }
+  .modules-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .module-card {
+    background: var(--surface);
+    padding: 2rem 1.5rem;
+    transition: background 0.25s;
+    position: relative; overflow: hidden;
+  }
+  .module-card:hover { background: var(--surface2); }
+  .module-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--yellow); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s;
+  }
+  .module-card:hover::before { transform: scaleX(1); }
+  .module-num {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.15em;
+    color: var(--yellow); margin-bottom: 1rem; opacity: 0.7;
+  }
+  .module-icon { font-size: 1.6rem; margin-bottom: 0.8rem; }
+  .module-name {
+    font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem;
+    letter-spacing: 0.03em; color: var(--white);
+  }
+  .module-desc { font-size: 0.78rem; color: var(--gray); line-height: 1.6; }
+
+  /* SLIDE 5 — FLUXO */
+  #s5 { background: var(--black); }
+  .flow-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: 0.05em;
+    margin-bottom: 3rem;
+  }
+  .journey {
+    display: flex; gap: 0; flex-wrap: nowrap; overflow-x: auto;
+    padding-bottom: 1rem; scrollbar-width: none;
+  }
+  .journey::-webkit-scrollbar { display: none; }
+  .journey-step {
+    flex: 0 0 200px;
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 1.5rem 1.2rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .journey-step:not(:last-child)::after {
+    content: '→';
+    position: absolute; right: -0.8rem; top: 50%; transform: translateY(-50%);
+    color: var(--yellow); z-index: 2; font-size: 1rem;
+  }
+  .journey-step:hover { border-color: rgba(245,197,24,0.3); }
+  .j-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem;
+    color: rgba(245,197,24,0.15); line-height: 1; margin-bottom: 0.5rem;
+  }
+  .j-icon { font-size: 1.3rem; margin-bottom: 0.5rem; }
+  .j-label { font-size: 0.82rem; font-weight: 600; color: var(--white); margin-bottom: 0.3rem; }
+  .j-desc { font-size: 0.72rem; color: var(--gray); line-height: 1.5; }
+
+  /* SLIDE 6 — IA */
+  #s6 { background: var(--surface); }
+  .ia-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+  .ia-card {
+    padding: 1.8rem; border: 1px solid rgba(245,197,24,0.1);
+    border-radius: 6px; background: rgba(245,197,24,0.03);
+    transition: all 0.25s;
+  }
+  .ia-card:hover {
+    border-color: rgba(245,197,24,0.4);
+    background: rgba(245,197,24,0.07);
+    transform: translateY(-3px);
+  }
+  .ia-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .ia-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--white); }
+  .ia-text { font-size: 0.8rem; color: var(--gray); line-height: 1.6; }
+
+  /* SLIDE 7 — UTILIZADORES */
+  #s7 { background: var(--black); }
+  .users-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+    margin-top: 2.5rem;
+  }
+  .user-card {
+    padding: 1.5rem; text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px; transition: all 0.2s;
+  }
+  .user-card:hover {
+    border-color: var(--yellow);
+    background: rgba(245,197,24,0.04);
+  }
+  .user-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(245,197,24,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; margin: 0 auto 1rem;
+  }
+  .user-role { font-weight: 600; font-size: 0.82rem; margin-bottom: 0.3rem; }
+  .user-desc { font-size: 0.72rem; color: var(--gray); line-height: 1.5; }
+
+  /* SLIDE 8 — MVP */
+  #s8 { background: var(--surface); }
+  .mvp-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+  .mvp-list { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.7rem; }
+  .mvp-item {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.9rem 1.2rem;
+    border-left: 3px solid var(--yellow);
+    background: rgba(245,197,24,0.03);
+    font-size: 0.85rem; color: var(--gray-light);
+  }
+  .mvp-item .check { color: var(--yellow); font-size: 0.9rem; flex-shrink: 0; }
+  .mvp-phases { margin-top: 1.5rem; }
+  .phase {
+    padding: 1.5rem; border: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 1rem; border-radius: 4px; position: relative;
+  }
+  .phase-tag {
+    position: absolute; top: -0.7rem; left: 1rem;
+    background: var(--yellow); color: var(--black);
+    font-size: 0.65rem; font-weight: 700; padding: 0.2rem 0.6rem;
+    letter-spacing: 0.1em; text-transform: uppercase; border-radius: 2px;
+  }
+  .phase-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; }
+  .phase-desc { font-size: 0.8rem; color: var(--gray); line-height: 1.6; }
+
+  /* SLIDE 9 — ROADMAP */
+  #s9 { background: var(--black); }
+  .roadmap-timeline { margin-top: 3rem; position: relative; }
+  .roadmap-timeline::before {
+    content: ''; position: absolute; left: 0; top: 24px; bottom: 0;
+    width: 2px; background: rgba(245,197,24,0.2);
+  }
+  .roadmap-item {
+    display: flex; gap: 2.5rem; margin-bottom: 2.5rem;
+    padding-left: 2rem; position: relative;
+  }
+  .roadmap-item::before {
+    content: ''; position: absolute; left: -5px; top: 20px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--yellow); border: 2px solid var(--black);
+  }
+  .roadmap-year {
+    font-family: 'Bebas Neue', sans-serif; font-size: 2rem;
+    color: var(--yellow); opacity: 0.6; flex-shrink: 0; width: 100px;
+    line-height: 1;
+  }
+  .roadmap-content { flex: 1; }
+  .roadmap-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; }
+  .roadmap-items { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .r-tag {
+    padding: 0.3rem 0.7rem; border: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.7rem; color: var(--gray); border-radius: 2px;
+  }
+
+  /* SLIDE 10 — STACK */
+  #s10 { background: var(--surface); }
+  .stack-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+    margin-top: 2.5rem;
+  }
+  .stack-group { padding: 1.5rem; border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; }
+  .stack-group-title {
+    font-family: 'DM Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.15em; text-transform: uppercase; color: var(--yellow);
+    margin-bottom: 1rem; padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(245,197,24,0.15);
+  }
+  .stack-items { display: flex; flex-direction: column; gap: 0.5rem; }
+  .stack-item {
+    font-size: 0.82rem; color: var(--gray-light);
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  .stack-item::before {
+    content: ''; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--yellow); flex-shrink: 0;
+  }
+
+  /* SLIDE 11 — MONETIZAÇÃO */
+  #s11 { background: var(--black); }
+  .mono-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
+  .mono-card {
+    padding: 2rem; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 4px; text-align: center; transition: all 0.25s;
+  }
+  .mono-card:hover {
+    border-color: var(--yellow);
+    background: rgba(245,197,24,0.04);
+    transform: translateY(-4px);
+  }
+  .mono-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .mono-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.5rem; }
+  .mono-value {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem;
+    color: var(--yellow); margin-bottom: 0.5rem;
+  }
+  .mono-desc { font-size: 0.78rem; color: var(--gray); line-height: 1.6; }
+
+  /* SLIDE 12 — CTA */
+  #s12 {
+    background: var(--black);
+    text-align: center; flex-direction: column;
+  }
+  #s12::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(245,197,24,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    letter-spacing: 0.05em; line-height: 1;
+  }
+  .cta-headline .yl { color: var(--yellow); }
+  .cta-sub { font-size: 1rem; color: var(--gray); margin: 1.5rem auto; max-width: 500px; line-height: 1.7; font-weight: 300; }
+  .cta-buttons { display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; }
+  .btn-primary {
+    background: var(--yellow); color: var(--black);
+    padding: 0.9rem 2.5rem; border-radius: 3px;
+    font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em;
+    text-transform: uppercase; text-decoration: none;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { background: var(--yellow-dim); transform: translateY(-2px); }
+  .btn-outline {
+    border: 1px solid rgba(255,255,255,0.2); color: var(--white);
+    padding: 0.9rem 2.5rem; border-radius: 3px;
+    font-weight: 500; font-size: 0.8rem; letter-spacing: 0.1em;
+    text-transform: uppercase; text-decoration: none;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .btn-outline:hover { border-color: var(--yellow); transform: translateY(-2px); }
+  .cta-stats {
+    display: flex; gap: 4rem; justify-content: center; margin-top: 4rem;
+    padding-top: 3rem; border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 3rem; color: var(--yellow);
+    line-height: 1;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--gray); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.3rem; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  /* Intersection observer fade-in */
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .slide { padding: 5rem 1.5rem 3rem; }
+    .problem-grid, .mvp-layout { grid-template-columns: 1fr; gap: 2rem; }
+    .modules-grid { grid-template-columns: repeat(2, 1fr); }
+    .ia-grid, .stack-grid, .mono-grid { grid-template-columns: 1fr; }
+    .users-grid { grid-template-columns: repeat(2, 1fr); }
+    .cta-stats { gap: 2rem; }
+    .journey { gap: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">WORK<span>HUB</span></div>
+  <ul class="nav-links">
+    <li><a href="#s2">Problema</a></li>
+    <li><a href="#s4">Módulos</a></li>
+    <li><a href="#s5">Fluxo</a></li>
+    <li><a href="#s8">MVP</a></li>
+    <li><a href="#s9">Roadmap</a></li>
+    <li><a href="#s11">Modelo</a></li>
+  </ul>
+  <a href="#s12" class="nav-cta">Saiba Mais</a>
+</nav>
+
+<!-- SLIDE 1: HERO -->
+<section class="slide" id="s1">
+  <div class="slide-inner" style="text-align:center;">
+    <div class="hero-badge">OX Ecosystem — Field Service / Management / Materials Hub</div>
+    <h1 class="hero-title">WORK<span class="accent">HUB</span></h1>
+    <p class="hero-sub">A plataforma que centraliza toda a cadeia da construção civil: cliente, medição, orçamento, material, entrega, execução e relatório.</p>
+    <div class="hero-tags">
+      <span class="tag">Construção Civil</span>
+      <span class="tag">Field Service</span>
+      <span class="tag">Marketplace</span>
+      <span class="tag">Gestão de Obras</span>
+      <span class="tag">IA Integrada</span>
+      <span class="tag">Mobile First</span>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    scroll
+  </div>
+</section>
+
+<!-- SLIDE 2: PROBLEMA -->
+<section class="slide" id="s2">
+  <div class="slide-inner">
+    <div class="problem-grid">
+      <div class="problem-left">
+        <div class="section-label reveal">O Problema</div>
+        <h2 class="reveal reveal-delay-1">O setor está<br><span style="color:var(--yellow)">fragmentado</span></h2>
+        <p class="reveal reveal-delay-2">Múltiplos apps, planilhas e chamadas telefónicas criam ineficiência, atrasos e custos extras. Cliente, equipe e fornecedor nunca estão na mesma página.</p>
+      </div>
+      <div class="problem-right">
+        <div class="problem-item reveal reveal-delay-1">
+          <div class="problem-icon">⚡</div>
+          <div class="problem-text"><strong>Orçamentos lentos e imprecisos</strong>Dias de espera para receber uma proposta sem garantia de precisão</div>
+        </div>
+        <div class="problem-item reveal reveal-delay-2">
+          <div class="problem-icon">📱</div>
+          <div class="problem-text"><strong>Comunicação fragmentada</strong>WhatsApp, email, chamadas — tudo disperso sem registo centralizado</div>
+        </div>
+        <div class="problem-item reveal reveal-delay-3">
+          <div class="problem-icon">📦</div>
+          <div class="problem-text"><strong>Compra de materiais desorganizada</strong>Sem integração entre medição, orçamento e fornecimento</div>
+        </div>
+        <div class="problem-item reveal reveal-delay-4">
+          <div class="problem-icon">🔍</div>
+          <div class="problem-text"><strong>Sem visibilidade da obra</strong>Cliente não acompanha progresso em tempo real</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: SOLUÇÃO -->
+<section class="slide" id="s3">
+  <div class="slide-inner" style="text-align:center;">
+    <div class="section-label reveal" style="justify-content:center;">A Solução</div>
+    <h2 class="solution-headline reveal reveal-delay-1">Uma plataforma.<br><span class="yl">Todo o ciclo.</span></h2>
+    <p class="solution-desc reveal reveal-delay-2" style="margin:1rem auto;">Do primeiro contacto ao relatório final — tudo integrado, automatizado e acompanhado em tempo real.</p>
+    <div class="solution-flow reveal reveal-delay-3">
+      <div class="flow-step"><div class="flow-num">1</div><div class="flow-label">Cliente solicita</div></div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step"><div class="flow-num">2</div><div class="flow-label">Técnico mede</div></div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step"><div class="flow-num">3</div><div class="flow-label">IA orçamenta</div></div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step"><div class="flow-num">4</div><div class="flow-label">Cliente aprova</div></div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step"><div class="flow-num">5</div><div class="flow-label">Materiais entregues</div></div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step"><div class="flow-num">6</div><div class="flow-label">Equipe executa</div></div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step"><div class="flow-num">7</div><div class="flow-label">Relatório final</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: MÓDULOS -->
+<section class="slide" id="s4">
+  <div class="slide-inner">
+    <div class="section-label reveal">Arquitectura</div>
+    <h2 class="modules-headline reveal reveal-delay-1">8 Módulos.<br>1 Ecossistema.</h2>
+    <div class="modules-grid reveal reveal-delay-2">
+      <div class="module-card">
+        <div class="module-num">01</div>
+        <div class="module-icon">👤</div>
+        <div class="module-name">WORKHUB CLIENT</div>
+        <div class="module-desc">Portal do cliente: orçamento, aprovação, acompanhamento e avaliação de obra</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">02</div>
+        <div class="module-icon">📐</div>
+        <div class="module-name">OX MEASUREMENT</div>
+        <div class="module-desc">App de medição com AR/LiDAR, planta automática e geração de lista de materiais</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">03</div>
+        <div class="module-icon">📋</div>
+        <div class="module-name">OX QUOTATION</div>
+        <div class="module-desc">Orçamento digital automático: OFFERTE / DEVIS / ORÇAMENTO em PDF profissional</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">04</div>
+        <div class="module-icon">🏪</div>
+        <div class="module-name">OX MATERIALS HUB</div>
+        <div class="module-desc">Marketplace de materiais integrado a Leroy Merlin, Gamma, Hubo e distribuidores locais</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">05</div>
+        <div class="module-icon">🚚</div>
+        <div class="module-name">DELIVERY & LOGISTICS</div>
+        <div class="module-desc">Rastreamento de entrega, confirmação no local e aviso automático à equipe</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">06</div>
+        <div class="module-icon">🔧</div>
+        <div class="module-name">FIELD SERVICE MGT</div>
+        <div class="module-desc">Gestão de equipas em campo: check-in/out, fotos de progresso e relatório diário</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">07</div>
+        <div class="module-icon">🤝</div>
+        <div class="module-name">WORKHUB PARTNERS</div>
+        <div class="module-desc">Portal de parceiros, validação de documentos, ranking e sistema de comissão</div>
+      </div>
+      <div class="module-card">
+        <div class="module-num">08</div>
+        <div class="module-icon">📊</div>
+        <div class="module-name">OX MANAGEMENT</div>
+        <div class="module-desc">Dashboard admin com KPIs, faturamento, margens, compras e indicadores de performance</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: FLUXO DO CLIENTE -->
+<section class="slide" id="s5">
+  <div class="slide-inner">
+    <div class="section-label reveal">Jornada</div>
+    <h2 class="flow-title reveal reveal-delay-1">Fluxo Completo do <span style="color:var(--yellow)">Cliente</span></h2>
+    <div class="journey reveal reveal-delay-2">
+      <div class="journey-step">
+        <div class="j-num">01</div>
+        <div class="j-icon">🖥️</div>
+        <div class="j-label">Acessa o WorkHub</div>
+        <div class="j-desc">Escolhe o serviço ou produto desejado</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">02</div>
+        <div class="j-icon">📸</div>
+        <div class="j-label">Envia fotos/vídeos</div>
+        <div class="j-desc">Upload do espaço para análise prévia</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">03</div>
+        <div class="j-icon">📅</div>
+        <div class="j-label">Agenda visita</div>
+        <div class="j-desc">Sistema marca o técnico disponível</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">04</div>
+        <div class="j-icon">📐</div>
+        <div class="j-label">Técnico mede</div>
+        <div class="j-desc">AR/LiDAR — dados entram automaticamente</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">05</div>
+        <div class="j-icon">🧮</div>
+        <div class="j-label">IA orçamenta</div>
+        <div class="j-desc">Materiais + mão de obra calculados</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">06</div>
+        <div class="j-icon">✅</div>
+        <div class="j-label">Cliente aprova</div>
+        <div class="j-desc">Assinatura digital e pagamento</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">07</div>
+        <div class="j-icon">🛒</div>
+        <div class="j-label">Materiais comprados</div>
+        <div class="j-desc">Sistema organiza automaticamente</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">08</div>
+        <div class="j-icon">🚚</div>
+        <div class="j-label">Delivery no local</div>
+        <div class="j-desc">Rastreamento em tempo real</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">09</div>
+        <div class="j-icon">🏗️</div>
+        <div class="j-label">Equipe executa</div>
+        <div class="j-desc">Acompanhamento com fotos diárias</div>
+      </div>
+      <div class="journey-step">
+        <div class="j-num">10</div>
+        <div class="j-icon">⭐</div>
+        <div class="j-label">Relatório + Avaliação</div>
+        <div class="j-desc">Antes/depois + avaliação da equipe</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6: IA -->
+<section class="slide" id="s6">
+  <div class="slide-inner">
+    <div class="section-label reveal">Tecnologia</div>
+    <h2 class="reveal reveal-delay-1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:0.05em;margin-bottom:0.5rem;">Inteligência <span style="color:var(--yellow)">Artificial</span></h2>
+    <p class="reveal reveal-delay-2" style="color:var(--gray);font-size:0.9rem;font-weight:300;">IA integrada em cada etapa para automatizar, prever e recomendar.</p>
+    <div class="ia-grid">
+      <div class="ia-card reveal reveal-delay-1">
+        <div class="ia-icon">👁️</div>
+        <div class="ia-title">Visão Computacional</div>
+        <div class="ia-text">Lê fotos do espaço, identifica necessidades e sugere serviços automaticamente</div>
+      </div>
+      <div class="ia-card reveal reveal-delay-2">
+        <div class="ia-icon">📦</div>
+        <div class="ia-title">Sugestão de Materiais</div>
+        <div class="ia-text">Estima quantidades, compara preços e recomenda fornecedores por custo-benefício</div>
+      </div>
+      <div class="ia-card reveal reveal-delay-3">
+        <div class="ia-icon">💰</div>
+        <div class="ia-title">Orçamento Automático</div>
+        <div class="ia-text">Gera proposta completa em minutos, com margem comercial e PDF profissional</div>
+      </div>
+      <div class="ia-card reveal reveal-delay-1">
+        <div class="ia-icon">⚠️</div>
+        <div class="ia-title">Deteção de Erros</div>
+        <div class="ia-text">Valida medições, identifica inconsistências e alerta antes de gerar orçamento</div>
+      </div>
+      <div class="ia-card reveal reveal-delay-2">
+        <div class="ia-icon">📆</div>
+        <div class="ia-title">Previsão de Atrasos</div>
+        <div class="ia-text">Analisa histórico e condições para prever riscos e reorganizar prioridades</div>
+      </div>
+      <div class="ia-card reveal reveal-delay-3">
+        <div class="ia-icon">💬</div>
+        <div class="ia-title">Comunicação Automática</div>
+        <div class="ia-text">Mensagens personalizadas ao cliente via WhatsApp e email em cada etapa</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 7: UTILIZADORES -->
+<section class="slide" id="s7">
+  <div class="slide-inner">
+    <div class="section-label reveal">Perfis</div>
+    <h2 class="reveal reveal-delay-1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:0.05em;margin-bottom:0.5rem;">12 Tipos de <span style="color:var(--yellow)">Utilizadores</span></h2>
+    <p class="reveal reveal-delay-2" style="color:var(--gray);font-size:0.9rem;margin-bottom:2rem;font-weight:300;">Cada perfil tem acesso personalizado e fluxo dedicado na plataforma.</p>
+    <div class="users-grid">
+      <div class="user-card reveal reveal-delay-1"><div class="user-avatar">🏠</div><div class="user-role">Cliente Final</div><div class="user-desc">Particular que solicita obra ou serviço</div></div>
+      <div class="user-card reveal reveal-delay-1"><div class="user-avatar">🏢</div><div class="user-role">Cliente Empresarial</div><div class="user-desc">Empresa com múltiplos projetos e obras</div></div>
+      <div class="user-card reveal reveal-delay-2"><div class="user-avatar">📐</div><div class="user-role">Técnico de Medição</div><div class="user-desc">Realiza medições no local com o app</div></div>
+      <div class="user-card reveal reveal-delay-2"><div class="user-avatar">🧮</div><div class="user-role">Orçamentista</div><div class="user-desc">Valida e ajusta propostas automáticas</div></div>
+      <div class="user-card reveal reveal-delay-3"><div class="user-avatar">👷</div><div class="user-role">Gestor de Obra</div><div class="user-desc">Coordena equipas e acompanha progresso</div></div>
+      <div class="user-card reveal reveal-delay-3"><div class="user-avatar">🔨</div><div class="user-role">Equipe de Campo</div><div class="user-desc">Executa tarefas e regista progresso</div></div>
+      <div class="user-card reveal reveal-delay-1"><div class="user-avatar">🚚</div><div class="user-role">Entregador</div><div class="user-desc">Faz delivery de materiais para a obra</div></div>
+      <div class="user-card reveal reveal-delay-2"><div class="user-avatar">🏭</div><div class="user-role">Fornecedor</div><div class="user-desc">Vende materiais no OX Materials Hub</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 8: MVP -->
+<section class="slide" id="s8">
+  <div class="slide-inner">
+    <div class="section-label reveal">Implementação</div>
+    <h2 class="reveal reveal-delay-1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:0.05em;margin-bottom:2rem;">Plano de <span style="color:var(--yellow)">Lançamento</span></h2>
+    <div class="mvp-layout">
+      <div>
+        <div class="reveal" style="font-weight:600;font-size:0.9rem;letter-spacing:0.05em;margin-bottom:1rem;color:var(--yellow);">✦ MVP — FASE 1 (4–6 meses)</div>
+        <div class="mvp-list">
+          <div class="mvp-item reveal reveal-delay-1"><span class="check">✓</span>Cadastro de cliente e login seguro</div>
+          <div class="mvp-item reveal reveal-delay-1"><span class="check">✓</span>Solicitação de orçamento com upload de fotos</div>
+          <div class="mvp-item reveal reveal-delay-2"><span class="check">✓</span>Agendamento de visita técnica</div>
+          <div class="mvp-item reveal reveal-delay-2"><span class="check">✓</span>Medição manual e orçamento em PDF</div>
+          <div class="mvp-item reveal reveal-delay-3"><span class="check">✓</span>Aprovação digital pelo cliente</div>
+          <div class="mvp-item reveal reveal-delay-3"><span class="check">✓</span>Gestão de tarefas por obra</div>
+          <div class="mvp-item reveal reveal-delay-4"><span class="check">✓</span>Relatório final com fotos antes/depois</div>
+          <div class="mvp-item reveal reveal-delay-4"><span class="check">✓</span>Dashboard administrativo com KPIs</div>
+        </div>
+      </div>
+      <div>
+        <div class="reveal" style="font-weight:600;font-size:0.9rem;letter-spacing:0.05em;margin-bottom:1rem;color:var(--gray-light);">→ PRÓXIMAS FASES</div>
+        <div class="mvp-phases">
+          <div class="phase reveal reveal-delay-1">
+            <div class="phase-tag">Fase 2</div>
+            <div class="phase-title">IA & Marketplace</div>
+            <div class="phase-desc">Medição com AR/LiDAR, marketplace de materiais integrado, app mobile completo</div>
+          </div>
+          <div class="phase reveal reveal-delay-2">
+            <div class="phase-tag">Fase 3</div>
+            <div class="phase-title">Delivery & Parceiros</div>
+            <div class="phase-desc">Delivery integrado, sistema de comissão, integração contabilidade</div>
+          </div>
+          <div class="phase reveal reveal-delay-3">
+            <div class="phase-tag">Fase 4</div>
+            <div class="phase-title">Expansão Internacional</div>
+            <div class="phase-desc">Peppol, faturação eletrónica, white-label para grandes clientes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 9: ROADMAP -->
+<section class="slide" id="s9">
+  <div class="slide-inner">
+    <div class="section-label reveal">Visão</div>
+    <h2 class="reveal reveal-delay-1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:0.05em;margin-bottom:0.5rem;">Roadmap <span style="color:var(--yellow)">2025–2030</span></h2>
+    <div class="roadmap-timeline">
+      <div class="roadmap-item reveal reveal-delay-1">
+        <div class="roadmap-year">2025</div>
+        <div class="roadmap-content">
+          <div class="roadmap-title">MVP — Core da Plataforma</div>
+          <div class="roadmap-items">
+            <span class="r-tag">Portal Cliente</span><span class="r-tag">Orçamento Digital</span><span class="r-tag">Gestão de Tarefas</span><span class="r-tag">Dashboard Admin</span>
+          </div>
+        </div>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-2">
+        <div class="roadmap-year">2026</div>
+        <div class="roadmap-content">
+          <div class="roadmap-title">IA + Marketplace de Materiais</div>
+          <div class="roadmap-items">
+            <span class="r-tag">AR/LiDAR</span><span class="r-tag">OX Materials Hub</span><span class="r-tag">App Mobile</span><span class="r-tag">IA Orçamento</span>
+          </div>
+        </div>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-3">
+        <div class="roadmap-year">2027</div>
+        <div class="roadmap-content">
+          <div class="roadmap-title">Delivery + Parceiros + Contabilidade</div>
+          <div class="roadmap-items">
+            <span class="r-tag">Delivery Integrado</span><span class="r-tag">Sistema Comissão</span><span class="r-tag">Integração Contabilidade</span>
+          </div>
+        </div>
+      </div>
+      <div class="roadmap-item reveal reveal-delay-4">
+        <div class="roadmap-year">2028</div>
+        <div class="roadmap-content">
+          <div class="roadmap-title">Expansão Internacional</div>
+          <div class="roadmap-items">
+            <span class="r-tag">Peppol</span><span class="r-tag">Faturação Eletrónica</span><span class="r-tag">Multi-mercado</span>
+          </div>
+        </div>
+      </div>
+      <div class="roadmap-item reveal">
+        <div class="roadmap-year" style="opacity:0.3;">2030</div>
+        <div class="roadmap-content">
+          <div class="roadmap-title">IA Avançada + White-Label</div>
+          <div class="roadmap-items">
+            <span class="r-tag">Automação Total</span><span class="r-tag">White-Label</span><span class="r-tag">Grandes Construtoras</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 10: STACK -->
+<section class="slide" id="s10">
+  <div class="slide-inner">
+    <div class="section-label reveal">Tecnologia</div>
+    <h2 class="reveal reveal-delay-1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:0.05em;margin-bottom:0.5rem;">Stack <span style="color:var(--yellow)">Técnica</span></h2>
+    <div class="stack-grid">
+      <div class="stack-group reveal reveal-delay-1">
+        <div class="stack-group-title">Frontend</div>
+        <div class="stack-items">
+          <div class="stack-item">React / Next.js</div>
+          <div class="stack-item">React Native (Mobile)</div>
+          <div class="stack-item">Tailwind CSS</div>
+          <div class="stack-item">TypeScript</div>
+        </div>
+      </div>
+      <div class="stack-group reveal reveal-delay-2">
+        <div class="stack-group-title">Backend</div>
+        <div class="stack-items">
+          <div class="stack-item">Node.js / NestJS</div>
+          <div class="stack-item">PostgreSQL + Redis</div>
+          <div class="stack-item">REST API + GraphQL</div>
+          <div class="stack-item">AWS / Azure Cloud</div>
+        </div>
+      </div>
+      <div class="stack-group reveal reveal-delay-3">
+        <div class="stack-group-title">Inteligência Artificial</div>
+        <div class="stack-items">
+          <div class="stack-item">OpenAI API (GPT-4o)</div>
+          <div class="stack-item">Visão computacional</div>
+          <div class="stack-item">AR/LiDAR (ARKit/ARCore)</div>
+          <div class="stack-item">ML para previsão</div>
+        </div>
+      </div>
+      <div class="stack-group reveal reveal-delay-1">
+        <div class="stack-group-title">Pagamentos & Docs</div>
+        <div class="stack-items">
+          <div class="stack-item">Stripe / MB Way</div>
+          <div class="stack-item">PDF automático</div>
+          <div class="stack-item">Peppol (futuro)</div>
+          <div class="stack-item">Assinatura digital</div>
+        </div>
+      </div>
+      <div class="stack-group reveal reveal-delay-2">
+        <div class="stack-group-title">Integrações</div>
+        <div class="stack-items">
+          <div class="stack-item">WhatsApp Business API</div>
+          <div class="stack-item">Google Sheets / Excel</div>
+          <div class="stack-item">Leroy Merlin / Gamma API</div>
+          <div class="stack-item">CRM e Contabilidade</div>
+        </div>
+      </div>
+      <div class="stack-group reveal reveal-delay-3">
+        <div class="stack-group-title">DevOps</div>
+        <div class="stack-items">
+          <div class="stack-item">Docker + Kubernetes</div>
+          <div class="stack-item">CI/CD GitHub Actions</div>
+          <div class="stack-item">Monitoramento 24/7</div>
+          <div class="stack-item">Backups automáticos</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 11: MONETIZAÇÃO -->
+<section class="slide" id="s11">
+  <div class="slide-inner">
+    <div class="section-label reveal">Negócio</div>
+    <h2 class="reveal reveal-delay-1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4rem);letter-spacing:0.05em;margin-bottom:0.5rem;">Modelo de <span style="color:var(--yellow)">Monetização</span></h2>
+    <div class="mono-grid">
+      <div class="mono-card reveal reveal-delay-1">
+        <div class="mono-icon">💳</div>
+        <div class="mono-title">Subscrição Parceiros</div>
+        <div class="mono-value">Basic / Pro</div>
+        <div class="mono-desc">Planos mensais para empresas parceiras com acesso a oportunidades e ferramentas</div>
+      </div>
+      <div class="mono-card reveal reveal-delay-2">
+        <div class="mono-icon">🛒</div>
+        <div class="mono-title">Comissão Materiais</div>
+        <div class="mono-value">2–5%</div>
+        <div class="mono-desc">Sobre cada venda realizada através do OX Materials Hub</div>
+      </div>
+      <div class="mono-card reveal reveal-delay-3">
+        <div class="mono-icon">🔧</div>
+        <div class="mono-title">Comissão Serviços</div>
+        <div class="mono-value">8–15%</div>
+        <div class="mono-desc">Sobre serviços executados por parceiros captados via plataforma</div>
+      </div>
+      <div class="mono-card reveal reveal-delay-1">
+        <div class="mono-icon">💰</div>
+        <div class="mono-title">Taxa de Pagamento</div>
+        <div class="mono-value">1–2%</div>
+        <div class="mono-desc">Processamento de pagamentos feitos dentro da plataforma</div>
+      </div>
+      <div class="mono-card reveal reveal-delay-2">
+        <div class="mono-icon">⭐</div>
+        <div class="mono-title">Premium Cliente</div>
+        <div class="mono-value">+Relatórios</div>
+        <div class="mono-desc">Plano premium com relatórios avançados e atendimento prioritário</div>
+      </div>
+      <div class="mono-card reveal reveal-delay-3">
+        <div class="mono-icon">🏗️</div>
+        <div class="mono-title">White-Label</div>
+        <div class="mono-value">Enterprise</div>
+        <div class="mono-desc">Plataforma branded para grandes construtoras e imobiliárias</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 12: CTA -->
+<section class="slide" id="s12">
+  <div class="slide-inner" style="text-align:center;">
+    <div class="section-label reveal" style="justify-content:center;">Próximos Passos</div>
+    <h2 class="cta-headline reveal reveal-delay-1">O futuro da<br><span class="yl">construção</span><br>começa aqui.</h2>
+    <p class="cta-sub reveal reveal-delay-2">Junte-se ao WORKHUB e lidere a digitalização da construção civil. Da medição ao relatório — tudo numa plataforma.</p>
+    <div class="cta-buttons reveal reveal-delay-3">
+      <a href="#s2" class="btn-primary">Explorar Plataforma</a>
+      <a href="#s8" class="btn-outline">Ver Plano MVP</a>
+    </div>
+    <div class="cta-stats reveal reveal-delay-4">
+      <div>
+        <div class="stat-num">10+</div>
+        <div class="stat-label">Tipos de Serviço</div>
+      </div>
+      <div>
+        <div class="stat-num">8</div>
+        <div class="stat-label">Módulos Integrados</div>
+      </div>
+      <div>
+        <div class="stat-num">12</div>
+        <div class="stat-label">Perfis de Utilizador</div>
+      </div>
+      <div>
+        <div class="stat-num">100%</div>
+        <div class="stat-label">Digital & Integrado</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Intersection Observer para animações
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+
+  // Nav ativo no scroll
+  const sections = document.querySelectorAll('section[id]');
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    sections.forEach(section => {
+      if (scrollY >= section.offsetTop - 200) {
+        document.querySelectorAll('.nav-links a').forEach(a => {
+          a.style.color = '';
+          if (a.getAttribute('href') === '#' + section.id) {
+            a.style.color = 'var(--yellow)';
+          }
+        });
+      }
+    });
+  });
+</script>
+</body>
+</html>

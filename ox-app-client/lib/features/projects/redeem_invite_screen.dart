@@ -7,6 +7,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
 import '../../l10n/app_localizations.dart';
+import '../public_project/public_link_parser.dart';
 import 'invite_provider.dart';
 
 class RedeemInviteScreen extends ConsumerStatefulWidget {
@@ -64,7 +65,7 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       final text = data?.text ?? '';
-      if (text.contains('/i/')) {
+      if (text.contains('/i/') || text.contains('/p/')) {
         setState(() => _controller.text = text.trim());
         await _loadPreview();
       }
@@ -72,7 +73,20 @@ class _RedeemInviteScreenState extends ConsumerState<RedeemInviteScreen> {
   }
 
   Future<void> _loadPreview() async {
-    final token = _extractToken(_controller.text);
+    final input = _controller.text.trim();
+
+    // If the user pasted a public portal link (/p/token), go directly to the
+    // public project view — no auth or invite redeeming required.
+    final uri = Uri.tryParse(input);
+    if (uri != null) {
+      final publicToken = parsePublicProjectTokenFromUri(uri);
+      if (publicToken != null && publicToken.isNotEmpty) {
+        if (mounted) context.push('/public-project/${Uri.encodeComponent(publicToken)}');
+        return;
+      }
+    }
+
+    final token = _extractToken(input);
     if (token == null) return;
 
     setState(() {

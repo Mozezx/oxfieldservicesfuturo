@@ -89,6 +89,7 @@ export class WorkersController {
   @ApiOperation({ summary: 'Listar workers com última localização (admin)' })
   @ApiQuery({ name: 'available', required: false, type: Boolean })
   @ApiQuery({ name: 'recentMinutes', required: false, type: Number })
+  @ApiQuery({ name: 'inExecutionOnly', required: false, type: Boolean })
   listWorkersWithLocations(@Query() query: ListWorkerLocationsDto) {
     return this.workersService.listWorkersWithLocations(query);
   }

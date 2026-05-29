@@ -365,9 +365,9 @@
 
   "redeemTitle": "Project toevoegen via link",
   "@redeemTitle": {},
-  "redeemSubtitle": "Plak de link die de beheerder heeft verzonden of voer het uitnodigingstoken in.",
+  "redeemSubtitle": "Plak de klantportallink of de uitnodigingslink die de beheerder heeft verzonden.",
   "@redeemSubtitle": {},
-  "redeemInputHint": "https://app.ox.example/i/... of token",
+  "redeemInputHint": "https://app.ox.example/p/... of /i/... of token",
   "@redeemInputHint": {},
   "redeemAddByLink": "Toevoegen via link",
   "@redeemAddByLink": {},

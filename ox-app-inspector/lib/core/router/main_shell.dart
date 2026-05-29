@@ -12,10 +12,18 @@ class MainShell extends ConsumerWidget {
 
   final StatefulNavigationShell navigationShell;
 
+  static final _phaseReviewDetail = RegExp(r'^/reviews/[^/]+$');
+
+  bool _hideNavBar(BuildContext context) {
+    final path = GoRouterState.of(context).uri.path;
+    return _phaseReviewDetail.hasMatch(path);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final bottom = MediaQuery.of(context).padding.bottom;
+    final hideNavBar = _hideNavBar(context);
 
     return Scaffold(
       extendBody: true,
@@ -23,26 +31,27 @@ class MainShell extends ConsumerWidget {
       body: Stack(
         children: [
           Positioned.fill(child: navigationShell),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: _FloatingNavBar(
-              currentIndex: navigationShell.currentIndex,
-              onTap: (i) => navigationShell.goBranch(
-                i,
-                initialLocation: i == navigationShell.currentIndex,
+          if (!hideNavBar)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: _FloatingNavBar(
+                currentIndex: navigationShell.currentIndex,
+                onTap: (i) => navigationShell.goBranch(
+                  i,
+                  initialLocation: i == navigationShell.currentIndex,
+                ),
+                labels: [
+                  t.navHome,
+                  t.navActivePhases,
+                  t.navReviews,
+                  t.navNotifications,
+                  t.navProfile,
+                ],
+                bottomPadding: bottom,
               ),
-              labels: [
-                t.navHome,
-                t.navActivePhases,
-                t.navReviews,
-                t.navNotifications,
-                t.navProfile,
-              ],
-              bottomPadding: bottom,
             ),
-          ),
         ],
       ),
     );

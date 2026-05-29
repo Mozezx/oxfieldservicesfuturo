@@ -15,4 +15,12 @@ export class ListWorkerLocationsDto {
   @IsInt()
   @Min(1)
   recentMinutes?: number;
+
+  @ApiPropertyOptional({
+    description: 'Quando true, retorna apenas workers com fase in_progress atribuída',
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  inExecutionOnly?: boolean;
 }

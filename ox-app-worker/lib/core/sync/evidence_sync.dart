@@ -601,13 +601,31 @@ class EvidenceSyncService {
     return null;
   }
 
+  static bool tracksUploadProgress(EvidenceOutboxActionType type) {
+    switch (type) {
+      case EvidenceOutboxActionType.uploadPhoto:
+      case EvidenceOutboxActionType.uploadVideo:
+      case EvidenceOutboxActionType.uploadProjectPhoto:
+      case EvidenceOutboxActionType.uploadProjectVideo:
+      case EvidenceOutboxActionType.uploadProjectDocument:
+        return true;
+      default:
+        return false;
+    }
+  }
+
   Future<void> _processItem(EvidenceOutboxItem item) async {
+    final progress = ref.read(outboxUploadProgressProvider.notifier);
+    final trackProgress = tracksUploadProgress(item.actionType);
+
     await _repo.upsertOutbox(
       item.copyWith(state: EvidenceOutboxState.inProgress),
     );
     _notifyOutbox(item.entityId);
+    if (trackProgress) progress.set(item.id, 0.08);
     try {
       await _executeItem(item);
+      if (trackProgress) progress.set(item.id, 1.0);
       await _repo.upsertOutbox(item.copyWith(
         state: EvidenceOutboxState.completed,
         nextAttemptAtMs: null,
@@ -642,6 +660,8 @@ class EvidenceSyncService {
         ));
       }
       _notifyOutbox(item.entityId);
+    } finally {
+      if (trackProgress) progress.clear(item.id);
     }
   }
 
@@ -866,6 +886,7 @@ class EvidenceSyncService {
             contentType: mime,
             upsert: true,
           );
+          ref.read(outboxUploadProgressProvider.notifier).set(item.id, 0.72);
           await _apiClient.dio.post(
             ApiEndpoints.phaseEvidenceRegister(item.entityId),
             data: {
@@ -901,6 +922,7 @@ class EvidenceSyncService {
             contentType: mime,
             upsert: true,
           );
+          ref.read(outboxUploadProgressProvider.notifier).set(item.id, 0.72);
           final note = item.payload['note'] as String?;
           await _apiClient.dio.post(
             ApiEndpoints.projectEvidencesRegister(item.entityId),
@@ -948,6 +970,7 @@ class EvidenceSyncService {
             contentType: mimeType,
             upsert: true,
           );
+          ref.read(outboxUploadProgressProvider.notifier).set(item.id, 0.72);
           await _apiClient.dio.post(
             ApiEndpoints.projectDocumentsRegister(item.entityId),
             data: {
@@ -1072,3 +1095,73 @@ final outboxItemsProvider =
   final repo = ref.watch(evidenceLocalRepositoryProvider);
   return repo.listOutbox();
 });
+
+/// Live upload fraction (0–1) per outbox row while [EvidenceSyncService] runs.
+class OutboxUploadProgressNotifier extends Notifier<Map<String, double>> {
+  @override
+  Map<String, double> build() => {};
+
+  void set(String id, double value) {
+    state = {...state, id: value.clamp(0.0, 1.0)};
+  }
+
+  void clear(String id) {
+    if (!state.containsKey(id)) return;
+    final next = Map<String, double>.from(state)..remove(id);
+    state = next;
+  }
+}
+
+final outboxUploadProgressProvider =
+    NotifierProvider<OutboxUploadProgressNotifier, Map<String, double>>(
+  OutboxUploadProgressNotifier.new,
+);
+
+/// Resolves a 0–1 value for the tray progress bar (null → indeterminate).
+double? resolveOutboxItemProgress({
+  required EvidenceOutboxItem item,
+  required List<EvidenceOutboxItem> all,
+  required Map<String, double> liveProgress,
+}) {
+  if (!EvidenceSyncService.tracksUploadProgress(item.actionType)) return null;
+
+  final live = liveProgress[item.id];
+  if (live != null) return live;
+
+  final batchId = item.payload['camBatchId'];
+  final batchSize = item.payload['camBatchSize'];
+  if (batchId is int && batchSize is int && batchSize > 0) {
+    final batch =
+        all.where((e) => e.payload['camBatchId'] == batchId).toList();
+    final done = batch
+        .where((e) => e.state == EvidenceOutboxState.completed)
+        .length;
+    if (item.state == EvidenceOutboxState.inProgress) {
+      return ((done + 0.35) / batchSize).clamp(0.05, 0.95);
+    }
+    if (item.state == EvidenceOutboxState.pending ||
+        item.state == EvidenceOutboxState.retryWait) {
+      return (done / batchSize).clamp(0.0, 1.0);
+    }
+  }
+
+  switch (item.state) {
+    case EvidenceOutboxState.pending:
+      return 0.0;
+    case EvidenceOutboxState.retryWait:
+      return 0.12;
+    case EvidenceOutboxState.inProgress:
+      return null;
+    default:
+      return null;
+  }
+}
+
+bool outboxItemShowsProgress(EvidenceOutboxItem item) {
+  if (!EvidenceSyncService.tracksUploadProgress(item.actionType)) {
+    return false;
+  }
+  return item.state == EvidenceOutboxState.pending ||
+      item.state == EvidenceOutboxState.inProgress ||
+      item.state == EvidenceOutboxState.retryWait;
+}

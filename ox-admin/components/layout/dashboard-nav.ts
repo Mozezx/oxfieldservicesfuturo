@@ -3,7 +3,8 @@ import {
   LayoutDashboard,
   Briefcase,
   Users,
-  GitMerge,
+  Building2,
+  CalendarClock,
   CreditCard,
   Wrench,
   Bell,
@@ -16,6 +17,10 @@ import {
   UsersRound,
   Sparkles,
   ShieldCheck,
+  Store,
+  Package,
+  ShoppingBag,
+  Settings,
 } from 'lucide-react'
 
 export type DashboardNavLabelKey =
@@ -24,17 +29,24 @@ export type DashboardNavLabelKey =
   | 'projects'
   | 'feed'
   | 'workers'
+  | 'clients'
   | 'inspectors'
   | 'crews'
   | 'matching'
+  | 'dispatch'
   | 'map'
   | 'payments'
   | 'invoices'
   | 'notifications'
   | 'skills'
   | 'tools'
+  | 'toolRequisitions'
   | 'templates'
   | 'webhooks'
+  | 'marketplaceSuppliers'
+  | 'marketplaceProducts'
+  | 'marketplaceOrders'
+  | 'settings'
 
 export type DashboardNavItem = {
   href: string
@@ -62,12 +74,13 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     labelKey: 'sectionOperations',
     items: [
       { href: '/projects',      icon: Briefcase, labelKey: 'projects' },
+      { href: '/matching',      icon: CalendarClock, labelKey: 'dispatch' },
+      { href: '/map',           icon: Map,         labelKey: 'map' },
       { href: '/feed',          icon: Activity,  labelKey: 'feed' },
       { href: '/workers',       icon: Users,       labelKey: 'workers' },
+      { href: '/clients',       icon: Building2,   labelKey: 'clients' },
       { href: '/inspectors',    icon: ShieldCheck, labelKey: 'inspectors' },
       { href: '/crews',         icon: UsersRound,  labelKey: 'crews' },
-      { href: '/matching',      icon: GitMerge,  labelKey: 'matching' },
-      { href: '/map',           icon: Map,       labelKey: 'map' },
     ],
   },
   {
@@ -79,10 +92,21 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     ],
   },
   {
+    label: 'MARKETPLACE',
+    labelKey: 'sectionMarketplace',
+    items: [
+      { href: '/marketplace/fornecedores', icon: Store,       labelKey: 'marketplaceSuppliers' },
+      { href: '/marketplace/produtos',     icon: Package,     labelKey: 'marketplaceProducts' },
+      { href: '/marketplace/pedidos',      icon: ShoppingBag, labelKey: 'marketplaceOrders' },
+    ],
+  },
+  {
     label: 'MANAGEMENT',
     labelKey: 'sectionManagement',
     items: [
-      { href: '/tools',         icon: Hammer,         labelKey: 'tools' },
+      { href: '/settings',      icon: Settings,       labelKey: 'settings' },
+      { href: '/tools',              icon: Hammer,       labelKey: 'tools' },
+      { href: '/tools/requisitions', icon: ShoppingBag,  labelKey: 'toolRequisitions' },
       { href: '/templates',     icon: LayoutTemplate, labelKey: 'templates' },
       { href: '/settings/webhooks', icon: Zap,        labelKey: 'webhooks' },
       { href: '/skills',        icon: Wrench,         labelKey: 'skills' },

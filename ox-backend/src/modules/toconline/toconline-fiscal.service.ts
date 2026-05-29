@@ -10,6 +10,7 @@ import { ToconlineConfig } from './toconline.config';
 import { ToconlineSalesDocumentService } from './toconline-sales-document.service';
 import { ToconlineHttpError } from './toconline-http';
 import { ToconlineAuthService } from './toconline-auth.service';
+import { VatValidationService } from './vat-validation.service';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -29,6 +30,7 @@ export class ToconlineFiscalService {
     private readonly nestConfig: ConfigService,
     private readonly cache: CacheService,
     private readonly auth: ToconlineAuthService,
+    private readonly vat: VatValidationService,
   ) {}
 
   private getSupabase(): SupabaseClient {
@@ -186,6 +188,42 @@ export class ToconlineFiscalService {
     );
   }
 
+  /**
+   * Valida VAT no VIES para clientes B2B intra-UE (≠ PT). Persiste o resultado
+   * em `Invoice.vatValid` / `vatValidatedAt` / `vatValidationName`. Não bloqueia
+   * o fluxo se o VIES estiver indisponível (deixa `vatValid` como ficou).
+   */
+  private async ensureVatValidation<
+    T extends Invoice & { items: InvoiceItem[] } & Record<string, unknown>,
+  >(invoice: T): Promise<T> {
+    const country = (invoice.clientCountry ?? 'PT').toUpperCase();
+    const isBusiness = invoice.clientIsBusiness ?? true;
+    const vat = invoice.clientNif?.trim();
+
+    if (country === 'PT' || !this.vat.isEUMember(country) || !isBusiness || !vat) {
+      return invoice;
+    }
+
+    const { countryCode, vatNumber } = this.vat.normalizeVat(vat, country);
+    const result = await this.vat.check(countryCode, vatNumber);
+    if (result.valid === null) {
+      this.logger.warn(
+        `VIES indisponível para invoice ${invoice.id} (${countryCode}${vatNumber}) — a continuar sem validação`,
+      );
+      return invoice;
+    }
+
+    const updated = await this.prisma.invoice.update({
+      where: { id: invoice.id },
+      data: {
+        vatValid: result.valid,
+        vatValidatedAt: new Date(),
+        vatValidationName: result.name,
+      },
+    });
+    return { ...invoice, ...updated } as T;
+  }
+
   private logStructuredError(invoiceId: string, code: string, err: unknown): void {
     const raw =
       err instanceof ToconlineHttpError ? err.bodySnippet : JSON.stringify(err);
@@ -200,12 +238,14 @@ export class ToconlineFiscalService {
   }
 
   private async runOnce(
-    invoice: Invoice & {
+    invoiceArg: Invoice & {
       items: InvoiceItem[];
       project: { title: string; organization: { name: string | null } | null };
     },
     docType: string,
   ): Promise<void> {
+    const invoice = await this.ensureVatValidation(invoiceArg);
+
     const customerId = await this.clients.syncClient(invoice);
     await this.prisma.invoice.update({
       where: { id: invoice.id },

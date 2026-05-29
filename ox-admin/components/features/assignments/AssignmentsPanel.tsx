@@ -53,7 +53,10 @@ export function AssignmentsPanel({ projectId, projectStatus }: AssignmentsPanelP
     <>
       <Card>
         <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
-          <h3 className="text-text-primary font-semibold">{t('title')}</h3>
+          <div>
+            <h3 className="text-text-primary font-semibold">{t('title')}</h3>
+            <p className="text-xs text-text-secondary mt-0.5">{t('teamAutoNote')}</p>
+          </div>
           <Button
             type="button"
             variant="secondary"

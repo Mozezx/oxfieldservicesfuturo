@@ -21,6 +21,7 @@ import '../../features/profile/worker_profile_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/tools/tools_screen.dart';
 import '../../features/tools/tool_detail_screen.dart';
+import '../../features/shopping/workers_shopping_screen.dart';
 import '../../features/camera/camera_screen.dart';
 import '../../features/camera/choose_project_for_camera_screen.dart';
 import '../../features/map/worker_projects_map_screen.dart';
@@ -133,20 +134,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // Branch 2: Tools (request / return inventory)
+          // Branch 2: Workers Shopping (compras fictícias + devoluções)
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/tools',
-                builder: (context, state) => const ToolsScreen(),
-                routes: [
-                  GoRoute(
-                    path: ':toolId',
-                    builder: (context, state) => ToolDetailScreen(
-                      toolId: state.pathParameters['toolId']!,
-                    ),
-                  ),
-                ],
+                builder: (context, state) => const WorkersShoppingScreen(),
               ),
             ],
           ),

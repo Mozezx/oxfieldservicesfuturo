@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Link } from '@/i18n/navigation'
+import { Link, useRouter } from '@/i18n/navigation'
 import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -13,7 +13,8 @@ import {
   ProjectStatusSelect,
   hasStatusTransitions,
 } from '@/components/features/projects/ProjectStatusSelect'
-import { PhaseTimeline } from '@/components/features/projects/PhaseTimeline'
+import { AddPhaseModal } from '@/components/features/projects/AddPhaseModal'
+import { PhaseTimePanel } from '@/components/features/projects/PhaseTimePanel'
 import { ProjectTimeline } from '@/components/features/projects/ProjectTimeline'
 import { ProjectReports } from '@/components/features/projects/ProjectReports'
 import { ProjectPublicLink } from '@/components/features/projects/ProjectPublicLink'
@@ -21,18 +22,100 @@ import { ClientShareSection } from '@/components/features/projects/ClientShareSe
 import { InvitePanel } from '@/components/features/projects/InvitePanel'
 import { AssignmentsPanel } from '@/components/features/assignments/AssignmentsPanel'
 import { EvidenceLocationLabel } from '@/components/features/maps/EvidenceLocationLabel'
+import { EditLocationModal } from '@/components/features/projects/EditLocationModal'
 import { useProjectAssignments } from '@/lib/queries/useAssignments'
-import { useProject, useProjectEvidences } from '@/lib/queries/useProjects'
+import { useProject, useProjectEvidences, useUpdateProject, useDeleteProject } from '@/lib/queries/useProjects'
 import { useInvoices } from '@/lib/queries/useInvoices'
 import { matchingOperations } from '@/lib/utils/matchingEligibility'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/lib/utils/formatDate'
-import { ArrowLeft, MapPin, Calendar, DollarSign, Users } from 'lucide-react'
+import { ArrowLeft, MapPin, Calendar, DollarSign, Users, Plus, AlertTriangle, Pencil, Check, X, Trash2 } from 'lucide-react'
 
 type ProjectTab = 'details' | 'team' | 'phases' | 'payments' | 'documents'
 
+function UnderlineTab({
+  active,
+  onClick,
+  children,
+  className = 'px-2.5 py-2 text-sm sm:px-3',
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`relative shrink-0 transition-colors ${className} ${
+        active
+          ? 'font-semibold text-text-primary'
+          : 'font-medium text-text-secondary hover:text-text-primary'
+      }`}
+    >
+      {children}
+      <span
+        aria-hidden
+        className={`absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-opacity ${
+          active ? 'bg-accent opacity-100' : 'opacity-0'
+        }`}
+      />
+    </button>
+  )
+}
+
+function ProjectTabBar({
+  tabs,
+  active,
+  onChange,
+}: {
+  tabs: { id: ProjectTab; label: string }[]
+  active: ProjectTab
+  onChange: (id: ProjectTab) => void
+}) {
+  return (
+    <nav
+      className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto"
+      aria-label="Project sections"
+    >
+      {tabs.map(({ id, label }) => (
+        <UnderlineTab
+          key={id}
+          active={active === id}
+          onClick={() => onChange(id)}
+        >
+          {label}
+        </UnderlineTab>
+      ))}
+    </nav>
+  )
+}
+
+function ProjectHeaderLeading({
+  backLink,
+  tabs,
+  active,
+  onChange,
+}: {
+  backLink: ReactNode
+  tabs: { id: ProjectTab; label: string }[]
+  active: ProjectTab
+  onChange: (id: ProjectTab) => void
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+      <div className="shrink-0">{backLink}</div>
+      <div className="hidden h-5 w-px shrink-0 bg-border sm:block" aria-hidden />
+      <ProjectTabBar tabs={tabs} active={active} onChange={onChange} />
+    </div>
+  )
+}
+
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const router = useRouter()
   const t = useTranslations('projectDetail')
   const tBadge = useTranslations('badge')
   const tCommon = useTranslations('common')
@@ -40,19 +123,64 @@ export default function ProjectDetailPage() {
   const { data: directEvidences = [], isLoading: evidencesLoading } = useProjectEvidences(id)
   const { data: assignments = [] } = useProjectAssignments(id)
   const { data: allInvoices = [], isLoading: invoicesLoading } = useInvoices()
-  const [tab, setTab] = useState<ProjectTab>('details')
+  const [tab, setTab] = useState<ProjectTab>('phases')
+  const [selectedPhaseId, setSelectedPhaseId] = useState<string>('')
+  const [addPhaseOpen, setAddPhaseOpen] = useState(false)
+  const [editLocationOpen, setEditLocationOpen] = useState(false)
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [titleDraft, setTitleDraft] = useState('')
+  const [titleError, setTitleError] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
+  const updateProject = useUpdateProject(id)
+  const deleteProject = useDeleteProject()
 
   const projectInvoices = useMemo(
     () => allInvoices.filter((inv) => inv.projectId === id),
     [allInvoices, id],
   )
 
+  const sortedPhasesForTimePanels = useMemo(
+    () => [...(project?.phases ?? [])].sort((a, b) => a.order - b.order),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [project?.phases],
+  )
+  const effectiveTimePhaseid = selectedPhaseId || sortedPhasesForTimePanels[0]?.id
+  const selectedTimePhase = sortedPhasesForTimePanels.find((p) => p.id === effectiveTimePhaseid)
+
+  const tabs: { id: ProjectTab; label: string }[] = [
+    { id: 'phases', label: t('tabs.phases') },
+    { id: 'team', label: t('tabs.team') },
+    { id: 'payments', label: t('tabs.payments') },
+    { id: 'documents', label: t('tabs.documents') },
+    { id: 'details', label: t('tabs.details') },
+  ]
+
+  const backLink = (
+    <Link
+      href="/projects"
+      aria-label={t('back')}
+      title={t('back')}
+      className="inline-flex shrink-0 items-center justify-center text-text-secondary transition-colors hover:text-text-primary"
+    >
+      <ArrowLeft className="h-4 w-4" />
+    </Link>
+  )
+
   if (isLoading) {
     return (
       <>
-        <Header title={t('loadingTitle')} />
+        <Header
+          leading={
+            <ProjectHeaderLeading
+              backLink={backLink}
+              tabs={tabs}
+              active={tab}
+              onChange={setTab}
+            />
+          }
+        />
         <div className="p-6 space-y-4">
-          <Skeleton className="h-8 w-48" />
           <Skeleton className="h-48 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>
@@ -74,58 +202,103 @@ export default function ProjectDetailPage() {
   const hasPhases = (project.phases ?? []).length > 0
   const canManualAdvance = !hasPhases && (project.status === 'in_execution' || project.status === 'closing')
 
-  const tabs: { id: ProjectTab; label: string }[] = [
-    { id: 'details', label: t('tabs.details') },
-    { id: 'team', label: t('tabs.team') },
-    { id: 'phases', label: t('tabs.phases') },
-    { id: 'payments', label: t('tabs.payments') },
-    { id: 'documents', label: t('tabs.documents') },
-  ]
-
   return (
     <>
-      <Header title={project.title} />
-      <div className="p-6 space-y-6 max-w-4xl mx-auto">
-        <Link href="/projects" className="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary text-sm">
-          <ArrowLeft className="w-4 h-4" /> {t('back')}
-        </Link>
-
-        <ClientShareSection
-          projectId={project.id}
-          publicUrl={project.publicUrl}
-          projectTitle={project.title}
-          clientName={project.client?.name}
-          organizationName={project.organization?.name ?? null}
-          publicPortalIdentifiedAt={project.publicPortalIdentifiedAt ?? null}
-        />
-
-        <div className="flex flex-wrap gap-1 border-b border-border pb-px">
-          {tabs.map(({ id: tid, label }) => (
-            <button
-              key={tid}
-              type="button"
-              onClick={() => setTab(tid)}
-              className={`rounded-t-lg px-3 py-2 text-sm font-medium transition-colors ${
-                tab === tid
-                  ? 'bg-surface border border-border border-b-0 text-text-primary -mb-px mb-[-1px]'
-                  : 'text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
+      <Header
+        leading={
+          <ProjectHeaderLeading
+            backLink={backLink}
+            tabs={tabs}
+            active={tab}
+            onChange={setTab}
+          />
+        }
+      />
+      <div className="px-3 py-6 space-y-6">
         {tab === 'details' && (
           <>
+            {project.latitude == null && (
+              <button
+                type="button"
+                onClick={() => setEditLocationOpen(true)}
+                className="w-full flex items-center gap-3 rounded-lg border border-warning/40 bg-warning-muted px-4 py-3 text-left text-sm text-warning hover:border-warning/70 transition-colors"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span className="flex-1">{t('noCoordinatesWarning')}</span>
+                <span className="text-xs font-medium underline underline-offset-2">{t('editLocation')}</span>
+              </button>
+            )}
+
             <Card>
               <div className="flex items-start justify-between flex-wrap gap-4 mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-text-primary mb-1">{project.title}</h2>
+                <div className="flex-1 min-w-0">
+                  {editingTitle ? (
+                    <form
+                      className="flex items-center gap-2 mb-1"
+                      onSubmit={async (e) => {
+                        e.preventDefault()
+                        const trimmed = titleDraft.trim()
+                        if (!trimmed) return
+                        setTitleError(false)
+                        try {
+                          await updateProject.mutateAsync({ title: trimmed })
+                          setEditingTitle(false)
+                        } catch {
+                          setTitleError(true)
+                        }
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        className="flex-1 min-w-0 text-xl font-bold bg-surface border border-accent rounded px-2 py-0.5 text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/40"
+                        value={titleDraft}
+                        onChange={(e) => setTitleDraft(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Escape') setEditingTitle(false) }}
+                        maxLength={120}
+                      />
+                      <button
+                        type="submit"
+                        disabled={updateProject.isPending}
+                        className="shrink-0 flex items-center justify-center w-7 h-7 rounded-full bg-accent text-white hover:bg-accent/80 disabled:opacity-50 transition-colors"
+                        title={t('saveProjectTitle')}
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingTitle(false)}
+                        className="shrink-0 flex items-center justify-center w-7 h-7 rounded-full border border-border text-text-secondary hover:text-text-primary transition-colors"
+                        title={tCommon('cancel')}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setTitleDraft(project.title); setTitleError(false); setEditingTitle(true) }}
+                      className="group flex items-center gap-2 mb-1 text-left"
+                      title={t('editProjectTitle')}
+                    >
+                      <h2 className="text-xl font-bold text-text-primary">{project.title}</h2>
+                      <Pencil className="w-3.5 h-3.5 text-text-disabled group-hover:text-accent transition-colors shrink-0" />
+                    </button>
+                  )}
+                  {titleError && (
+                    <p className="text-xs text-error mb-1">{t('titleSaveError')}</p>
+                  )}
                   <div className="flex items-center gap-4 text-sm text-text-secondary flex-wrap">
                     {project.location && (
                       <span className="flex items-center gap-1">
                         <MapPin className="w-4 h-4" /> {project.location}
+                        <button
+                          type="button"
+                          onClick={() => setEditLocationOpen(true)}
+                          className="ml-1 text-text-disabled hover:text-accent transition-colors"
+                          title={t('editLocation')}
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
                       </span>
                     )}
                     {project.deadline && (
@@ -190,33 +363,138 @@ export default function ProjectDetailPage() {
                   <p className="text-sm text-text-disabled">{t('noActions')}</p>
                 )}
               </div>
+
+              {project.status === 'draft' && (
+                <div className="pt-4 mt-4 border-t border-border">
+                  {!confirmingDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(false)
+                        setConfirmingDelete(true)
+                      }}
+                      className="inline-flex items-center gap-2 rounded-btn border border-error/30 px-3 py-2 text-sm font-medium text-error transition-colors hover:bg-error-muted"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      {t('deleteProject')}
+                    </button>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-error/30 bg-error-muted/40 px-4 py-3">
+                      <span className="flex-1 text-sm text-error">{t('deleteConfirmQuestion')}</span>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        isLoading={deleteProject.isPending}
+                        onClick={async () => {
+                          setDeleteError(false)
+                          try {
+                            await deleteProject.mutateAsync(project.id)
+                            router.push('/projects')
+                          } catch {
+                            setDeleteError(true)
+                          }
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        {t('deleteConfirmCta')}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={deleteProject.isPending}
+                        onClick={() => setConfirmingDelete(false)}
+                      >
+                        {tCommon('cancel')}
+                      </Button>
+                    </div>
+                  )}
+                  {deleteError && <p className="mt-2 text-xs text-error">{t('deleteError')}</p>}
+                </div>
+              )}
             </Card>
+            <ClientShareSection
+              projectId={project.id}
+              publicUrl={project.publicUrl}
+              projectTitle={project.title}
+              clientName={project.client?.name}
+              organizationName={project.organization?.name ?? null}
+              publicPortalIdentifiedAt={project.publicPortalIdentifiedAt ?? null}
+            />
+            <EditLocationModal
+              isOpen={editLocationOpen}
+              onClose={() => setEditLocationOpen(false)}
+              project={project}
+            />
           </>
         )}
 
         {tab === 'team' && (
-          <div className="space-y-4">
-            {showMatchingAction && (
-              <Card>
-                <p className="text-sm text-text-secondary mb-3">{t('teamMatchingIntro')}</p>
-                <Link href={`/matching/${project.id}`}>
-                  <Button variant="primary" size="md">
-                    <Users className="w-4 h-4" />
-                    {isSwap ? t('swapWorker') : t('viewCandidates')}
-                  </Button>
-                </Link>
-              </Card>
-            )}
-            <AssignmentsPanel projectId={project.id} projectStatus={project.status} />
-          </div>
+          <AssignmentsPanel projectId={project.id} projectStatus={project.status} />
         )}
 
         {tab === 'phases' && (
           <div className="space-y-6">
-            <Card>
-              <h3 className="text-text-primary font-semibold mb-4">{t('phasesTitle')}</h3>
-              <PhaseTimeline projectId={project.id} phases={project.phases ?? []} />
-            </Card>
+            {sortedPhasesForTimePanels.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setAddPhaseOpen(true)}
+                className="w-full flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border hover:border-accent text-text-disabled hover:text-accent transition-colors py-14"
+              >
+                <div className="w-12 h-12 rounded-full border-2 border-current flex items-center justify-center">
+                  <Plus className="w-6 h-6" />
+                </div>
+                <span className="text-sm font-medium">{t('addPhase')}</span>
+              </button>
+            )}
+            {sortedPhasesForTimePanels.length > 0 && (
+              <Card>
+                <div className="flex items-center gap-0.5 overflow-x-auto pb-3 mb-4 border-b border-border">
+                  {sortedPhasesForTimePanels.map((phase, i) => (
+                    <UnderlineTab
+                      key={phase.id}
+                      active={phase.id === effectiveTimePhaseid}
+                      onClick={() => setSelectedPhaseId(phase.id)}
+                      className="flex items-center gap-2 px-3 py-2 text-sm"
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center text-[10px] font-semibold shrink-0 ${
+                          phase.id === effectiveTimePhaseid
+                            ? 'border-accent/40 bg-accent/10 text-accent'
+                            : 'border-border bg-surface-hover text-text-secondary'
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="max-w-[140px] truncate">{phase.name}</span>
+                    </UnderlineTab>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setAddPhaseOpen(true)}
+                    className="ml-1 shrink-0 flex items-center justify-center w-7 h-7 rounded-full text-accent hover:bg-accent/10 transition-colors"
+                    aria-label="Nova fase"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+                {selectedTimePhase && (
+                  <PhaseTimePanel
+                    key={selectedTimePhase.id}
+                    phaseId={selectedTimePhase.id}
+                    phaseName={selectedTimePhase.name}
+                    projectId={project.id}
+                    assignedWorkerId={selectedTimePhase.assignedWorkerId}
+                    assignedWorker={selectedTimePhase.assignedWorker}
+                  />
+                )}
+              </Card>
+            )}
+            <AddPhaseModal
+              projectId={project.id}
+              isOpen={addPhaseOpen}
+              onClose={() => setAddPhaseOpen(false)}
+            />
+            <ProjectTimeline projectId={project.id} />
             <Card>
               <h3 className="text-text-primary font-semibold mb-4">{t('generalEvidenceTitle')}</h3>
               {evidencesLoading ? (
@@ -268,7 +546,6 @@ export default function ProjectDetailPage() {
                 </div>
               )}
             </Card>
-            <ProjectTimeline projectId={project.id} />
           </div>
         )}
 

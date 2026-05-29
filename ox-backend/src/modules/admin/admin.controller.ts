@@ -27,6 +27,13 @@ export class AdminController {
     private readonly toconlineFiscal: ToconlineFiscalService,
   ) {}
 
+  @Get('clients')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Listar clientes' })
+  listClients() {
+    return this.adminService.listClients();
+  }
+
   @Post('clients/lookup-or-create')
   @Roles('admin')
   @ApiOperation({ summary: 'Buscar ou criar cliente por email (apenas admin)' })

@@ -13,6 +13,8 @@ enum UserRole {
   worker
   admin
   inspector
+  supplier
+  partner
 }
 
 enum ProjectStatus {
@@ -108,6 +110,13 @@ enum ToolCheckoutStatus {
   RETURNED
 }
 
+enum ToolRequisitionStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  DELIVERED
+}
+
 enum ReportType {
   FULL
   DAILY_LOG
@@ -147,6 +156,50 @@ enum ReviewStatus {
   SENT
   CLICKED
   DISMISSED
+}
+
+enum SupplierStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  CONFIRMED
+  PREPARING
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+// ─── PHASE TIME TRACKING ──────────────────────────────────────────────────────
+
+enum PhaseTimeSessionStatus {
+  ACTIVE
+  CLOSED
+  ABANDONED
+}
+
+enum PhaseTimeSegmentReason {
+  MANUAL_START
+  MANUAL_RESUME
+  GEOFENCE_ENTER
+  MANUAL_PAUSE
+  GEOFENCE_EXIT
+  APP_TERMINATED
+  PHASE_CLOSED
+  ASSIGNMENT_REMOVED
+}
+
+enum GeofenceEventKind {
+  ENTER
+  EXIT
+  DWELL
+  OUTSIDE_SAMPLE
 }
 
 model Organization {
@@ -215,6 +268,7 @@ model User {
   members          OrganizationMember[]
   projects         Project[]
   worker           Worker?
+  supplier         Supplier?
   evidences        PhaseEvidence[]
   evidenceComments EvidenceComment[]
   ratings          WorkerRating[]
@@ -226,6 +280,22 @@ model User {
   crewsCreated               Crew[]              @relation("CrewCreator")
   projectEvidences           ProjectEvidence[]   @relation("ProjectEvidenceUploader")
   projectEvidenceComments    ProjectEvidenceComment[] @relation("ProjectEvidenceCommentAuthor")
+  toolRequisitionsReviewed   ToolRequisition[]        @relation("ToolRequisitionReviewer")
+  agentThreads               AgentThread[]
+}
+
+/// Conversa do Assistente do Admin (chat com tool use). Persistida por utilizador.
+model AgentThread {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @default("Nova conversa")
+  /// Array opaco de mensagens no formato OpenAI Chat (user/assistant/tool).
+  messages  Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
 }
 
 model Worker {
@@ -243,10 +313,12 @@ model Worker {
   contracts Contract[]
   assignments ProjectAssignment[]
   ratings   WorkerRating[]
-  toolCheckouts ToolCheckout[]
+  toolCheckouts     ToolCheckout[]
+  toolRequisitions  ToolRequisition[]
   location  WorkerLocation?
   crewMembers CrewMember[]
   assignedPhases ProjectPhase[] @relation("PhaseWorker")
+  timeSessions   PhaseTimeSession[]
 }
 
 model WorkerLocation {
@@ -318,6 +390,13 @@ model Project {
   publicPortalEmail        String?
   publicPortalName         String?
   publicPortalIdentifiedAt DateTime?
+
+  /// Latitude da obra em graus decimais (WGS84). Necessário para geofencing.
+  latitude        Float?
+  /// Longitude da obra em graus decimais (WGS84).
+  longitude       Float?
+  /// Raio do geofence em metros. Default 200; admin pode ajustar por obra.
+  geofenceRadiusM Int   @default(200)
 
   phases        ProjectPhase[]
   contract      Contract?
@@ -424,6 +503,9 @@ model ProjectPhase {
   assignedWorkerId String?
   assignedWorker   Worker? @relation("PhaseWorker", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
 
+  scheduledStartAt DateTime?
+  scheduledEndAt   DateTime?
+
   rejectionComment String?
 
   createdAt DateTime @default(now())
@@ -435,6 +517,11 @@ model ProjectPhase {
   aiWalkthroughs  AIWalkthrough[]
   invoices        Invoice[]
   comments        PhaseComment[]
+  timeSessions    PhaseTimeSession[]
+  timeStats       PhaseTimeStats?
+
+  @@index([scheduledStartAt])
+  @@index([assignedWorkerId, scheduledStartAt])
 }
 
 model PhaseComment {
@@ -759,9 +846,20 @@ model Invoice {
   clientName    String
   clientEmail   String
   clientPhone   String?
-  /// NIF do cliente final (faturação TOConline / AT)
+  /// NIF / VAT do cliente final (faturação TOConline / AT). Pode incluir prefixo de país (ex.: BE0123...)
   clientNif     String?
   clientAddress String?
+  /// País do cliente em ISO-3166 alpha-2 (ex.: PT, BE, FR). Default PT.
+  clientCountry String  @default("PT")
+  /// True se o cliente é sujeito passivo (empresa). False para B2C.
+  clientIsBusiness Boolean @default(true)
+
+  /// VIES: timestamp da última validação bem-sucedida.
+  vatValidatedAt    DateTime?
+  /// VIES: resultado da última validação (true=válido, false=inválido, null=não verificado).
+  vatValid          Boolean?
+  /// VIES: nome reportado pela autoridade fiscal do país (snapshot para auditoria).
+  vatValidationName String?
 
   /// ID do cliente no TOConline (cache por invoice)
   toconlineClientId String?
@@ -913,4 +1011,291 @@ model DeviceToken {
   createdAt DateTime       @default(now())
 
   @@index([userId])
+}
+
+// ─── WORKHUB MARKETPLACE (Fase 1) ────────────────────────────────────────────
+
+model Supplier {
+  id              String         @id @default(cuid())
+  userId          String         @unique
+  user            User           @relation(fields: [userId], references: [id])
+  companyName     String
+  vatNumber       String?
+  email           String
+  phone           String?
+  address         String?
+  city            String?
+  description     String?
+  logo            String?
+  status          SupplierStatus @default(PENDING)
+  commissionPct   Float          @default(12)
+  stripeAccountId String?
+  stripeOnboarded Boolean        @default(false)
+  materials       Material[]
+  orders          Order[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([status])
+  @@map("suppliers")
+}
+
+model MaterialCategory {
+  id        String             @id @default(cuid())
+  name      String
+  slug      String             @unique
+  icon      String?
+  parentId  String?
+  parent    MaterialCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  MaterialCategory[] @relation("CategoryTree")
+  materials Material[]
+  active    Boolean            @default(true)
+  sortOrder Int                @default(0)
+
+  @@map("material_categories")
+}
+
+model Material {
+  id          String           @id @default(cuid())
+  supplierId  String
+  supplier    Supplier         @relation(fields: [supplierId], references: [id])
+  categoryId  String
+  category    MaterialCategory @relation(fields: [categoryId], references: [id])
+  name        String
+  slug        String           @unique
+  description String?
+  sku         String?
+  brand       String?
+  unit        String
+  price       Float
+  priceOld    Float?
+  stock       Int              @default(0)
+  stockAlert  Int              @default(5)
+  images      String[]
+  specs       Json?
+  active      Boolean          @default(true)
+  featured    Boolean          @default(false)
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([supplierId, active])
+  @@index([categoryId, active])
+  @@index([price])
+  @@map("materials")
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+
+  @@map("carts")
+}
+
+model CartItem {
+  id         String   @id @default(cuid())
+  cartId     String
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+  quantity   Int
+  unitPrice  Float
+
+  @@index([cartId])
+  @@index([materialId])
+  @@map("cart_items")
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  clientId         String
+  supplierId       String
+  supplier         Supplier    @relation(fields: [supplierId], references: [id])
+  items            OrderItem[]
+  status           OrderStatus @default(PENDING_PAYMENT)
+  subtotal         Float
+  commissionPct    Float
+  commissionAmt    Float
+  supplierReceives Float
+  deliveryFee      Float       @default(0)
+  total            Float
+  address          String
+  addressDetail    String?
+  notes            String?
+  stripePaymentId  String?
+  stripeTransferId String?
+  deliveryPhoto    String?
+  deliveredAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([clientId, status])
+  @@index([supplierId, status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+  name       String
+  quantity   Int
+  unitPrice  Float
+  total      Float
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// ─── PHASE TIME TRACKING MODELS ───────────────────────────────────────────────
+
+model PhaseTimeSession {
+  id              String                 @id @default(uuid())
+  phaseId         String
+  phase           ProjectPhase           @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  workerId        String
+  worker          Worker                 @relation(fields: [workerId], references: [id])
+  status          PhaseTimeSessionStatus @default(ACTIVE)
+
+  anchorLatitude  Float
+  anchorLongitude Float
+  anchorRadiusM   Int
+
+  /// Soma das durações de todos os segmentos com endedAt != null. Recalculado pelo backend a cada evento.
+  totalActiveMs   BigInt @default(0)
+
+  openedAt        DateTime  @default(now())
+  closedAt        DateTime?
+
+  segments        PhaseTimeSegment[]
+  geofenceEvents  GeofenceEvent[]
+  locationPings   LocationPing[]
+
+  @@index([phaseId, status])
+  @@index([workerId, status])
+  @@map("phase_time_sessions")
+}
+
+model PhaseTimeSegment {
+  id          String                  @id @default(uuid())
+  sessionId   String
+  session     PhaseTimeSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  startedAt   DateTime
+  startReason PhaseTimeSegmentReason
+
+  endedAt     DateTime?
+  endReason   PhaseTimeSegmentReason?
+
+  /// Duração em ms, calculada quando endedAt é setado.
+  durationMs  BigInt?
+
+  startLatitude   Float?
+  startLongitude  Float?
+  startAccuracyM  Float?
+
+  endLatitude     Float?
+  endLongitude    Float?
+  endAccuracyM    Float?
+
+  clientStartEventId String  @unique
+  clientEndEventId   String? @unique
+
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId, startedAt])
+  @@map("phase_time_segments")
+}
+
+model GeofenceEvent {
+  id                  String            @id @default(uuid())
+  sessionId           String
+  session             PhaseTimeSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  kind                GeofenceEventKind
+  latitude            Float
+  longitude           Float
+  accuracyM           Float?
+  distanceToAnchorM   Float
+
+  occurredAt          DateTime
+  receivedAt          DateTime          @default(now())
+
+  clientEventId       String            @unique
+
+  @@index([sessionId, occurredAt])
+  @@map("geofence_events")
+}
+
+model LocationPing {
+  id          String           @id @default(uuid())
+  sessionId   String
+  session     PhaseTimeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  capturedAt  DateTime
+  latitude    Float
+  longitude   Float
+  accuracyM   Float?
+  altitudeM   Float?
+  headingDeg  Float?
+  speedMps    Float?
+  batteryPct  Int?
+  /// Activity hint do SO: still | walking | running | in_vehicle | unknown
+  activity    String?
+  isForeground Boolean @default(true)
+
+  clientEventId String @unique
+
+  @@index([sessionId, capturedAt])
+  @@map("location_pings")
+}
+
+model PhaseTimeStats {
+  phaseId                String       @id
+  phase                  ProjectPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+
+  totalActiveMs          BigInt @default(0)
+  geofencePauseCount     Int    @default(0)
+  maxDistanceFromAnchorM Float?
+  updatedAt              DateTime @updatedAt
+
+  @@map("phase_time_stats")
+}
+
+model ToolRequisition {
+  id         String                 @id @default(uuid())
+  workerId   String
+  worker     Worker                 @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  status     ToolRequisitionStatus  @default(PENDING_APPROVAL)
+  notes      String?
+  reviewedAt DateTime?
+  reviewedById String?
+  reviewedBy   User?               @relation("ToolRequisitionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+  items      ToolRequisitionItem[]
+
+  @@index([workerId, status])
+  @@index([status, createdAt])
+  @@map("tool_requisitions")
+}
+
+model ToolRequisitionItem {
+  id              String           @id @default(uuid())
+  requisitionId   String
+  requisition     ToolRequisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  productCode     String?
+  productName     String
+  quantity        Int
+  unitPrice       Decimal          @db.Decimal(10, 2)
+  lineTotal       Decimal          @db.Decimal(10, 2)
+
+  @@index([requisitionId])
+  @@map("tool_requisition_items")
 }

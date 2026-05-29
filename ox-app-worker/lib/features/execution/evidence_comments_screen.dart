@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_endpoints.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/video_evidence_thumb.dart';
+import '../../core/widgets/video_network_player.dart';
 import '../../core/widgets/ox_cached_network_image.dart';
 import '../../core/api/api_client.dart';
 import '../../core/widgets/ox_app_bar.dart';
@@ -254,11 +254,10 @@ class _EvidenceCommentsScreenState
                     builder: (context, constraints) {
                       final w = constraints.maxWidth;
                       return widget.evidence.isVideo
-                          ? VideoEvidenceThumb(
+                          ? VideoNetworkPlayer(
                               videoUrl: ApiEndpoints.resolvePublicMediaUrl(
                                 widget.evidence.url,
                               ),
-                              width: w,
                               height: 220,
                               borderRadius: 12,
                             )
@@ -577,8 +576,10 @@ class _EvidenceCommentsScreenState
                       controller: _commentController,
                       minLines: 1,
                       maxLines: 4,
+                      style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: t.evidenceCommentsInputHint,
+                        hintStyle: const TextStyle(color: AppColors.textTertiary),
                         filled: true,
                         fillColor: AppColors.surface,
                         border: OutlineInputBorder(

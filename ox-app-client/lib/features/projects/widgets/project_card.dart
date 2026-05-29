@@ -4,7 +4,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import '../../../core/theme/app_theme_colors.dart';
 import '../../../core/widgets/ox_badge.dart';
-import '../../phases/evidence_media.dart';
+import '../../../core/widgets/ox_cached_network_image.dart';
 import '../../phases/phase_provider.dart';
 import '../project_provider.dart';
 import '../worker_visible_labels.dart';
@@ -60,7 +60,20 @@ class ProjectCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (coverEvidence != null)
-                      EvidenceThumbnail(evidence: coverEvidence)
+                      OxCachedNetworkImage(
+                        imageUrl: coverEvidence.url,
+                        fit: BoxFit.cover,
+                        placeholderBorderRadius: 0,
+                        errorWidget: (_, __, ___) => Container(
+                          color: colors.bgSubtle,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.image_outlined,
+                            color: colors.textMuted,
+                            size: 32,
+                          ),
+                        ),
+                      )
                     else
                       Container(
                         color: colors.bgSubtle,
@@ -224,9 +237,6 @@ EvidenceModel? _firstCoverEvidence(ProjectModel project) {
 
   for (final e in candidates) {
     if (e.isImage) return e;
-  }
-  for (final e in candidates) {
-    if (e.isVideo) return e;
   }
   return null;
 }

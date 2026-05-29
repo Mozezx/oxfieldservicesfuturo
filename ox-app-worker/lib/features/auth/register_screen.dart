@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_input.dart';
 import '../../l10n/app_localizations.dart';
@@ -37,6 +38,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final ox = context.ox;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final authState = ref.watch(authControllerProvider);
 
     ref.listen(authControllerProvider, (_, next) {
@@ -48,7 +51,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: ox.scaffold,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -58,8 +61,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 IconButton(
-                  icon: const Icon(LucideIcons.arrowLeft,
-                      color: AppColors.textPrimary),
+                  icon: Icon(LucideIcons.arrowLeft, color: ox.textStrong),
                   onPressed: widget.onBack,
                   padding: EdgeInsets.zero,
                 ),
@@ -69,7 +71,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
+                      color: isDark
+                          ? AppColors.primary.withValues(alpha: 0.15)
+                          : AppColors.primaryLight,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: ClipRRect(
@@ -84,19 +88,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 24),
                 Text(
                   t.registerTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: ox.textStrong,
                     fontFamily: 'Inter',
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   t.registerSubtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppColors.textSecondary,
+                    color: ox.textMuted,
                     fontFamily: 'Inter',
                   ),
                 ),
@@ -192,7 +196,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       child: Text(
                         t.registerHasAccount,
                         style: const TextStyle(
-                          color: AppColors.accent,
+                          color: AppColors.primary,
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w600,
                         ),

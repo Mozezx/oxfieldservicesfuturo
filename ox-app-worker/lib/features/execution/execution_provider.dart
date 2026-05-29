@@ -762,7 +762,7 @@ class ProjectEvidenceUploadNotifier extends AsyncNotifier<void> {
       );
 
       ref.invalidate(projectDirectEvidencesProvider(projectId));
-      ref.invalidate(activeJobsProvider);
+      ref.invalidate(workerJobsProvider);
       ref.invalidate(jobDetailProvider(projectId));
     });
   }
@@ -844,7 +844,7 @@ class EvidenceUploadNotifier extends AsyncNotifier<void> {
         ref.invalidate(myPhasesProvider(pid));
       }
       ref.invalidate(activePhasesProvider);
-      ref.invalidate(activeJobsProvider);
+      ref.invalidate(workerJobsProvider);
     });
   }
 }
@@ -1177,7 +1177,7 @@ class StartPhaseNotifier extends AutoDisposeFamilyAsyncNotifier<void, String> {
         ref.invalidate(myPhasesProvider(pid));
       }
       ref.invalidate(activePhasesProvider);
-      ref.invalidate(activeJobsProvider);
+      ref.invalidate(workerJobsProvider);
     });
   }
 }
@@ -1260,7 +1260,7 @@ class PhaseSubmitNotifier extends AutoDisposeFamilyAsyncNotifier<void, String> {
         ref.invalidate(myPhasesProvider(pid));
       }
       ref.invalidate(activePhasesProvider);
-      ref.invalidate(activeJobsProvider);
+      ref.invalidate(workerJobsProvider);
     });
     if (state is AsyncError) {
       ref.read(phaseSubmitProgressProvider(_phaseId).notifier).state = null;

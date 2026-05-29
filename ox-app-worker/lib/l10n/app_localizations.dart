@@ -2549,8 +2549,44 @@ abstract class AppLocalizations {
   /// No description provided for @homeFilterFavorites.
   ///
   /// In pt, this message translates to:
-  /// **'Favoritos'**
+  /// **'Fases'**
   String get homeFilterFavorites;
+
+  /// No description provided for @homeDateFilterAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos os dias'**
+  String get homeDateFilterAll;
+
+  /// No description provided for @homeDateFilterToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hoje'**
+  String get homeDateFilterToday;
+
+  /// No description provided for @homeDateFilterTomorrow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Amanhã'**
+  String get homeDateFilterTomorrow;
+
+  /// No description provided for @homeDateFilterPhaseless.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem Fases'**
+  String get homeDateFilterPhaseless;
+
+  /// No description provided for @homeNoPhaselessProjects.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum projeto sem fases'**
+  String get homeNoPhaselessProjects;
+
+  /// No description provided for @homeNoPhaselessProjectsSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos os seus projetos têm fases configuradas'**
+  String get homeNoPhaselessProjectsSubtitle;
 
   /// No description provided for @homeNoAssignedProjectTitle.
   ///
@@ -3307,6 +3343,222 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Voltar'**
   String get nativeCameraBack;
+
+  /// No description provided for @timerSectionLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'TEMPO NA OBRA'**
+  String get timerSectionLabel;
+
+  /// No description provided for @timerStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Iniciar execução'**
+  String get timerStart;
+
+  /// No description provided for @timerPause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get timerPause;
+
+  /// No description provided for @timerResume.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retomar'**
+  String get timerResume;
+
+  /// No description provided for @timerComplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir fase'**
+  String get timerComplete;
+
+  /// No description provided for @timerInsideSite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na obra'**
+  String get timerInsideSite;
+
+  /// No description provided for @timerOutsideSite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fora da obra — pausado'**
+  String get timerOutsideSite;
+
+  /// No description provided for @timerLocationUnknown.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localização desconhecida'**
+  String get timerLocationUnknown;
+
+  /// No description provided for @timerStatusIdle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto para começar'**
+  String get timerStatusIdle;
+
+  /// No description provided for @timerStatusRunning.
+  ///
+  /// In pt, this message translates to:
+  /// **'A correr'**
+  String get timerStatusRunning;
+
+  /// No description provided for @timerStatusPausedManual.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausado manualmente'**
+  String get timerStatusPausedManual;
+
+  /// No description provided for @timerStatusPausedGeofence.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausado — afastou-se da obra'**
+  String get timerStatusPausedGeofence;
+
+  /// No description provided for @timerStatusClosing.
+  ///
+  /// In pt, this message translates to:
+  /// **'A guardar...'**
+  String get timerStatusClosing;
+
+  /// No description provided for @timerStatusStarting.
+  ///
+  /// In pt, this message translates to:
+  /// **'A iniciar...'**
+  String get timerStatusStarting;
+
+  /// No description provided for @timerPermissionRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conceder localização SEMPRE para cronometrar'**
+  String get timerPermissionRequired;
+
+  /// No description provided for @timerPermissionGrant.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conceder permissão'**
+  String get timerPermissionGrant;
+
+  /// No description provided for @timerOfflineQueued.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 evento por sincronizar} other{{count} eventos por sincronizar}}'**
+  String timerOfflineQueued(int count);
+
+  /// No description provided for @timerSyncedAllUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo sincronizado'**
+  String get timerSyncedAllUp;
+
+  /// No description provided for @timerNoGeofenceConfigured.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta obra não tem geofence configurado. Contacte o admin.'**
+  String get timerNoGeofenceConfigured;
+
+  /// No description provided for @timerAskAdmin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedir ao admin'**
+  String get timerAskAdmin;
+
+  /// No description provided for @timerSegmentsLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segmentos'**
+  String get timerSegmentsLabel;
+
+  /// No description provided for @timerOpenedAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Iniciado às {time}'**
+  String timerOpenedAt(String time);
+
+  /// No description provided for @timerStopConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir fase?'**
+  String get timerStopConfirmTitle;
+
+  /// No description provided for @timerStopConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O cronômetro será fechado e a fase passará para revisão. Esta acção não pode ser desfeita.'**
+  String get timerStopConfirmBody;
+
+  /// No description provided for @timerStopConfirmAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir fase'**
+  String get timerStopConfirmAction;
+
+  /// No description provided for @timerErrorTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível iniciar'**
+  String get timerErrorTitle;
+
+  /// No description provided for @timerErrorAnotherActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outra fase está activa. Conclua-a antes de iniciar esta.'**
+  String get timerErrorAnotherActive;
+
+  /// No description provided for @timerGoToActivePhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir para fase'**
+  String get timerGoToActivePhase;
+
+  /// No description provided for @timerErrorLocationUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'GPS indisponível. Verifique se a localização está activa.'**
+  String get timerErrorLocationUnavailable;
+
+  /// No description provided for @timerErrorNotAuthenticated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sessão expirada. Entre novamente.'**
+  String get timerErrorNotAuthenticated;
+
+  /// No description provided for @timerErrorOutsideGeofence.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você está fora do raio da obra. Aproxime-se para iniciar.'**
+  String get timerErrorOutsideGeofence;
+
+  /// No description provided for @timerErrorOutsideGeofenceDist.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você está a {dist} m da obra (máx {max} m). Aproxime-se para iniciar.'**
+  String timerErrorOutsideGeofenceDist(String dist, String max);
+
+  /// No description provided for @timerErrorNotAssigned.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você não está mais atribuído a esta fase. Fale com o gestor.'**
+  String get timerErrorNotAssigned;
+
+  /// No description provided for @timerErrorPhaseInvalidStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta fase não pode ser iniciada no momento. Atualize a página.'**
+  String get timerErrorPhaseInvalidStatus;
+
+  /// No description provided for @errorWrongCredentials.
+  ///
+  /// In pt, this message translates to:
+  /// **'E-mail ou senha incorretos. Verifique e tente novamente.'**
+  String get errorWrongCredentials;
+
+  /// No description provided for @errorEmailNotConfirmed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.'**
+  String get errorEmailNotConfirmed;
 }
 
 class _AppLocalizationsDelegate

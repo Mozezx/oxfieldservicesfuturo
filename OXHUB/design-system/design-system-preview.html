@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OX Design System — Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary:       #14B8C8;
+  --primary-dark:  #0B5C6B;
+  --primary-light: #E8F4F6;
+  --success:       #22C55E;
+  --success-light: #DCFCE7;
+  --warning:       #F59E0B;
+  --warning-light: #FEF3C7;
+  --error:         #EF4444;
+  --error-light:   #FEF2F2;
+  --info:          #3B82F6;
+  --info-light:    #EFF6FF;
+  --page-bg: #0D1117;
+  --page-surface: #161B27;
+  --page-border: rgba(255,255,255,0.07);
+  --page-text: #F0F4F8;
+  --page-muted: #7C8FA6;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--page-bg);color:var(--page-text);-webkit-font-smoothing:antialiased;}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:50;background:rgba(13,17,23,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--page-border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{font-size:16px;font-weight:800;letter-spacing:-0.5px;}
+.nav-brand em{color:var(--primary);font-style:normal;}
+.nav-links{display:flex;gap:6px;}
+.nav-link{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--page-muted);transition:all .15s;}
+.nav-link:hover,.nav-link.active{background:rgba(20,184,200,0.12);color:var(--primary);}
+
+/* ── LAYOUT ── */
+.page{max-width:1200px;margin:0 auto;padding:40px 24px 80px;}
+.section{margin-bottom:64px;}
+.section-label{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--primary);margin-bottom:10px;}
+.section-title{font-size:26px;font-weight:800;letter-spacing:-0.5px;margin-bottom:6px;}
+.section-sub{font-size:14px;color:var(--page-muted);margin-bottom:28px;}
+
+/* ── GRID ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+@media(max-width:768px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr;}.grid-4{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:500px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+/* ── PANEL ── */
+.panel{background:var(--page-surface);border:1px solid var(--page-border);border-radius:18px;padding:24px;}
+.panel-sm{background:var(--page-surface);border:1px solid var(--page-border);border-radius:14px;padding:18px;}
+
+/* ── COLORS ── */
+.swatch{border-radius:12px;overflow:hidden;border:1px solid var(--page-border);}
+.swatch-color{height:72px;}
+.swatch-info{padding:12px;background:rgba(255,255,255,0.03);}
+.swatch-name{font-size:13px;font-weight:600;margin-bottom:2px;}
+.swatch-hex{font-size:11px;color:var(--page-muted);font-family:monospace;}
+
+/* ── TYPOGRAPHY ── */
+.type-row{display:flex;align-items:baseline;gap:20px;padding:14px 0;border-bottom:1px solid var(--page-border);}
+.type-row:last-child{border-bottom:none;}
+.type-meta{width:80px;flex-shrink:0;font-size:11px;color:var(--page-muted);font-family:monospace;}
+.type-sample{flex:1;color:var(--page-text);}
+
+/* ── COMPONENTS ── */
+.comp-group{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+
+/* DEVICE FRAMES */
+.devices-row{display:flex;gap:32px;align-items:flex-start;overflow-x:auto;padding-bottom:8px;}
+
+/* Web browser frame */
+.browser-frame{flex-shrink:0;width:680px;border-radius:14px;overflow:hidden;border:1px solid var(--page-border);background:#1e2433;box-shadow:0 24px 64px rgba(0,0,0,0.5);}
+.browser-bar{background:#252d3d;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.browser-dots{display:flex;gap:5px;}
+.browser-dot{width:10px;height:10px;border-radius:50%;}
+.browser-url{flex:1;background:rgba(255,255,255,0.06);border-radius:6px;padding:5px 12px;font-size:11px;color:var(--page-muted);font-family:monospace;}
+.browser-content{overflow:hidden;}
+
+/* Phone frame */
+.phone-frame{flex-shrink:0;width:240px;border-radius:36px;overflow:hidden;border:6px solid #252d3d;background:#1a2235;box-shadow:0 24px 64px rgba(0,0,0,0.5);position:relative;}
+.phone-notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:80px;height:24px;background:#252d3d;border-radius:0 0 14px 14px;z-index:10;}
+.phone-content{min-height:480px;overflow:hidden;}
+
+/* ── LIGHT THEME SURFACES (inside frames) ── */
+.ls-bg     {background:#F5F7FA;}
+.ls-surface{background:#FFFFFF;}
+.ls-s2     {background:#EEF2F6;}
+.ls-s3     {background:#E4E4E7;}
+.ls-text   {color:#111827;}
+.ls-muted  {color:#6B7280;}
+.ls-dim    {color:#9CA3AF;}
+.ls-border {border-color:#E4E4E7;}
+
+/* ── DARK THEME SURFACES (inside frames) ── */
+.ds-bg     {background:#0A0F1E;}
+.ds-surface{background:#111827;}
+.ds-s2     {background:#1A2235;}
+.ds-s3     {background:#1E2A3E;}
+.ds-text   {color:#F3F4F6;}
+.ds-muted  {color:#9CA3AF;}
+.ds-dim    {color:#6B7280;}
+.ds-border {border-color:rgba(255,255,255,0.06);}
+
+/* ── MOCKUP HELPERS ── */
+.mock-h{display:flex;align-items:center;justify-content:space-between;}
+.mock-px{padding-left:16px;padding-right:16px;}
+.mock-card{border-radius:12px;padding:14px;}
+.mock-input{border-radius:10px;padding:12px 14px;font-size:13px;font-family:'Inter',sans-serif;width:100%;}
+.mock-btn{border-radius:10px;height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-family:'Inter',sans-serif;cursor:default;}
+.mock-btn-primary{background:var(--primary);color:#fff;}
+.mock-btn-outline{background:transparent;border:1.5px solid var(--primary);color:var(--primary);}
+.mock-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;font-family:'Inter',sans-serif;}
+.mock-avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Inter',sans-serif;flex-shrink:0;}
+.mock-nav{display:flex;justify-content:space-around;align-items:center;padding:10px 0 6px;}
+.mock-nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;font-family:'Inter',sans-serif;}
+.mock-icon{width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11px;}
+.mock-stat{border-radius:12px;padding:14px;text-align:center;}
+.divider-line{height:1px;background:#E4E4E7;margin:10px 0;}
+.divider-dark{height:1px;background:rgba(255,255,255,0.06);margin:10px 0;}
+.truncate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;}
+
+/* TABS */
+.tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+.tab{padding:8px 18px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--page-border);color:var(--page-muted);background:transparent;transition:all .15s;}
+.tab.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+.mode-toggle{display:flex;gap:8px;margin-bottom:24px;}
+.mode-btn{padding:7px 18px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--page-border);color:var(--page-muted);background:transparent;transition:all .15s;}
+.mode-btn.active{background:rgba(255,255,255,0.08);color:var(--page-text);border-color:rgba(255,255,255,0.15);}
+
+.screen-panel{display:none;}
+.screen-panel.active{display:block;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">OX <em>Design System</em></div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="scrollTo('#colors')">Cores</button>
+    <button class="nav-link" onclick="scrollTo('#type')">Tipo</button>
+    <button class="nav-link" onclick="scrollTo('#components')">Componentes</button>
+    <button class="nav-link" onclick="scrollTo('#web')">Web</button>
+    <button class="nav-link" onclick="scrollTo('#app')">App</button>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- HERO -->
+  <div style="text-align:center;padding:48px 0 56px;">
+    <div class="section-label" style="justify-content:center;display:flex;">Design System · OXHUB / WORKHUB</div>
+    <h1 style="font-size:42px;font-weight:900;letter-spacing:-1.5px;margin:12px 0 16px;">Consistência em<br><span style="color:var(--primary);">todos os produtos</span></h1>
+    <p style="color:var(--page-muted);font-size:16px;max-width:480px;margin:0 auto;">Tokens, componentes e layouts prontos para web (Next.js) e mobile (React Native), extraídos do ox-app-worker.</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap;">
+      <span style="padding:6px 14px;border-radius:999px;background:rgba(20,184,200,0.12);color:var(--primary);font-size:12px;font-weight:700;border:1px solid rgba(20,184,200,0.25);">Inter</span>
+      <span style="padding:6px 14px;border-radius:999px;background:rgba(20,184,200,0.12);color:var(--primary);font-size:12px;font-weight:700;border:1px solid rgba(20,184,200,0.25);">Lucide Icons</span>
+      <span style="padding:6px 14px;border-radius:999px;background:rgba(20,184,200,0.12);color:var(--primary);font-size:12px;font-weight:700;border:1px solid rgba(20,184,200,0.25);">Teal #14B8C8</span>
+      <span style="padding:6px 14px;border-radius:999px;background:rgba(20,184,200,0.12);color:var(--primary);font-size:12px;font-weight:700;border:1px solid rgba(20,184,200,0.25);">Light + Dark</span>
+    </div>
+  </div>
+
+  <!-- CORES -->
+  <div class="section" id="colors">
+    <div class="section-label">Paleta</div>
+    <div class="section-title">Cores</div>
+    <div class="section-sub">Todos os tokens de cor do sistema — light e dark mode.</div>
+
+    <div style="margin-bottom:20px;">
+      <p style="font-size:12px;font-weight:700;color:var(--page-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Primária</p>
+      <div class="grid-3">
+        <div class="swatch"><div class="swatch-color" style="background:#14B8C8;"></div><div class="swatch-info"><div class="swatch-name">primary</div><div class="swatch-hex">#14B8C8</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#0B5C6B;"></div><div class="swatch-info"><div class="swatch-name">primary-dark</div><div class="swatch-hex">#0B5C6B</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#E8F4F6;border:1px solid #d0e8ec;"></div><div class="swatch-info"><div class="swatch-name">primary-light</div><div class="swatch-hex">#E8F4F6</div></div></div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:20px;">
+      <p style="font-size:12px;font-weight:700;color:var(--page-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Semânticas</p>
+      <div class="grid-4">
+        <div class="swatch"><div class="swatch-color" style="background:#22C55E;"></div><div class="swatch-info"><div class="swatch-name">success</div><div class="swatch-hex">#22C55E</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#F59E0B;"></div><div class="swatch-info"><div class="swatch-name">warning</div><div class="swatch-hex">#F59E0B</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#EF4444;"></div><div class="swatch-info"><div class="swatch-name">error</div><div class="swatch-hex">#EF4444</div></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#3B82F6;"></div><div class="swatch-info"><div class="swatch-name">info</div><div class="swatch-hex">#3B82F6</div></div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <p style="font-size:12px;font-weight:700;color:var(--page-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">☀️ Light Mode</p>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#F5F7FA;border:1px solid #dde3ec;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">bg-app</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#F5F7FA</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#FFFFFF;border:1px solid #dde3ec;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">surface</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#FFFFFF</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#EEF2F6;border:1px solid #dde3ec;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">surface-2</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#EEF2F6</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#111827;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">text-primary</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#111827</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#6B7280;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">text-secondary</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#6B7280</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p style="font-size:12px;font-weight:700;color:var(--page-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">🌙 Dark Mode</p>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#0A0F1E;border:1px solid #2a3050;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">bg-app</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#0A0F1E</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#111827;border:1px solid #2a3050;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">surface</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#111827</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#1A2235;border:1px solid #2a3050;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">surface-2</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#1A2235</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#F3F4F6;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">text-primary</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#F3F4F6</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--page-border);">
+            <div style="width:32px;height:32px;border-radius:8px;background:#9CA3AF;flex-shrink:0;"></div>
+            <div><div style="font-size:13px;font-weight:600;">text-secondary</div><div style="font-size:11px;color:var(--page-muted);font-family:monospace;">#9CA3AF</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIPOGRAFIA -->
+  <div class="section" id="type">
+    <div class="section-label">Tipografia</div>
+    <div class="section-title">Inter — escala completa</div>
+    <div class="section-sub">Fonte única em todos os projetos. Peso e tamanho definem hierarquia.</div>
+    <div class="panel">
+      <div class="type-row"><div class="type-meta">display · 32/800</div><div class="type-sample" style="font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1.1;">Reforma completa</div></div>
+      <div class="type-row"><div class="type-meta">h1 · 24/700</div><div class="type-sample" style="font-size:24px;font-weight:700;letter-spacing:-0.5px;">Meu painel de obras</div></div>
+      <div class="type-row"><div class="type-meta">h2 · 20/700</div><div class="type-sample" style="font-size:20px;font-weight:700;letter-spacing:-0.3px;">Orçamentos recentes</div></div>
+      <div class="type-row"><div class="type-meta">h3 · 17/600</div><div class="type-sample" style="font-size:17px;font-weight:600;">Projeto Apartamento T2</div></div>
+      <div class="type-row"><div class="type-meta">h4 · 15/600</div><div class="type-sample" style="font-size:15px;font-weight:600;">Pintura de paredes interiores</div></div>
+      <div class="type-row"><div class="type-meta">body · 15/400</div><div class="type-sample" style="font-size:15px;font-weight:400;color:#9CA3AF;">O cliente solicitou orçamento para renovação do apartamento incluindo pintura, pavimento e elétrica.</div></div>
+      <div class="type-row"><div class="type-meta">body-sm · 14/400</div><div class="type-sample" style="font-size:14px;font-weight:400;color:#9CA3AF;">Atualizado há 2 horas · Bruxelas, Bélgica</div></div>
+      <div class="type-row"><div class="type-meta">caption · 12/600</div><div class="type-sample" style="font-size:12px;font-weight:600;letter-spacing:0.2px;color:#6B7280;">VALOR TOTAL · 3 TAREFAS PENDENTES</div></div>
+      <div class="type-row"><div class="type-meta">overline · 11/700</div><div class="type-sample" style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--primary);">Módulos do sistema</div></div>
+    </div>
+  </div>
+
+  <!-- COMPONENTES -->
+  <div class="section" id="components">
+    <div class="section-label">Componentes</div>
+    <div class="section-title">UI Kit</div>
+    <div class="section-sub">Radius 12px para interativos · 16px para containers · altura 52px para controles</div>
+
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- Botões -->
+      <div class="panel">
+        <p style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:16px;">Botões</p>
+        <div class="comp-group">
+          <button style="height:52px;padding:0 28px;border-radius:12px;background:var(--primary);color:#fff;font-size:14px;font-weight:700;font-family:'Inter';border:none;cursor:pointer;box-shadow:0 4px 16px rgba(15,76,129,0.2);">Solicitar Orçamento</button>
+          <button style="height:52px;padding:0 28px;border-radius:12px;background:transparent;color:var(--primary);font-size:14px;font-weight:700;font-family:'Inter';border:1.5px solid var(--primary);cursor:pointer;">Ver Proposta</button>
+          <button style="height:52px;padding:0 28px;border-radius:12px;background:transparent;color:var(--error);font-size:14px;font-weight:700;font-family:'Inter';border:1.5px solid var(--error);cursor:pointer;">Cancelar Obra</button>
+          <button style="height:36px;padding:0 18px;border-radius:12px;background:var(--primary);color:#fff;font-size:13px;font-weight:700;font-family:'Inter';border:none;cursor:pointer;opacity:0.45;" disabled>Desabilitado</button>
+        </div>
+      </div>
+
+      <!-- Inputs -->
+      <div class="panel">
+        <p style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:16px;">Inputs</p>
+        <div class="grid-3" style="gap:16px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;font-weight:600;color:#6B7280;letter-spacing:0.2px;">Endereço da obra</label>
+            <input readonly value="Rua das Flores, 42" style="height:52px;border-radius:12px;background:#EEF2F6;border:none;padding:0 16px;font-size:15px;font-family:'Inter';color:#111827;outline:none;">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;font-weight:600;color:#6B7280;letter-spacing:0.2px;">Tipo de serviço</label>
+            <input readonly placeholder="Ex: Pintura interior" style="height:52px;border-radius:12px;background:#EEF2F6;border:1.5px solid var(--primary);padding:0 16px;font-size:15px;font-family:'Inter';color:#9CA3AF;outline:none;">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:12px;font-weight:600;color:#6B7280;letter-spacing:0.2px;">Email</label>
+            <input readonly value="erro aqui" style="height:52px;border-radius:12px;background:#FEF2F2;border:1.5px solid var(--error);padding:0 16px;font-size:15px;font-family:'Inter';color:#111827;outline:none;">
+            <span style="font-size:12px;color:var(--error);font-weight:500;">Email inválido</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Badges e chips -->
+      <div class="panel">
+        <p style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:16px;">Badges / Status</p>
+        <div class="comp-group">
+          <span style="padding:4px 12px;border-radius:999px;background:var(--success-light);color:var(--success);font-size:12px;font-weight:700;">Concluído</span>
+          <span style="padding:4px 12px;border-radius:999px;background:var(--warning-light);color:var(--warning);font-size:12px;font-weight:700;">Em andamento</span>
+          <span style="padding:4px 12px;border-radius:999px;background:var(--error-light);color:var(--error);font-size:12px;font-weight:700;">Cancelado</span>
+          <span style="padding:4px 12px;border-radius:999px;background:var(--info-light);color:var(--info);font-size:12px;font-weight:700;">Em medição</span>
+          <span style="padding:4px 12px;border-radius:999px;background:var(--primary-light);color:var(--primary-dark);font-size:12px;font-weight:700;">Aprovado</span>
+          <span style="padding:4px 12px;border-radius:999px;background:#EEF2F6;color:#6B7280;font-size:12px;font-weight:700;">Rascunho</span>
+        </div>
+      </div>
+
+      <!-- Cards -->
+      <div class="panel">
+        <p style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:16px;">Cards</p>
+        <div class="grid-3">
+          <div style="background:#fff;border:1px solid #E4E4E7;border-radius:16px;padding:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+              <div style="width:36px;height:36px;border-radius:10px;background:#E8F4F6;display:flex;align-items:center;justify-content:center;font-size:16px;">🏠</div>
+              <span style="padding:3px 10px;border-radius:999px;background:#FEF3C7;color:#F59E0B;font-size:11px;font-weight:700;">Pendente</span>
+            </div>
+            <div style="font-size:15px;font-weight:600;color:#111827;margin-bottom:4px;">Apt. T2 Bruxelas</div>
+            <div style="font-size:13px;color:#6B7280;">Pintura + Elétrica</div>
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #E4E4E7;display:flex;justify-content:space-between;">
+              <span style="font-size:13px;color:#9CA3AF;">Orçamento</span>
+              <span style="font-size:14px;font-weight:700;color:#14B8C8;">€ 3.200</span>
+            </div>
+          </div>
+          <div style="background:#111827;border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+              <div style="width:36px;height:36px;border-radius:10px;background:rgba(20,184,200,0.12);display:flex;align-items:center;justify-content:center;font-size:16px;">⚡</div>
+              <span style="padding:3px 10px;border-radius:999px;background:rgba(34,197,94,0.15);color:#22C55E;font-size:11px;font-weight:700;">Em obra</span>
+            </div>
+            <div style="font-size:15px;font-weight:600;color:#F3F4F6;margin-bottom:4px;">Casa Liège</div>
+            <div style="font-size:13px;color:#9CA3AF;">Renovação completa</div>
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;">
+              <span style="font-size:13px;color:#6B7280;">Progresso</span>
+              <span style="font-size:14px;font-weight:700;color:#14B8C8;">68%</span>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #E4E4E7;border-radius:16px;padding:16px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+              <div style="width:36px;height:36px;border-radius:50%;background:#E8F4F6;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#14B8C8;">JM</div>
+              <div><div style="font-size:14px;font-weight:600;color:#111827;">João M.</div><div style="font-size:12px;color:#9CA3AF;">Eletricista</div></div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span style="padding:3px 8px;border-radius:999px;background:#EEF2F6;color:#6B7280;font-size:11px;font-weight:600;">Elétrica</span>
+              <span style="padding:3px 8px;border-radius:999px;background:#EEF2F6;color:#6B7280;font-size:11px;font-weight:600;">Domótica</span>
+            </div>
+            <div style="margin-top:12px;display:flex;align-items:center;gap:4px;">
+              <span style="color:#F59E0B;">★★★★★</span><span style="font-size:13px;color:#6B7280;margin-left:4px;">4.9 · 47 obras</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- WEB LAYOUTS -->
+  <div class="section" id="web">
+    <div class="section-label">Web</div>
+    <div class="section-title">Layouts Web</div>
+    <div class="section-sub">Mockups das principais telas em light e dark mode.</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showWeb('dashboard')">Dashboard</button>
+      <button class="tab" onclick="showWeb('workhub')">WORKHUB Client</button>
+      <button class="tab" onclick="showWeb('quotation')">Orçamento</button>
+      <button class="tab" onclick="showWeb('materials')">Materiais</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="screen-panel active" id="web-dashboard">
+      <div class="browser-frame">
+        <div class="browser-bar">
+          <div class="browser-dots"><div class="browser-dot" style="background:#ff5f57;"></div><div class="browser-dot" style="background:#febc2e;"></div><div class="browser-dot" style="background:#28c840;"></div></div>
+          <div class="browser-url">dashboard.workhub.be</div>
+        </div>
+        <div class="browser-content ds-bg" style="display:flex;min-height:420px;">
+          <!-- Sidebar -->
+          <div style="width:200px;background:#111827;border-right:1px solid rgba(255,255,255,0.06);padding:20px 14px;flex-shrink:0;">
+            <div style="font-size:15px;font-weight:800;color:#F3F4F6;letter-spacing:-0.5px;margin-bottom:24px;padding:0 6px;">OX<span style="color:#14B8C8;">HUB</span></div>
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <div style="padding:9px 10px;border-radius:10px;background:rgba(20,184,200,0.12);color:#14B8C8;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;">📊 Dashboard</div>
+              <div style="padding:9px 10px;border-radius:10px;color:#9CA3AF;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;">🏗️ Obras</div>
+              <div style="padding:9px 10px;border-radius:10px;color:#9CA3AF;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;">📋 Orçamentos</div>
+              <div style="padding:9px 10px;border-radius:10px;color:#9CA3AF;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;">👥 Parceiros</div>
+              <div style="padding:9px 10px;border-radius:10px;color:#9CA3AF;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;">🏪 Materiais</div>
+              <div style="padding:9px 10px;border-radius:10px;color:#9CA3AF;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;">💰 Financeiro</div>
+            </div>
+          </div>
+          <!-- Main -->
+          <div style="flex:1;padding:20px;overflow:hidden;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+              <div><div style="font-size:18px;font-weight:700;color:#F3F4F6;">Visão Geral</div><div style="font-size:12px;color:#6B7280;">Maio 2026</div></div>
+              <div style="background:rgba(20,184,200,0.12);color:#14B8C8;padding:7px 14px;border-radius:10px;font-size:12px;font-weight:700;">+ Nova Obra</div>
+            </div>
+            <!-- KPIs -->
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+              <div style="background:#1A2235;border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:11px;color:#6B7280;font-weight:600;margin-bottom:6px;">RECEITA/MÊS</div>
+                <div style="font-size:20px;font-weight:800;color:#14B8C8;">€8.4k</div>
+                <div style="font-size:11px;color:#22C55E;margin-top:4px;">↑ 12%</div>
+              </div>
+              <div style="background:#1A2235;border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:11px;color:#6B7280;font-weight:600;margin-bottom:6px;">OBRAS ATIVAS</div>
+                <div style="font-size:20px;font-weight:800;color:#F3F4F6;">14</div>
+                <div style="font-size:11px;color:#F59E0B;margin-top:4px;">3 urgentes</div>
+              </div>
+              <div style="background:#1A2235;border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:11px;color:#6B7280;font-weight:600;margin-bottom:6px;">ORÇAMENTOS</div>
+                <div style="font-size:20px;font-weight:800;color:#F3F4F6;">31</div>
+                <div style="font-size:11px;color:#9CA3AF;margin-top:4px;">8 pendentes</div>
+              </div>
+              <div style="background:#1A2235;border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:11px;color:#6B7280;font-weight:600;margin-bottom:6px;">PARCEIROS</div>
+                <div style="font-size:20px;font-weight:800;color:#F3F4F6;">23</div>
+                <div style="font-size:11px;color:#22C55E;margin-top:4px;">2 novos</div>
+              </div>
+            </div>
+            <!-- Obras recentes -->
+            <div style="background:#111827;border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.06);">
+              <div style="font-size:13px;font-weight:700;color:#F3F4F6;margin-bottom:12px;">Obras Recentes</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);">
+                  <div style="width:32px;height:32px;border-radius:8px;background:rgba(20,184,200,0.12);display:flex;align-items:center;justify-content:center;font-size:14px;">🏠</div>
+                  <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:#F3F4F6;">Apt. T2 — Bruxelas</div><div style="font-size:11px;color:#6B7280;">Carlos S. · Pintura</div></div>
+                  <span style="padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.15);color:#F59E0B;font-size:10px;font-weight:700;">Medição</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;">
+                  <div style="width:32px;height:32px;border-radius:8px;background:rgba(34,197,94,0.1);display:flex;align-items:center;justify-content:center;font-size:14px;">⚡</div>
+                  <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:#F3F4F6;">Casa Liège</div><div style="font-size:11px;color:#6B7280;">Ana P. · Elétrica</div></div>
+                  <span style="padding:2px 8px;border-radius:999px;background:rgba(34,197,94,0.15);color:#22C55E;font-size:10px;font-weight:700;">Em obra</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;">
+                  <div style="width:32px;height:32px;border-radius:8px;background:rgba(59,130,246,0.1);display:flex;align-items:center;justify-content:center;font-size:14px;">🪟</div>
+                  <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:#F3F4F6;">Escritório Gent</div><div style="font-size:11px;color:#6B7280;">Tech SA · Pavimento</div></div>
+                  <span style="padding:2px 8px;border-radius:999px;background:rgba(20,184,200,0.15);color:#14B8C8;font-size:10px;font-weight:700;">Aprovado</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKHUB CLIENT -->
+    <div class="screen-panel" id="web-workhub">
+      <div class="browser-frame" style="width:100%;max-width:780px;">
+        <div class="browser-bar">
+          <div class="browser-dots"><div class="browser-dot" style="background:#ff5f57;"></div><div class="browser-dot" style="background:#febc2e;"></div><div class="browser-dot" style="background:#28c840;"></div></div>
+          <div class="browser-url">workhub.be</div>
+        </div>
+        <div class="browser-content ls-bg" style="min-height:440px;">
+          <!-- Header -->
+          <div style="background:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #E4E4E7;">
+            <div style="font-size:16px;font-weight:800;color:#111827;letter-spacing:-0.5px;">WORK<span style="color:#14B8C8;">HUB</span></div>
+            <div style="display:flex;gap:8px;">
+              <div style="padding:7px 16px;border-radius:10px;font-size:13px;font-weight:600;color:#6B7280;">Como funciona</div>
+              <div style="padding:7px 16px;border-radius:10px;background:#14B8C8;color:#fff;font-size:13px;font-weight:700;">Solicitar orçamento</div>
+            </div>
+          </div>
+          <!-- Hero -->
+          <div style="padding:32px 24px 24px;text-align:center;background:linear-gradient(180deg,#fff,#F5F7FA);">
+            <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#14B8C8;margin-bottom:10px;">Bélgica · Construção Civil</div>
+            <div style="font-size:28px;font-weight:900;letter-spacing:-1px;color:#111827;line-height:1.15;margin-bottom:12px;">Da medição ao relatório.<br><span style="color:#14B8C8;">Tudo numa plataforma.</span></div>
+            <div style="font-size:14px;color:#6B7280;margin-bottom:20px;">Solicite orçamento, acompanhe sua obra e compre materiais sem sair do WORKHUB.</div>
+            <div style="display:flex;gap:10px;justify-content:center;">
+              <div style="height:44px;padding:0 24px;border-radius:12px;background:#14B8C8;color:#fff;font-size:14px;font-weight:700;display:inline-flex;align-items:center;cursor:pointer;box-shadow:0 4px 16px rgba(20,184,200,0.3);">Pedir orçamento grátis</div>
+              <div style="height:44px;padding:0 24px;border-radius:12px;background:transparent;border:1.5px solid #14B8C8;color:#14B8C8;font-size:14px;font-weight:700;display:inline-flex;align-items:center;cursor:pointer;">Ver serviços</div>
+            </div>
+          </div>
+          <!-- Serviços -->
+          <div style="padding:0 24px 24px;">
+            <div style="font-size:16px;font-weight:700;color:#111827;margin-bottom:14px;">Serviços populares</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+              <div style="background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:14px;text-align:center;cursor:pointer;">
+                <div style="font-size:24px;margin-bottom:8px;">🎨</div>
+                <div style="font-size:13px;font-weight:600;color:#111827;">Pintura</div>
+                <div style="font-size:11px;color:#9CA3AF;">a partir de €8/m²</div>
+              </div>
+              <div style="background:#E8F4F6;border:1px solid #14B8C8;border-radius:14px;padding:14px;text-align:center;cursor:pointer;">
+                <div style="font-size:24px;margin-bottom:8px;">⚡</div>
+                <div style="font-size:13px;font-weight:600;color:#0B5C6B;">Elétrica</div>
+                <div style="font-size:11px;color:#14B8C8;">a partir de €65/h</div>
+              </div>
+              <div style="background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:14px;text-align:center;">
+                <div style="font-size:24px;margin-bottom:8px;">🪵</div>
+                <div style="font-size:13px;font-weight:600;color:#111827;">Pavimento</div>
+                <div style="font-size:11px;color:#9CA3AF;">a partir de €15/m²</div>
+              </div>
+              <div style="background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:14px;text-align:center;">
+                <div style="font-size:24px;margin-bottom:8px;">🚰</div>
+                <div style="font-size:13px;font-weight:600;color:#111827;">Hidráulica</div>
+                <div style="font-size:11px;color:#9CA3AF;">a partir de €70/h</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORÇAMENTO -->
+    <div class="screen-panel" id="web-quotation">
+      <div class="browser-frame" style="width:100%;max-width:780px;">
+        <div class="browser-bar">
+          <div class="browser-dots"><div class="browser-dot" style="background:#ff5f57;"></div><div class="browser-dot" style="background:#febc2e;"></div><div class="browser-dot" style="background:#28c840;"></div></div>
+          <div class="browser-url">quotation.workhub.be · ORC-2026-0031</div>
+        </div>
+        <div class="browser-content ls-bg" style="min-height:440px;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+            <div>
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#14B8C8;margin-bottom:6px;">Orçamento</div>
+              <div style="font-size:22px;font-weight:800;color:#111827;letter-spacing:-0.5px;">Apartamento T2 — Bruxelas</div>
+              <div style="font-size:13px;color:#6B7280;margin-top:4px;">Rua da Liberdade 42 · Cliente: Carlos Silva</div>
+            </div>
+            <span style="padding:5px 14px;border-radius:999px;background:#FEF3C7;color:#F59E0B;font-size:12px;font-weight:700;">Aguardando aprovação</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 280px;gap:16px;">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:16px;">
+                <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px;">Mão de obra</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Pintura interior (85m²)</span><span style="font-weight:600;color:#111827;">€ 680</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Preparação superfície</span><span style="font-weight:600;color:#111827;">€ 220</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Limpeza final</span><span style="font-weight:600;color:#111827;">€ 80</span></div>
+                </div>
+              </div>
+              <div style="background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:16px;">
+                <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px;">Materiais</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Tinta branca 15L × 4</span><span style="font-weight:600;color:#111827;">€ 320</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Primário 5L × 2</span><span style="font-weight:600;color:#111827;">€ 80</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Materiais auxiliares</span><span style="font-weight:600;color:#111827;">€ 65</span></div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="background:#fff;border:1px solid #E4E4E7;border-radius:14px;padding:16px;margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Resumo</div>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Mão de obra</span><span>€ 980</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Materiais</span><span>€ 465</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#6B7280;">Margem (18%)</span><span>€ 261</span></div>
+                </div>
+                <div style="border-top:1px solid #E4E4E7;padding-top:12px;display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:14px;font-weight:700;color:#111827;">Total</span>
+                  <span style="font-size:22px;font-weight:900;color:#14B8C8;">€ 1.706</span>
+                </div>
+              </div>
+              <div style="height:44px;border-radius:12px;background:#14B8C8;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-bottom:8px;box-shadow:0 4px 16px rgba(20,184,200,0.3);">✓ Aprovar Orçamento</div>
+              <div style="height:44px;border-radius:12px;background:transparent;border:1.5px solid #EF4444;color:#EF4444;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;">Recusar</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATERIAIS -->
+    <div class="screen-panel" id="web-materials">
+      <div class="browser-frame" style="width:100%;max-width:780px;">
+        <div class="browser-bar">
+          <div class="browser-dots"><div class="browser-dot" style="background:#ff5f57;"></div><div class="browser-dot" style="background:#febc2e;"></div><div class="browser-dot" style="background:#28c840;"></div></div>
+          <div class="browser-url">materials.workhub.be</div>
+        </div>
+        <div class="browser-content ls-bg" style="min-height:440px;">
+          <div style="background:#fff;padding:12px 20px;border-bottom:1px solid #E4E4E7;display:flex;align-items:center;gap:12px;">
+            <div style="font-size:15px;font-weight:800;color:#111827;">OX <span style="color:#14B8C8;">MATERIALS</span></div>
+            <input readonly placeholder="🔍  Pesquisar materiais..." style="flex:1;height:36px;border-radius:10px;background:#EEF2F6;border:none;padding:0 14px;font-size:13px;font-family:'Inter';color:#9CA3AF;outline:none;max-width:280px;">
+            <div style="margin-left:auto;display:flex;gap:8px;">
+              <div style="padding:7px 14px;border-radius:10px;border:1px solid #E4E4E7;font-size:12px;font-weight:600;color:#6B7280;">🛒 3</div>
+            </div>
+          </div>
+          <div style="display:flex;min-height:380px;">
+            <div style="width:160px;background:#fff;border-right:1px solid #E4E4E7;padding:14px;flex-shrink:0;">
+              <div style="font-size:11px;font-weight:700;color:#9CA3AF;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Categorias</div>
+              <div style="display:flex;flex-direction:column;gap:2px;">
+                <div style="padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;color:#0B5C6B;background:#E8F4F6;">🎨 Tinta</div>
+                <div style="padding:7px 10px;border-radius:8px;font-size:12px;color:#6B7280;">🪵 Pavimento</div>
+                <div style="padding:7px 10px;border-radius:8px;font-size:12px;color:#6B7280;">🔌 Elétrica</div>
+                <div style="padding:7px 10px;border-radius:8px;font-size:12px;color:#6B7280;">🚰 Hidráulica</div>
+                <div style="padding:7px 10px;border-radius:8px;font-size:12px;color:#6B7280;">🔩 Fixação</div>
+                <div style="padding:7px 10px;border-radius:8px;font-size:12px;color:#6B7280;">🪜 Ferramentas</div>
+              </div>
+            </div>
+            <div style="flex:1;padding:16px;">
+              <div style="font-size:14px;font-weight:700;color:#111827;margin-bottom:12px;">Tintas — 24 produtos</div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+                <div style="background:#fff;border:1px solid #E4E4E7;border-radius:12px;overflow:hidden;">
+                  <div style="height:80px;background:linear-gradient(135deg,#f0f0f0,#e8e8e8);display:flex;align-items:center;justify-content:center;font-size:28px;">🎨</div>
+                  <div style="padding:10px;">
+                    <div style="font-size:12px;font-weight:600;color:#111827;margin-bottom:2px;">Tinta branca mate 15L</div>
+                    <div style="font-size:11px;color:#9CA3AF;margin-bottom:8px;">Leroy Merlin · Em stock</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span style="font-size:15px;font-weight:800;color:#14B8C8;">€ 42</span>
+                      <div style="width:28px;height:28px;border-radius:8px;background:#14B8C8;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;cursor:pointer;">+</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="background:#fff;border:1.5px solid #14B8C8;border-radius:12px;overflow:hidden;">
+                  <div style="height:80px;background:linear-gradient(135deg,#E8F4F6,#c8e8ec);display:flex;align-items:center;justify-content:center;font-size:28px;">🖌️</div>
+                  <div style="padding:10px;">
+                    <div style="font-size:12px;font-weight:600;color:#111827;margin-bottom:2px;">Primário universal 5L</div>
+                    <div style="font-size:11px;color:#9CA3AF;margin-bottom:8px;">Gamma · 3 unid.</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span style="font-size:15px;font-weight:800;color:#14B8C8;">€ 38</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <div style="width:22px;height:22px;border-radius:6px;background:#EEF2F6;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#111827;">−</div>
+                        <span style="font-size:13px;font-weight:700;color:#111827;">2</span>
+                        <div style="width:22px;height:22px;border-radius:6px;background:#14B8C8;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">+</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div style="background:#fff;border:1px solid #E4E4E7;border-radius:12px;overflow:hidden;">
+                  <div style="height:80px;background:linear-gradient(135deg,#f0f0f0,#e8e8e8);display:flex;align-items:center;justify-content:center;font-size:28px;">🪣</div>
+                  <div style="padding:10px;">
+                    <div style="font-size:12px;font-weight:600;color:#111827;margin-bottom:2px;">Tinta exterior 10L</div>
+                    <div style="font-size:11px;color:#9CA3AF;margin-bottom:8px;">Hubo · Em stock</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span style="font-size:15px;font-weight:800;color:#14B8C8;">€ 67</span>
+                      <div style="width:28px;height:28px;border-radius:8px;background:#14B8C8;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;cursor:pointer;">+</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP LAYOUTS -->
+  <div class="section" id="app">
+    <div class="section-label">Mobile</div>
+    <div class="section-title">App Layouts</div>
+    <div class="section-sub">Mockups dos principais apps — light e dark mode.</div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showApp('worker')">Worker (dark)</button>
+      <button class="tab" onclick="showApp('client')">Client (light)</button>
+      <button class="tab" onclick="showApp('measurement')">Medição</button>
+      <button class="tab" onclick="showApp('delivery')">Delivery</button>
+    </div>
+
+    <div class="devices-row">
+
+      <!-- WORKER APP (dark) -->
+      <div id="app-worker" style="">
+        <p style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:12px;text-align:center;">ox-app-worker · Tela inicial</p>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-content ds-bg" style="padding-top:30px;">
+            <!-- Header -->
+            <div style="padding:16px 16px 12px;display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="font-size:11px;color:#6B7280;font-weight:600;margin-bottom:2px;">Bom dia 👋</div>
+                <div style="font-size:17px;font-weight:700;color:#F3F4F6;">João Técnico</div>
+              </div>
+              <div style="width:38px;height:38px;border-radius:50%;background:rgba(20,184,200,0.15);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#14B8C8;border:1.5px solid rgba(20,184,200,0.3);">JT</div>
+            </div>
+            <!-- Stats -->
+            <div style="padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+              <div style="background:#1A2235;border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:10px;color:#6B7280;font-weight:600;margin-bottom:4px;">HOJE</div>
+                <div style="font-size:20px;font-weight:800;color:#14B8C8;">3</div>
+                <div style="font-size:10px;color:#9CA3AF;">tarefas</div>
+              </div>
+              <div style="background:#1A2235;border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:10px;color:#6B7280;font-weight:600;margin-bottom:4px;">SEMANA</div>
+                <div style="font-size:20px;font-weight:800;color:#22C55E;">11</div>
+                <div style="font-size:10px;color:#9CA3AF;">concluídas</div>
+              </div>
+            </div>
+            <!-- Tasks -->
+            <div style="padding:0 16px;">
+              <div style="font-size:13px;font-weight:700;color:#F3F4F6;margin-bottom:10px;">Tarefas de hoje</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="background:#111827;border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                    <div style="font-size:13px;font-weight:600;color:#F3F4F6;">Apt. T2 — Bruxelas</div>
+                    <span style="padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.15);color:#F59E0B;font-size:10px;font-weight:700;">09:00</span>
+                  </div>
+                  <div style="font-size:11px;color:#6B7280;">Pintura sala + quarto · Rua da Liberdade 42</div>
+                  <div style="margin-top:8px;height:3px;border-radius:999px;background:#1E2A3E;overflow:hidden;"><div style="width:45%;height:100%;background:#14B8C8;border-radius:999px;"></div></div>
+                </div>
+                <div style="background:#111827;border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                    <div style="font-size:13px;font-weight:600;color:#F3F4F6;">Casa Liège</div>
+                    <span style="padding:2px 7px;border-radius:999px;background:rgba(34,197,94,0.15);color:#22C55E;font-size:10px;font-weight:700;">14:00</span>
+                  </div>
+                  <div style="font-size:11px;color:#6B7280;">Elétrica geral · Rua das Flores 8</div>
+                  <div style="margin-top:8px;height:3px;border-radius:999px;background:#1E2A3E;overflow:hidden;"><div style="width:0%;height:100%;background:#22C55E;border-radius:999px;"></div></div>
+                </div>
+              </div>
+            </div>
+            <!-- Nav -->
+            <div style="margin-top:16px;padding:0 8px;" class="ds-s2">
+              <div style="height:1px;background:rgba(255,255,255,0.06);margin-bottom:4px;"></div>
+              <div class="mock-nav">
+                <div class="mock-nav-item" style="color:#14B8C8;"><div style="font-size:18px;">🏠</div><span>Início</span></div>
+                <div class="mock-nav-item" style="color:#6B7280;"><div style="font-size:18px;">📋</div><span>Tarefas</span></div>
+                <div class="mock-nav-item" style="color:#6B7280;"><div style="font-size:18px;">📷</div><span>Fotos</span></div>
+                <div class="mock-nav-item" style="color:#6B7280;"><div style="font-size:18px;">👤</div><span>Perfil</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLIENT APP (light) -->
+      <div id="app-client">
+        <p style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:12px;text-align:center;">workhub-app · Cliente</p>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-content ls-bg" style="padding-top:30px;">
+            <div style="padding:16px 16px 10px;display:flex;align-items:center;justify-content:space-between;">
+              <div style="font-size:16px;font-weight:800;color:#111827;">WORK<span style="color:#14B8C8;">HUB</span></div>
+              <div style="width:34px;height:34px;border-radius:50%;background:#E8F4F6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#14B8C8;">CS</div>
+            </div>
+            <div style="padding:4px 16px 14px;">
+              <div style="font-size:18px;font-weight:800;color:#111827;letter-spacing:-0.5px;margin-bottom:4px;">Minhas obras</div>
+              <div style="font-size:13px;color:#6B7280;">2 projetos ativos</div>
+            </div>
+            <div style="padding:0 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+              <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid #E4E4E7;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                  <div style="font-size:13px;font-weight:700;color:#111827;">Apt. T2 — Bruxelas</div>
+                  <span style="padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#22C55E;font-size:10px;font-weight:700;">Em obra</span>
+                </div>
+                <div style="font-size:12px;color:#9CA3AF;margin-bottom:10px;">Pintura · João Técnico</div>
+                <div style="height:4px;border-radius:999px;background:#EEF2F6;overflow:hidden;margin-bottom:6px;"><div style="width:65%;height:100%;background:#14B8C8;border-radius:999px;"></div></div>
+                <div style="font-size:11px;color:#14B8C8;font-weight:600;">65% concluído</div>
+              </div>
+              <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid #E4E4E7;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                  <div style="font-size:13px;font-weight:700;color:#111827;">Casa de banho</div>
+                  <span style="padding:2px 8px;border-radius:999px;background:#FEF3C7;color:#F59E0B;font-size:10px;font-weight:700;">Orçamento</span>
+                </div>
+                <div style="font-size:12px;color:#9CA3AF;margin-bottom:10px;">Hidráulica + Cerâmica</div>
+                <div style="height:44px;border-radius:10px;background:#14B8C8;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;">Ver proposta — €1.850</div>
+              </div>
+            </div>
+            <div style="padding:0 16px;">
+              <div style="height:44px;border-radius:12px;border:1.5px dashed #14B8C8;background:#E8F4F6;color:#0B5C6B;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;">+ Solicitar nova obra</div>
+            </div>
+            <div style="margin-top:16px;background:#fff;border-top:1px solid #E4E4E7;padding:0 8px;">
+              <div class="mock-nav">
+                <div class="mock-nav-item" style="color:#14B8C8;"><div style="font-size:18px;">🏠</div><span>Início</span></div>
+                <div class="mock-nav-item" style="color:#9CA3AF;"><div style="font-size:18px;">📋</div><span>Obras</span></div>
+                <div class="mock-nav-item" style="color:#9CA3AF;"><div style="font-size:18px;">🏪</div><span>Materiais</span></div>
+                <div class="mock-nav-item" style="color:#9CA3AF;"><div style="font-size:18px;">👤</div><span>Perfil</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEASUREMENT APP -->
+      <div id="app-measurement">
+        <p style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:12px;text-align:center;">workhub-app-measurement</p>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-content ds-bg" style="padding-top:30px;">
+            <div style="padding:16px 16px 12px;display:flex;align-items:center;gap:10px;">
+              <div style="width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:14px;">←</div>
+              <div style="font-size:16px;font-weight:700;color:#F3F4F6;">Medição #031</div>
+            </div>
+            <div style="padding:0 16px 14px;">
+              <div style="font-size:12px;color:#6B7280;margin-bottom:6px;">Apt. T2 · Sala de estar</div>
+              <div style="display:flex;gap:8px;margin-bottom:14px;">
+                <div style="flex:1;background:#1A2235;border-radius:10px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:18px;font-weight:800;color:#14B8C8;">4.8m</div>
+                  <div style="font-size:10px;color:#6B7280;margin-top:2px;">Largura</div>
+                </div>
+                <div style="flex:1;background:#1A2235;border-radius:10px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:18px;font-weight:800;color:#14B8C8;">6.2m</div>
+                  <div style="font-size:10px;color:#6B7280;margin-top:2px;">Comprimento</div>
+                </div>
+                <div style="flex:1;background:#1A2235;border-radius:10px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,0.06);">
+                  <div style="font-size:18px;font-weight:800;color:#22C55E;">29.8</div>
+                  <div style="font-size:10px;color:#6B7280;margin-top:2px;">m² calc.</div>
+                </div>
+              </div>
+              <div style="background:#111827;border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.06);margin-bottom:10px;">
+                <div style="font-size:11px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Materiais sugeridos (IA)</div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#9CA3AF;">Tinta branca 15L</span><span style="color:#F3F4F6;font-weight:600;">× 3 latas</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#9CA3AF;">Primário 5L</span><span style="color:#F3F4F6;font-weight:600;">× 1 lata</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#9CA3AF;">Fita crepe</span><span style="color:#F3F4F6;font-weight:600;">× 4 rolos</span></div>
+                </div>
+              </div>
+              <div style="height:44px;border-radius:12px;background:#14B8C8;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 16px rgba(20,184,200,0.3);">📤 Enviar para orçamento</div>
+            </div>
+            <div style="background:#111827;border-top:1px solid rgba(255,255,255,0.06);padding:0 8px;">
+              <div class="mock-nav">
+                <div class="mock-nav-item" style="color:#6B7280;"><div style="font-size:18px;">🏠</div><span>Início</span></div>
+                <div class="mock-nav-item" style="color:#14B8C8;"><div style="font-size:18px;">📐</div><span>Medir</span></div>
+                <div class="mock-nav-item" style="color:#6B7280;"><div style="font-size:18px;">📋</div><span>Lista</span></div>
+                <div class="mock-nav-item" style="color:#6B7280;"><div style="font-size:18px;">👤</div><span>Perfil</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DELIVERY APP -->
+      <div id="app-delivery">
+        <p style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--page-muted);margin-bottom:12px;text-align:center;">workhub-app-delivery</p>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-content ls-bg" style="padding-top:30px;">
+            <div style="padding:16px 16px 10px;display:flex;align-items:center;justify-content:space-between;">
+              <div><div style="font-size:12px;color:#6B7280;font-weight:600;">Entregas do dia</div><div style="font-size:17px;font-weight:700;color:#111827;">18 Mai · Bruxelas</div></div>
+              <div style="padding:5px 10px;border-radius:999px;background:#DCFCE7;color:#22C55E;font-size:11px;font-weight:700;">Online</div>
+            </div>
+            <div style="padding:0 16px;margin-bottom:12px;">
+              <div style="background:#E8F4F6;border-radius:12px;padding:12px;border:1.5px solid #14B8C8;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                  <div style="font-size:13px;font-weight:700;color:#111827;">Entrega #DEL-0042</div>
+                  <span style="padding:2px 8px;border-radius:999px;background:#14B8C8;color:#fff;font-size:10px;font-weight:700;">AGORA</span>
+                </div>
+                <div style="font-size:12px;color:#6B7280;margin-bottom:8px;">🏠 Rua da Liberdade 42, BXL · Tinta 15L × 3</div>
+                <div style="display:flex;gap:8px;">
+                  <div style="flex:1;height:36px;border-radius:9px;background:#14B8C8;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">📍 Navegar</div>
+                  <div style="height:36px;padding:0 12px;border-radius:9px;background:transparent;border:1.5px solid #E4E4E7;color:#6B7280;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;">Detalhes</div>
+                </div>
+              </div>
+              <div style="background:#fff;border-radius:12px;padding:12px;border:1px solid #E4E4E7;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                  <div style="font-size:13px;font-weight:600;color:#111827;">Entrega #DEL-0043</div>
+                  <span style="font-size:11px;color:#9CA3AF;">14:30</span>
+                </div>
+                <div style="font-size:12px;color:#9CA3AF;">🏢 Av. Louise 88, BXL · Pavimento × 5 caixas</div>
+              </div>
+            </div>
+            <div style="padding:0 16px;">
+              <div style="background:#fff;border-radius:12px;padding:12px;border:1px solid #E4E4E7;display:flex;justify-content:space-between;align-items:center;">
+                <div><div style="font-size:12px;color:#6B7280;">Ganhos hoje</div><div style="font-size:18px;font-weight:800;color:#22C55E;">€ 64,50</div></div>
+                <div><div style="font-size:12px;color:#6B7280;">Entregas</div><div style="font-size:18px;font-weight:800;color:#111827;text-align:right;">2/4</div></div>
+              </div>
+            </div>
+            <div style="margin-top:16px;background:#fff;border-top:1px solid #E4E4E7;padding:0 8px;">
+              <div class="mock-nav">
+                <div class="mock-nav-item" style="color:#14B8C8;"><div style="font-size:18px;">🏠</div><span>Entregas</span></div>
+                <div class="mock-nav-item" style="color:#9CA3AF;"><div style="font-size:18px;">🗺️</div><span>Mapa</span></div>
+                <div class="mock-nav-item" style="color:#9CA3AF;"><div style="font-size:18px;">📦</div><span>Histórico</span></div>
+                <div class="mock-nav-item" style="color:#9CA3AF;"><div style="font-size:18px;">💰</div><span>Ganhos</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div style="text-align:center;padding:40px 0;border-top:1px solid var(--page-border);">
+    <div style="font-size:18px;font-weight:800;letter-spacing:-0.5px;margin-bottom:8px;">OX<span style="color:var(--primary);">HUB</span> Design System</div>
+    <div style="font-size:13px;color:var(--page-muted);">Inter · Lucide Icons · #14B8C8 · Light + Dark · Maio 2026</div>
+  </div>
+
+</div>
+
+<script>
+function scrollTo(id) {
+  document.querySelector(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function showWeb(id) {
+  document.querySelectorAll('#web .tab').forEach(t => t.classList.remove('active'))
+  document.querySelectorAll('#web .screen-panel').forEach(p => p.classList.remove('active'))
+  event.target.classList.add('active')
+  document.getElementById('web-' + id).classList.add('active')
+}
+
+function showApp(id) {
+  document.querySelectorAll('#app .tab').forEach(t => t.classList.remove('active'))
+  event.target.classList.add('active')
+  // scroll into view on mobile
+  document.getElementById('app-' + id)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+}
+</script>
+</body>
+</html>

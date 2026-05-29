@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CacheService } from '../../cache/cache.service';
+import { TimeTrackingService } from '../time-tracking/time-tracking.service';
 import { UpdatePhaseStatusDto } from './dto/update-phase-status.dto';
 import { UpdatePhaseDto } from './dto/update-phase.dto';
 import { PhaseStatus } from '@prisma/client';
@@ -18,6 +20,8 @@ export class PhasesService {
   constructor(
     private prisma: PrismaService,
     private eventEmitter: EventEmitter2,
+    private timeTracking: TimeTrackingService,
+    private cache: CacheService,
   ) {}
 
   /**
@@ -77,11 +81,7 @@ export class PhasesService {
       if (worker) {
         const anyAssigned = mapped.some((p) => p.assignedWorkerId != null);
         if (anyAssigned) {
-          mapped = mapped.filter(
-            (p) =>
-              p.assignedWorkerId == null ||
-              p.assignedWorkerId === worker.id,
-          );
+          mapped = mapped.filter((p) => p.assignedWorkerId === worker.id);
         }
       }
     }
@@ -260,6 +260,12 @@ export class PhasesService {
       await this.maybeAdvanceProjectToClosing(phase.projectId);
     }
 
+    if (newStatus === 'under_review' || newStatus === 'completed') {
+      await this.timeTracking.closeActiveSessions(id, 'PHASE_CLOSED').catch((err) => {
+        this.logger.warn(`Falha ao fechar sessões de tempo da fase ${id}: ${err?.message}`);
+      });
+    }
+
     return {
       ...updated,
       amount: Number(updated.amount),
@@ -312,6 +318,37 @@ export class PhasesService {
   }
 
   /** Adiciona uma fase a um projeto existente (admin only). */
+  /** Fases de uma obra (com worker responsável e horário agendado) — leitura para o agente/UI. */
+  async listForProject(projectId: string) {
+    const phases = await this.prisma.projectPhase.findMany({
+      where: { projectId },
+      orderBy: { order: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        order: true,
+        amount: true,
+        status: true,
+        scheduledStartAt: true,
+        scheduledEndAt: true,
+        assignedWorker: {
+          select: { id: true, user: { select: { name: true } } },
+        },
+      },
+    });
+    return phases.map((p) => ({
+      phaseId: p.id,
+      name: p.name,
+      order: p.order,
+      amount: Number(p.amount),
+      status: p.status,
+      assignedWorkerId: p.assignedWorker?.id ?? null,
+      assignedWorkerName: p.assignedWorker?.user?.name ?? null,
+      scheduledStartAt: p.scheduledStartAt,
+      scheduledEndAt: p.scheduledEndAt,
+    }));
+  }
+
   async addPhaseToProject(
     projectId: string,
     dto: { name: string; order?: number; amount: number; checklist?: { label: string; requiresPhoto?: boolean; order?: number }[] },
@@ -354,20 +391,27 @@ export class PhasesService {
   }
 
   /**
-   * Atualiza metadados da fase (ex.: worker responsável). Valida ProjectAssignment ativo.
+   * Atualiza metadados da fase (ex.: worker responsável).
+   * Auto-cria ProjectAssignment se o worker ainda não estiver no projeto.
+   * Auto-remove ProjectAssignment se o worker não tiver mais fases no projeto após desatribuição.
    */
   async updatePhaseForProject(
     projectId: string,
     phaseId: string,
     dto: UpdatePhaseDto,
+    adminUserId: string,
   ) {
-    if (!Object.prototype.hasOwnProperty.call(dto, 'assignedWorkerId')) {
+    const hasAssigned = Object.prototype.hasOwnProperty.call(dto, 'assignedWorkerId');
+    const hasStart = Object.prototype.hasOwnProperty.call(dto, 'scheduledStartAt');
+    const hasEnd = Object.prototype.hasOwnProperty.call(dto, 'scheduledEndAt');
+
+    if (!hasAssigned && !hasStart && !hasEnd) {
       throw new BadRequestException('Nenhum campo para atualizar.');
     }
 
     const phase = await this.prisma.projectPhase.findFirst({
       where: { id: phaseId, projectId },
-      select: { id: true },
+      select: { id: true, assignedWorkerId: true },
     });
 
     if (!phase) {
@@ -376,26 +420,31 @@ export class PhasesService {
 
     const workerId = dto.assignedWorkerId;
 
-    if (workerId) {
-      const assignment = await this.prisma.projectAssignment.findFirst({
-        where: {
-          projectId,
-          workerId,
-          removedAt: null,
-        },
+    if (hasAssigned && workerId) {
+      const worker = await this.prisma.worker.findUnique({
+        where: { id: workerId },
+        select: { id: true },
       });
-      if (!assignment) {
-        throw new BadRequestException(
-          'O worker precisa estar atribuído ao projeto.',
-        );
+      if (!worker) throw new NotFoundException('Worker não encontrado.');
+
+      const existing = await this.prisma.projectAssignment.findFirst({
+        where: { projectId, workerId, removedAt: null },
+      });
+      if (!existing) {
+        await this.prisma.projectAssignment.create({
+          data: { projectId, workerId, role: 'field_worker', assignedBy: adminUserId },
+        });
       }
     }
 
+    const updateData: Record<string, unknown> = {};
+    if (hasAssigned) updateData.assignedWorkerId = workerId === null ? null : workerId;
+    if (hasStart) updateData.scheduledStartAt = dto.scheduledStartAt ? new Date(dto.scheduledStartAt) : null;
+    if (hasEnd) updateData.scheduledEndAt = dto.scheduledEndAt ? new Date(dto.scheduledEndAt) : null;
+
     const updated = await this.prisma.projectPhase.update({
       where: { id: phaseId },
-      data: {
-        assignedWorkerId: workerId === null ? null : workerId,
-      },
+      data: updateData,
       include: {
         evidences: {
           select: {
@@ -418,6 +467,50 @@ export class PhasesService {
         },
       },
     });
+
+    const oldWorkerId = phase.assignedWorkerId;
+
+    // Quando o admin troca (ou remove) o worker da fase, qualquer segmento de
+    // tempo que o worker anterior ainda tenha aberto precisa ser fechado —
+    // caso contrário o app dele continuaria acumulando tempo numa fase que já
+    // não é responsabilidade dele, e o painel admin ficaria a alternar
+    // `isRunning` entre as duas sessões ACTIVE. Mantemos a sessão ACTIVE (sem
+    // segmento aberto) para o caso de reatribuição inversa: o tempo
+    // acumulado dele fica preservado e ele retoma de onde parou.
+    if (hasAssigned && oldWorkerId && oldWorkerId !== workerId) {
+      await this.timeTracking
+        .pauseWorkerSessionsForPhase(phaseId, oldWorkerId)
+        .catch((err) => {
+          this.logger.warn(
+            `Falha ao pausar sessões de tempo do worker ${oldWorkerId} na fase ${phaseId}: ${err?.message}`,
+          );
+        });
+    }
+
+    // Auto-remove ProjectAssignment se worker não tiver mais fases neste projeto
+    if (hasAssigned && workerId === null && oldWorkerId) {
+      const remaining = await this.prisma.projectPhase.count({
+        where: { projectId, assignedWorkerId: oldWorkerId, id: { not: phaseId } },
+      });
+      if (remaining === 0) {
+        await this.prisma.projectAssignment.updateMany({
+          where: { projectId, workerId: oldWorkerId, removedAt: null },
+          data: { removedAt: new Date(), removedBy: adminUserId },
+        });
+        this.eventEmitter.emit('worker.removed_from_project', { projectId, workerId: oldWorkerId });
+      }
+    }
+
+    if (hasAssigned && workerId && workerId !== oldWorkerId) {
+      // Notify old worker if being replaced
+      if (oldWorkerId) {
+        this.eventEmitter.emit('worker.removed_from_project', { projectId, workerId: oldWorkerId });
+      }
+      this.eventEmitter.emit('worker.assigned_to_project', { projectId, workerId });
+      await this.cache.invalidateByPrefix('projects:list:');
+    } else if (hasAssigned && workerId === null && oldWorkerId) {
+      await this.cache.invalidateByPrefix('projects:list:');
+    }
 
     return {
       ...updated,

@@ -654,9 +654,9 @@
 
   "redeemTitle": "Adicionar obra por link",
   "@redeemTitle": {},
-  "redeemSubtitle": "Cole o link enviado pelo administrador ou insira o token do convite.",
+  "redeemSubtitle": "Cole o link do portal do cliente ou o link de convite enviado pelo administrador.",
   "@redeemSubtitle": {},
-  "redeemInputHint": "https://app.ox.example/i/... ou token",
+  "redeemInputHint": "https://app.ox.example/p/... ou /i/... ou token",
   "@redeemInputHint": {},
   "redeemAddByLink": "Adicionar por link",
   "@redeemAddByLink": {},

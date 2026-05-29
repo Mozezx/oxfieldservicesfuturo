@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OxSentinel — IA de Monitoramento e Evolução | OxFieldServices</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #060a12;
+    --surface: #0c1220;
+    --surface2: #111827;
+    --white: #f0f4f8;
+    --gray: #8b9cb3;
+    --gray-light: #c5d0de;
+    --accent: #14b8c8;
+    --accent-dim: #0b8a96;
+    --accent-glow: rgba(20, 184, 200, 0.12);
+    --warning: #f59e0b;
+    --success: #22c55e;
+    --critical: #ef4444;
+    --border: rgba(20, 184, 200, 0.18);
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2.5rem;
+    background: rgba(6, 10, 18, 0.94);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .nav-logo span { color: var(--white); }
+  .nav-sub {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gray);
+    border-left: 1px solid var(--border);
+    padding-left: 0.75rem;
+  }
+  .nav-links {
+    display: flex; gap: 1.5rem; list-style: none;
+  }
+  .nav-links a {
+    font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--gray); text-decoration: none; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-meta {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--gray);
+    letter-spacing: 0.08em;
+  }
+
+  /* SLIDES */
+  .slide {
+    min-height: 100vh;
+    scroll-snap-align: start;
+    display: flex; align-items: center; justify-content: center;
+    padding: 5.5rem 2.5rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide-inner { max-width: 1180px; width: 100%; margin: 0 auto; }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .section-label::before {
+    content: ''; width: 28px; height: 1px; background: var(--accent);
+  }
+
+  h2.headline {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    margin-bottom: 1rem;
+  }
+  h2.headline .accent { color: var(--accent); }
+  .lead {
+    color: var(--gray); font-size: 1rem; font-weight: 300;
+    max-width: 680px; line-height: 1.75;
+  }
+
+  /* HERO */
+  #hero {
+    background: var(--black);
+    text-align: center;
+    flex-direction: column;
+  }
+  #hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 55% 45% at 50% 55%, var(--accent-glow) 0%, transparent 65%),
+      repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(20,184,200,0.03) 80px),
+      repeating-linear-gradient(0deg, transparent, transparent 79px, rgba(20,184,200,0.03) 80px);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    border: 1px solid var(--border);
+    padding: 0.45rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.75rem;
+    border-radius: 2px;
+    animation: fadeUp 0.7s ease both;
+  }
+  .hero-badge .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s ease infinite;
+  }
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 12vw, 9.5rem);
+    line-height: 0.88;
+    letter-spacing: 0.06em;
+    animation: fadeUp 0.7s 0.08s ease both;
+  }
+  .hero-title .accent { color: var(--accent); }
+  .hero-tagline {
+    font-size: 1.1rem; color: var(--gray-light); max-width: 620px;
+    margin: 1.75rem auto 0; font-weight: 300; line-height: 1.7;
+    animation: fadeUp 0.7s 0.16s ease both;
+  }
+  .hero-pillars {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem;
+    margin-top: 2.5rem;
+    animation: fadeUp 0.7s 0.24s ease both;
+  }
+  .pillar {
+    padding: 0.5rem 1.1rem;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 3px;
+    font-size: 0.75rem; letter-spacing: 0.06em;
+    color: var(--gray-light);
+    background: rgba(255,255,255,0.02);
+  }
+  .pillar strong { color: var(--accent); font-weight: 600; }
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+    color: var(--gray); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .scroll-line {
+    width: 1px; height: 36px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: scrollPulse 1.8s ease-in-out infinite;
+  }
+
+  /* VISÃO */
+  #visao { background: var(--surface); }
+  .visao-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start;
+    margin-top: 2rem;
+  }
+  .quote-box {
+    padding: 1.75rem;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-glow);
+    border-radius: 0 6px 6px 0;
+  }
+  .quote-box p {
+    font-size: 1.05rem; font-weight: 400; color: var(--white);
+    line-height: 1.65; font-style: italic;
+  }
+  .quote-box cite {
+    display: block; margin-top: 1rem;
+    font-family: var(--font-mono); font-size: 0.7rem;
+    color: var(--gray); font-style: normal; letter-spacing: 0.08em;
+  }
+  .isolation-cards { display: flex; flex-direction: column; gap: 1rem; }
+  .iso-card {
+    display: flex; gap: 1rem; align-items: flex-start;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.02);
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .iso-card:hover {
+    border-color: var(--border);
+    transform: translateX(4px);
+  }
+  .iso-icon {
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--accent-glow);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .iso-card strong { display: block; font-size: 0.9rem; margin-bottom: 0.25rem; }
+  .iso-card span { font-size: 0.82rem; color: var(--gray); line-height: 1.5; }
+
+  /* CAPACIDADES */
+  #capacidades { background: var(--black); }
+  .cap-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin-top: 2.5rem;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .cap-card {
+    background: var(--black);
+    padding: 1.75rem 1.5rem;
+    position: relative;
+    transition: background 0.25s;
+  }
+  .cap-card:hover { background: var(--surface2); }
+  .cap-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s;
+  }
+  .cap-card:hover::before { transform: scaleX(1); }
+  .cap-icon { font-size: 1.5rem; margin-bottom: 0.75rem; }
+  .cap-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 0.4rem; }
+  .cap-desc { font-size: 0.78rem; color: var(--gray); line-height: 1.55; }
+
+  /* ARQUITETURA */
+  #arquitetura { background: var(--surface); }
+  .arch-split {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;
+  }
+  .service-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .service-header {
+    padding: 1rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .service-header.prod { background: rgba(20,184,200,0.08); color: var(--accent); }
+  .service-header.sentinel { background: rgba(245,158,11,0.08); color: var(--warning); }
+  .service-header .port {
+    font-size: 0.65rem; opacity: 0.8;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: 2px;
+  }
+  .service-body { padding: 1.25rem; }
+  .service-body ul { list-style: none; }
+  .service-body li {
+    font-size: 0.82rem; color: var(--gray-light);
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; justify-content: space-between; gap: 1rem;
+  }
+  .service-body li:last-child { border-bottom: none; }
+  .service-body li em { color: var(--gray); font-style: normal; font-size: 0.75rem; }
+
+  .golden-rule {
+    margin-top: 2rem;
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(90deg, var(--accent-glow), transparent);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: flex; gap: 1rem; align-items: flex-start;
+  }
+  .golden-rule .icon { font-size: 1.4rem; flex-shrink: 0; }
+  .golden-rule p { font-size: 0.9rem; color: var(--gray-light); }
+  .golden-rule strong { color: var(--accent); }
+
+  /* FLUXO */
+  #fluxo { background: var(--black); }
+  .flow-diagram {
+    margin-top: 2.5rem;
+    display: flex; align-items: stretch; justify-content: center;
+    flex-wrap: wrap; gap: 0;
+  }
+  .flow-node {
+    flex: 1; min-width: 160px; max-width: 220px;
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--surface2);
+    position: relative;
+  }
+  .flow-node:first-child { border-radius: 8px 0 0 8px; }
+  .flow-node:last-child { border-radius: 0 8px 8px 0; }
+  .flow-node.highlight {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+  }
+  .flow-node .fn-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .flow-node h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.35rem; }
+  .flow-node p { font-size: 0.72rem; color: var(--gray); line-height: 1.45; }
+  .flow-connector {
+    display: flex; align-items: center; justify-content: center;
+    width: 40px; color: var(--accent); font-size: 1.2rem; opacity: 0.6;
+    flex-shrink: 0;
+  }
+  .flow-steps {
+    margin-top: 2rem;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+  }
+  .flow-step-card {
+    padding: 1.2rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    text-align: center;
+  }
+  .flow-step-card .num {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: rgba(20,184,200,0.2);
+    line-height: 1;
+  }
+  .flow-step-card h5 { font-size: 0.82rem; margin: 0.5rem 0 0.3rem; }
+  .flow-step-card p { font-size: 0.72rem; color: var(--gray); }
+
+  /* STACK */
+  #stack { background: var(--surface); }
+  .stack-layers { margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+  .stack-layer {
+    display: grid; grid-template-columns: 200px 1fr;
+    gap: 1.5rem; align-items: center;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.02);
+  }
+  .stack-layer:hover { border-color: var(--border); }
+  .stack-name {
+    font-family: var(--font-mono);
+    font-size: 0.75rem; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .stack-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .stack-tag {
+    font-size: 0.72rem; padding: 0.35rem 0.75rem;
+    background: var(--accent-glow);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--gray-light);
+  }
+  .stack-tag.primary { color: var(--white); border-color: var(--accent); }
+
+  /* FASES */
+  #fases { background: var(--black); align-items: flex-start; padding-top: 7rem; }
+  .timeline {
+    margin-top: 2.5rem;
+    position: relative;
+    padding-left: 2rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute; left: 7px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent), rgba(20,184,200,0.1));
+  }
+  .phase {
+    position: relative;
+    margin-bottom: 2rem;
+    padding-left: 2rem;
+  }
+  .phase::before {
+    content: '';
+    position: absolute; left: -2rem; top: 0.35rem;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--black);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .phase-header {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .phase-num {
+    font-family: var(--font-mono);
+    font-size: 0.68rem; letter-spacing: 0.15em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .phase-title { font-weight: 600; font-size: 1.05rem; }
+  .phase-meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--gray);
+    padding: 0.2rem 0.6rem;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 2px;
+  }
+  .phase-meta.high { border-color: rgba(239,68,68,0.3); color: #f87171; }
+  .phase-desc { font-size: 0.85rem; color: var(--gray); max-width: 720px; }
+  .phase-deliverables {
+    margin-top: 0.6rem;
+    display: flex; flex-wrap: wrap; gap: 0.4rem;
+  }
+  .deliverable {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    background: rgba(255,255,255,0.04);
+    border-radius: 2px;
+    color: var(--gray-light);
+  }
+
+  /* GATE */
+  #gate { background: var(--surface); }
+  .gate-layout {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem;
+    margin-top: 2rem; align-items: start;
+  }
+  .gate-flow {
+    display: flex; flex-direction: column; gap: 0.75rem;
+  }
+  .gate-step {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    transition: border-color 0.2s;
+  }
+  .gate-step:hover { border-color: var(--border); }
+  .gate-step .gs-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 1rem; color: var(--accent);
+    flex-shrink: 0;
+  }
+  .gate-step h5 { font-size: 0.88rem; margin-bottom: 0.15rem; }
+  .gate-step p { font-size: 0.75rem; color: var(--gray); }
+  .action-types {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .action-types table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+  .action-types th {
+    text-align: left; padding: 0.75rem 1rem;
+    background: var(--accent-glow);
+    font-family: var(--font-mono);
+    font-size: 0.65rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .action-types td {
+    padding: 0.65rem 1rem;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    color: var(--gray-light);
+  }
+  .action-types tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge-yes { color: var(--success); font-weight: 600; }
+  .badge-auto { color: var(--accent); font-size: 0.72rem; }
+
+  /* CUSTOS & RISCOS */
+  #custos { background: var(--black); }
+  .dual-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+    margin-top: 2rem;
+  }
+  .cost-card {
+    padding: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    background: var(--accent-glow);
+  }
+  .cost-value {
+    font-family: var(--font-display);
+    font-size: 4rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+  .cost-label { font-size: 0.85rem; color: var(--gray); margin-top: 0.5rem; }
+  .cost-breakdown {
+    margin-top: 1.5rem;
+    text-align: left;
+  }
+  .cost-row {
+    display: flex; justify-content: space-between;
+    padding: 0.5rem 0;
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .cost-row span:last-child { color: var(--gray-light); font-family: var(--font-mono); }
+  .risk-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .risk-item {
+    padding: 1rem 1.2rem;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1rem;
+  }
+  .risk-item h5 { font-size: 0.85rem; grid-column: 1; }
+  .risk-item p { font-size: 0.75rem; color: var(--gray); grid-column: 1; }
+  .risk-prob {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    align-self: start;
+  }
+  .risk-prob.med { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .risk-prob.low { background: rgba(34,197,94,0.12); color: var(--success); }
+  .risk-prob.high { background: rgba(239,68,68,0.12); color: var(--critical); }
+
+  /* CTA */
+  #cta {
+    background: linear-gradient(160deg, var(--surface) 0%, var(--black) 100%);
+    text-align: center;
+  }
+  .cta-box {
+    max-width: 640px; margin: 0 auto;
+  }
+  .cta-steps {
+    display: flex; flex-direction: column; gap: 1rem;
+    margin: 2rem 0;
+    text-align: left;
+  }
+  .cta-step {
+    display: flex; gap: 1rem; align-items: flex-start;
+    padding: 1rem 1.25rem;
+    background: rgba(20,184,200,0.06);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .cta-step .n {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .cta-step strong { display: block; font-size: 0.9rem; margin-bottom: 0.2rem; }
+  .cta-step span { font-size: 0.8rem; color: var(--gray); }
+  .cta-footer {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--gray);
+    letter-spacing: 0.1em;
+    margin-top: 2rem;
+  }
+
+  footer.doc-footer {
+    padding: 2rem 2.5rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem;
+    font-size: 0.75rem; color: var(--gray);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(0.6); }
+    50% { opacity: 1; transform: scaleY(1); }
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.25rem; }
+    .nav-links { display: none; }
+    .slide { padding: 5rem 1.25rem 3rem; }
+    .visao-grid, .arch-split, .gate-layout, .dual-grid { grid-template-columns: 1fr; }
+    .cap-grid { grid-template-columns: 1fr 1fr; }
+    .flow-diagram { flex-direction: column; align-items: stretch; }
+    .flow-node { max-width: none; border-radius: 6px !important; }
+    .flow-connector { transform: rotate(90deg); width: auto; height: 24px; }
+    .flow-steps { grid-template-columns: 1fr 1fr; }
+    .stack-layer { grid-template-columns: 1fr; gap: 0.75rem; }
+  }
+  @media (max-width: 560px) {
+    .cap-grid { grid-template-columns: 1fr; }
+    .flow-steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">OX<span>SENTINEL</span></div>
+    <span class="nav-sub">OxFieldServices</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#visao">Visão</a></li>
+    <li><a href="#capacidades">Capacidades</a></li>
+    <li><a href="#arquitetura">Arquitetura</a></li>
+    <li><a href="#fluxo">Fluxo</a></li>
+    <li><a href="#fases">Roadmap</a></li>
+    <li><a href="#gate">Autorização</a></li>
+    <li><a href="#custos">Custos</a></li>
+  </ul>
+  <span class="nav-meta">v1.1 · Planejamento</span>
+</nav>
+
+<!-- HERO -->
+<section class="slide" id="hero">
+  <div class="slide-inner" style="text-align:center; position:relative; z-index:1;">
+    <div class="hero-badge"><span class="dot"></span> Sistema de IA Interna</div>
+    <h1 class="hero-title">OX<span class="accent">SENTINEL</span></h1>
+    <p class="hero-tagline">
+      Camada de inteligência artificial ao lado da infraestrutura do OxFieldServices —
+      observa, aprende, sugere e, com sua autorização, age. Se o Sentinel cair, os usuários não percebem.
+    </p>
+    <div class="hero-pillars">
+      <span class="pillar"><strong>Observa</strong> logs e métricas</span>
+      <span class="pillar"><strong>Diagnostica</strong> erros e anomalias</span>
+      <span class="pillar"><strong>Propõe</strong> fixes com diff</span>
+      <span class="pillar"><strong>Aprende</strong> com histórico RAG</span>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>Explorar</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- VISÃO -->
+<section class="slide" id="visao">
+  <div class="slide-inner">
+    <div class="section-label">01 — Visão</div>
+    <h2 class="headline">Inteligência <span class="accent">isolada</span>, produção intacta</h2>
+    <div class="visao-grid">
+      <div>
+        <p class="lead" style="margin-bottom:1.5rem;">
+          OxSentinel não vive dentro do <code style="font-family:var(--font-mono);color:var(--accent);">ox-backend</code>.
+          É um serviço NestJS independente na porta 3001, comunicando-se via Supabase em modo fire-and-forget.
+        </p>
+        <div class="quote-box">
+          <p>Se o sistema principal tiver problemas, o Sentinel detecta e propõe soluções. Se o Sentinel cair, a operação continua sem interrupção.</p>
+          <cite>— Princípio de desacoplamento operacional</cite>
+        </div>
+      </div>
+      <div class="isolation-cards">
+        <div class="iso-card">
+          <div class="iso-icon">⚡</div>
+          <div>
+            <strong>Zero impacto em latência</strong>
+            <span>Interceptores no backend apenas INSERT em Supabase — sem await, sem bloqueio, falha silenciosa.</span>
+          </div>
+        </div>
+        <div class="iso-card">
+          <div class="iso-icon">🧠</div>
+          <div>
+            <strong>IA fora do caminho crítico</strong>
+            <span>Chamadas lentas à Claude API, embeddings e execução de patches ficam no ox-sentinel.</span>
+          </div>
+        </div>
+        <div class="iso-card">
+          <div class="iso-icon">✋</div>
+          <div>
+            <strong>Humano no loop</strong>
+            <span>Nenhum fix, migração ou deploy executa sem aprovação explícita via ox-app-admin.</span>
+          </div>
+        </div>
+        <div class="iso-card">
+          <div class="iso-icon">📚</div>
+          <div>
+            <strong>Memória evolutiva</strong>
+            <span>RAG com pgvector acumula padrões de erro, decisões arquiteturais e feedback de rejeições.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CAPACIDADES -->
+<section class="slide" id="capacidades">
+  <div class="slide-inner">
+    <div class="section-label">02 — Capacidades alvo</div>
+    <h2 class="headline">O que o <span class="accent">Sentinel</span> faz</h2>
+    <p class="lead">Seis pilares funcionais que cobrem o ciclo completo: da observação à evolução contínua do sistema.</p>
+    <div class="cap-grid">
+      <div class="cap-card">
+        <div class="cap-icon">📡</div>
+        <div class="cap-title">Observabilidade</div>
+        <div class="cap-desc">Coleta estruturada de logs, métricas e eventos de produção em tempo real.</div>
+      </div>
+      <div class="cap-card">
+        <div class="cap-icon">🔍</div>
+        <div class="cap-title">Diagnóstico</div>
+        <div class="cap-desc">Detecta erros, gargalos e anomalias automaticamente com classificação por severidade.</div>
+      </div>
+      <div class="cap-card">
+        <div class="cap-icon">💡</div>
+        <div class="cap-title">Sugestões</div>
+        <div class="cap-desc">Propõe melhorias de código, queries SQL e decisões de arquitetura.</div>
+      </div>
+      <div class="cap-card">
+        <div class="cap-icon">🧩</div>
+        <div class="cap-title">Microserviços</div>
+        <div class="cap-desc">Identifica módulos candidatos à extração com base em métricas dos últimos 30 dias.</div>
+      </div>
+      <div class="cap-card">
+        <div class="cap-icon">🩹</div>
+        <div class="cap-title">Auto-cura</div>
+        <div class="cap-desc">Propõe fixes com diff unificado — você aprova, o executor aplica com rollback automático.</div>
+      </div>
+      <div class="cap-card">
+        <div class="cap-icon">🧬</div>
+        <div class="cap-title">Memória</div>
+        <div class="cap-desc">Aprende com histórico de erros, decisões, codebase indexado e feedback de rejeições.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARQUITETURA -->
+<section class="slide" id="arquitetura">
+  <div class="slide-inner">
+    <div class="section-label">03 — Separação de serviços</div>
+    <h2 class="headline">Três serviços, <span class="accent">uma missão</span></h2>
+    <div class="arch-split">
+      <div class="service-box">
+        <div class="service-header prod">
+          ox-backend <span class="port">:3000</span>
+        </div>
+        <div class="service-body">
+          <ul>
+            <li>SentinelProbeModule <em>ultraleve</em></li>
+            <li>ErrorInterceptor <em>fire-and-forget</em></li>
+            <li>MetricsInterceptor <em>&gt;500ms</em></li>
+            <li>Dependência extra <em>@supabase/supabase-js</em></li>
+          </ul>
+        </div>
+      </div>
+      <div class="service-box">
+        <div class="service-header sentinel">
+          ox-sentinel <span class="port">:3001</span>
+        </div>
+        <div class="service-body">
+          <ul>
+            <li>EventListener <em>Supabase Realtime</em></li>
+            <li>AI Engine <em>Haiku / Sonnet / Opus</em></li>
+            <li>RAG Memory <em>pgvector + Voyage-3</em></li>
+            <li>Action Executor <em>git + testes + rollback</em></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="service-box" style="margin-top:1rem;">
+      <div class="service-header prod" style="background:rgba(255,255,255,0.04);color:var(--gray-light);">
+        ox-app-admin · Flutter
+      </div>
+      <div class="service-body">
+        <ul>
+          <li>Tela Sentinel <em>aprovar / rejeitar ações</em></li>
+          <li>DiffViewer <em>visualização colorida</em></li>
+          <li>Push Notifications <em>alertas críticos e relatórios</em></li>
+        </ul>
+      </div>
+    </div>
+    <div class="golden-rule">
+      <span class="icon">⚠️</span>
+      <p><strong>Regra de ouro:</strong> o ox-backend só <strong>escreve</strong> em <code>ox_sentinel_events</code>. Nunca lê, nunca processa, nunca espera resposta do Sentinel.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FLUXO -->
+<section class="slide" id="fluxo">
+  <div class="slide-inner">
+    <div class="section-label">04 — Fluxo de dados</div>
+    <h2 class="headline">Do erro à <span class="accent">ação aprovada</span></h2>
+    <div class="flow-diagram">
+      <div class="flow-node">
+        <div class="fn-label">Produção</div>
+        <h4>ox-backend</h4>
+        <p>Intercepta erro ou métrica lenta e faz INSERT fire-and-forget</p>
+      </div>
+      <div class="flow-connector">→</div>
+      <div class="flow-node highlight">
+        <div class="fn-label">Hub</div>
+        <h4>Supabase</h4>
+        <p>ox_sentinel_events · actions · memory (pgvector)</p>
+      </div>
+      <div class="flow-connector">→</div>
+      <div class="flow-node">
+        <div class="fn-label">IA</div>
+        <h4>ox-sentinel</h4>
+        <p>Realtime → análise Claude → proposta com diff → pending</p>
+      </div>
+      <div class="flow-connector">→</div>
+      <div class="flow-node">
+        <div class="fn-label">Humano</div>
+        <h4>ox-app-admin</h4>
+        <p>Revisa diff, aprova ou rejeita via API :3001</p>
+      </div>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step-card">
+        <div class="num">1</div>
+        <h5>Captura</h5>
+        <p>Stack trace + endpoint + severidade</p>
+      </div>
+      <div class="flow-step-card">
+        <div class="num">2</div>
+        <h5>Contexto RAG</h5>
+        <p>Erros similares + trecho do código</p>
+      </div>
+      <div class="flow-step-card">
+        <div class="num">3</div>
+        <h5>Análise Sonnet</h5>
+        <p>Causa raiz + diff + confidence</p>
+      </div>
+      <div class="flow-step-card">
+        <div class="num">4</div>
+        <h5>Execução segura</h5>
+        <p>Git snapshot → patch → testes → monitor 30min</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STACK -->
+<section class="slide" id="stack">
+  <div class="slide-inner">
+    <div class="section-label">05 — Stack tecnológica</div>
+    <h2 class="headline">Modelos <span class="accent">por tarefa</span></h2>
+    <div class="stack-layers">
+      <div class="stack-layer">
+        <div class="stack-name">Triagem</div>
+        <div class="stack-tags">
+          <span class="stack-tag primary">Claude Haiku 4.5</span>
+          <span class="stack-tag">Classificação de logs</span>
+          <span class="stack-tag">Métricas</span>
+        </div>
+      </div>
+      <div class="stack-layer">
+        <div class="stack-name">Análise</div>
+        <div class="stack-tags">
+          <span class="stack-tag primary">Claude Sonnet 4.6</span>
+          <span class="stack-tag">Fix proposals</span>
+          <span class="stack-tag">Relatório semanal</span>
+        </div>
+      </div>
+      <div class="stack-layer">
+        <div class="stack-name">Arquitetura</div>
+        <div class="stack-tags">
+          <span class="stack-tag primary">Claude Opus 4.7</span>
+          <span class="stack-tag">Microserviços</span>
+          <span class="stack-tag">Relatório mensal</span>
+        </div>
+      </div>
+      <div class="stack-layer">
+        <div class="stack-name">Memória</div>
+        <div class="stack-tags">
+          <span class="stack-tag primary">Voyage-3 embeddings</span>
+          <span class="stack-tag">Supabase pgvector</span>
+          <span class="stack-tag">IVFFlat indexes</span>
+        </div>
+      </div>
+      <div class="stack-layer">
+        <div class="stack-name">Infra</div>
+        <div class="stack-tags">
+          <span class="stack-tag">NestJS + @nestjs/schedule</span>
+          <span class="stack-tag">Docker profile sentinel</span>
+          <span class="stack-tag">Volume ro: ox-backend/src</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FASES -->
+<section class="slide" id="fases">
+  <div class="slide-inner">
+    <div class="section-label">06 — Roadmap (~15 semanas)</div>
+    <h2 class="headline">Fases de <span class="accent">implementação</span></h2>
+    <p class="lead">Entrega incremental: cada fase tem critérios de conclusão mensuráveis antes de avançar.</p>
+    <div class="timeline">
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 0</span>
+          <span class="phase-title">Infraestrutura base</span>
+          <span class="phase-meta">1 sem · baixa</span>
+        </div>
+        <p class="phase-desc">Tabelas Supabase (events, actions, memory), projeto ox-sentinel NestJS, SentinelProbeModule esqueleto, Docker Compose com profile <code>sentinel</code>.</p>
+        <div class="phase-deliverables">
+          <span class="deliverable">pgvector</span>
+          <span class="deliverable">migration SQL</span>
+          <span class="deliverable">docker --profile sentinel</span>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 1</span>
+          <span class="phase-title">Coleta de dados</span>
+          <span class="phase-meta">2 sem · baixa-média</span>
+        </div>
+        <p class="phase-desc">Interceptores de erro e métricas no backend; EventListener no sentinel só escuta. Critério: 7 dias de eventos sem impacto de performance.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 2</span>
+          <span class="phase-title">Motor de análise IA</span>
+          <span class="phase-meta high">3 sem · alta</span>
+        </div>
+        <p class="phase-desc">ModelRouter, análise de erros críticos com diff, relatório semanal (segunda 8h), detector de candidatos a microserviço (Opus, mensal).</p>
+        <div class="phase-deliverables">
+          <span class="deliverable">3 erros analisados</span>
+          <span class="deliverable">1 relatório semanal</span>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 3</span>
+          <span class="phase-title">Memória RAG</span>
+          <span class="phase-meta">2 sem · média-alta</span>
+        </div>
+        <p class="phase-desc">Indexação do codebase, erros resolvidos, retrieval contextual. Meta: &gt;70% de contexto relevante nas análises.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 4</span>
+          <span class="phase-title">Authorization Gate</span>
+          <span class="phase-meta">3 sem · média</span>
+        </div>
+        <p class="phase-desc">API REST /sentinel/*, tela Flutter (dashboard, ações, diff viewer), push notifications por prioridade.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 5</span>
+          <span class="phase-title">Executor de ações</span>
+          <span class="phase-meta high">3 sem · alta</span>
+        </div>
+        <p class="phase-desc">Aplica diff aprovado, roda testes, rollback git automático, monitoramento pós-aplicação por 30 minutos.</p>
+      </div>
+      <div class="phase">
+        <div class="phase-header">
+          <span class="phase-num">Fase 6</span>
+          <span class="phase-title">Loop de aprendizado</span>
+          <span class="phase-meta">contínuo</span>
+        </div>
+        <p class="phase-desc">Feedback de rejeições no RAG, score de confiança evolutivo, análise de efetividade a cada 30 ações, relatório mensal Opus.</p>
+        <div class="phase-deliverables">
+          <span class="deliverable">taxa aprovação &gt;60%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GATE -->
+<section class="slide" id="gate">
+  <div class="slide-inner">
+    <div class="section-label">07 — Authorization Gate</div>
+    <h2 class="headline">Você <span class="accent">aprova</span>, ele executa</h2>
+    <div class="gate-layout">
+      <div class="gate-flow">
+        <div class="gate-step">
+          <span class="gs-num">1</span>
+          <div>
+            <h5>Push imediato</h5>
+            <p>Erro crítico com fix proposto — confiança exibida em %</p>
+          </div>
+        </div>
+        <div class="gate-step">
+          <span class="gs-num">2</span>
+          <div>
+            <h5>DiffViewer</h5>
+            <p>Arquivos afetados, diff colorido, causa raiz documentada</p>
+          </div>
+        </div>
+        <div class="gate-step">
+          <span class="gs-num">3</span>
+          <div>
+            <h5>Aprovar ou rejeitar</h5>
+            <p>Rejeição exige motivo — alimenta memória de feedback</p>
+          </div>
+        </div>
+        <div class="gate-step">
+          <span class="gs-num">4</span>
+          <div>
+            <h5>Executor seguro</h5>
+            <p>Snapshot git → patch → testes → monitor 30min → RAG</p>
+          </div>
+        </div>
+      </div>
+      <div class="action-types">
+        <table>
+          <thead>
+            <tr><th>Tipo</th><th>Aprovação</th><th>Rollback</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>code_fix</td><td class="badge-yes">Obrigatória</td><td class="badge-auto">git revert auto</td></tr>
+            <tr><td>migration_suggestion</td><td class="badge-yes">Obrigatória</td><td>Descarte manual</td></tr>
+            <tr><td>config_update</td><td class="badge-yes">Obrigatória</td><td>Manual</td></tr>
+            <tr><td>index_suggestion</td><td class="badge-yes">Obrigatória</td><td>Descarte manual</td></tr>
+            <tr><td>dependency_update</td><td class="badge-yes">Obrigatória</td><td class="badge-auto">patch only</td></tr>
+          </tbody>
+        </table>
+        <p style="padding:0.75rem 1rem;font-size:0.72rem;color:var(--gray);border-top:1px solid rgba(255,255,255,0.05);">
+          Migrações e deploys <strong style="color:var(--warning);">nunca</strong> executam automaticamente.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CUSTOS -->
+<section class="slide" id="custos">
+  <div class="slide-inner">
+    <div class="section-label">08 — Viabilidade</div>
+    <h2 class="headline">Custo e <span class="accent">riscos</span></h2>
+    <div class="dual-grid">
+      <div>
+        <div class="cost-card">
+          <div class="cost-value">~$25</div>
+          <div class="cost-label">estimativa mensal (estado final)</div>
+          <div class="cost-breakdown">
+            <div class="cost-row"><span>Claude Haiku (triagem)</span><span>~$4</span></div>
+            <div class="cost-row"><span>Claude Sonnet (análises)</span><span>~$15</span></div>
+            <div class="cost-row"><span>Claude Opus (arquitetura)</span><span>~$1.50</span></div>
+            <div class="cost-row"><span>Voyage-3 embeddings</span><span>~$0.12</span></div>
+            <div class="cost-row"><span>Supabase pgvector</span><span>$0</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="risk-list">
+        <div class="risk-item">
+          <span class="risk-prob med">Média</span>
+          <h5>Fix incorreto proposto pela IA</h5>
+          <p>Authorization gate + testes obrigatórios antes de marcar como applied.</p>
+        </div>
+        <div class="risk-item">
+          <span class="risk-prob high">Alta (início)</span>
+          <h5>Falsos positivos em anomalias</h5>
+          <p>Ajuste de limiares nas primeiras 4 semanas de operação.</p>
+        </div>
+        <div class="risk-item">
+          <span class="risk-prob low">Baixa</span>
+          <h5>Impacto na performance do backend</h5>
+          <p>Fire-and-forget com catch silencioso — Sentinel nunca derruba produção.</p>
+        </div>
+        <div class="risk-item">
+          <span class="risk-prob low">Baixa</span>
+          <h5>Executor aplica mudança errada</h5>
+          <p>Snapshot git + rollback automático se testes falharem.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="slide" id="cta">
+  <div class="slide-inner">
+    <div class="cta-box">
+      <div class="section-label" style="justify-content:center;">Próximo passo</div>
+      <h2 class="headline" style="text-align:center;">Começar pela <span class="accent">Fase 0</span></h2>
+      <p class="lead" style="margin:0 auto 1rem;text-align:center;">
+        Duas tarefas imediatas — estimativa de 2 a 3 horas de desenvolvimento.
+      </p>
+      <div class="cta-steps">
+        <div class="cta-step">
+          <span class="n">0.1</span>
+          <div>
+            <strong>Migration SQL no Supabase</strong>
+            <span>Criar ox_sentinel_events, ox_sentinel_actions, ox_sentinel_memory + índices IVFFlat</span>
+          </div>
+        </div>
+        <div class="cta-step">
+          <span class="n">0.4</span>
+          <div>
+            <strong>Inicializar ox-sentinel</strong>
+            <span><code style="font-family:var(--font-mono);color:var(--accent);">npx @nestjs/cli new ox-sentinel</code> na raiz do monorepo</span>
+          </div>
+        </div>
+      </div>
+      <p class="cta-footer">
+        Documento técnico completo · oxsentinel-implementation-plan.md · v1.1 · 2026-05-18
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer class="doc-footer">
+  <span>OxFieldServices · OxSentinel — Plano de Implementação</span>
+  <a href="oxsentinel-implementation-plan.md">Ver plano técnico (Markdown)</a>
+</footer>
+
+<script>
+  const nav = document.querySelector('nav');
+  const sections = document.querySelectorAll('.slide[id]');
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          document.querySelectorAll('.nav-links a').forEach((a) => {
+            a.style.color = a.getAttribute('href') === '#' + e.target.id ? 'var(--accent)' : '';
+          });
+        }
+      });
+    },
+    { threshold: 0.4 }
+  );
+  sections.forEach((s) => observer.observe(s));
+  window.addEventListener('scroll', () => {
+    nav.style.borderColor = window.scrollY > 80
+      ? 'rgba(20,184,200,0.25)'
+      : 'rgba(20,184,200,0.18)';
+  });
+</script>
+</body>
+</html>

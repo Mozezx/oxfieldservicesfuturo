@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../storage/local_db.dart';
@@ -25,6 +26,13 @@ Future<CachedResult<T>> cachedRemote<T>({
   required T Function(dynamic json) decode,
   required dynamic Function(T value) encode,
 }) async {
+  // sqflite não está disponível no Flutter web; chamadas diretas à API.
+  if (kIsWeb) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final fresh = await fetch();
+    return CachedResult(data: fresh, isStale: false, fetchedAtMs: now);
+  }
+
   final db = await localDb.db;
   final now = DateTime.now().millisecondsSinceEpoch;
   final freshnessMs = freshness.inMilliseconds;

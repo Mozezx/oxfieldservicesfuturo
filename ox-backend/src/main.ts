@@ -1,6 +1,16 @@
 import './load-env';
 import compression from 'compression';
 import { NestFactory } from '@nestjs/core';
+
+// Polyfill global: Prisma devolve BigInt para colunas BIGINT (ex.: PhaseTimeSession.totalActiveMs,
+// PhaseTimeSegment.durationMs). JSON.stringify do Node não sabe serializar BigInt e atira
+// "Do not know how to serialize a BigInt". Tratamos como Number — os valores que usamos cabem
+// confortavelmente em 2^53 (durações em ms até ~285 mil anos). Aplicar antes de qualquer
+// import que possa serializar respostas.
+(BigInt.prototype as unknown as { toJSON: () => number }).toJSON = function (this: bigint) {
+  return Number(this);
+};
+
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
@@ -10,6 +20,7 @@ import { AppModule } from './app.module';
 
 function isAllowedCorsOrigin(origin: string): boolean {
   if (/^http:\/\/localhost(:\d+)?$/.test(origin)) return true;
+  if (/^http:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)) return true;
   if (/^http:\/\/192\.168\.\d+\.\d+(:\d+)?$/.test(origin)) return true;
   if (/^http:\/\/10\.\d+\.\d+\.\d+(:\d+)?$/.test(origin)) return true;
   const extras =

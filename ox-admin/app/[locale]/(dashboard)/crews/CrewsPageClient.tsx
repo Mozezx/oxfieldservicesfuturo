@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
-import { Header } from '@/components/layout/Header'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -26,7 +25,6 @@ import { WorkerRatingStars } from '@/components/features/workers/WorkerRatingSta
 
 export function CrewsPageClient() {
   const t = useTranslations('crews')
-  const tNav = useTranslations('nav')
   const { data: crews = [], isLoading } = useCrewsList()
   const createMut = useCreateCrew()
   const updateMut = useUpdateCrew()
@@ -104,7 +102,6 @@ export function CrewsPageClient() {
 
   return (
     <>
-      <Header title={tNav('crews')} />
       <div className="p-6 max-w-6xl mx-auto space-y-6">
         <PageHeader
           title={t('title')}
@@ -118,7 +115,7 @@ export function CrewsPageClient() {
         />
 
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_280px] gap-4">
             <Skeleton className="h-96 rounded-card" />
             <Skeleton className="h-96 rounded-card" />
           </div>
@@ -131,8 +128,18 @@ export function CrewsPageClient() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4 items-start">
-            <aside className="rounded-card border border-border bg-surface overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_280px] gap-4 items-start">
+            {selected && (
+              <div className="order-2 md:order-none min-w-0">
+                <CrewDetailPanel
+                  crew={selected}
+                  onEdit={() => openEdit(selected)}
+                  onDelete={() => setConfirmDelete(selected)}
+                />
+              </div>
+            )}
+
+            <aside className="order-1 md:order-none rounded-card border border-border bg-surface overflow-hidden">
               <ul className="divide-y divide-border max-h-[70vh] overflow-y-auto">
                 {crews.map((c) => (
                   <li key={c.id}>
@@ -142,8 +149,8 @@ export function CrewsPageClient() {
                       className={cn(
                         'w-full text-left px-4 py-3 transition-colors',
                         selectedId === c.id
-                          ? 'bg-accent/10 border-l-[3px] border-accent pl-[13px]'
-                          : 'hover:bg-surface-hover border-l-[3px] border-transparent pl-[13px]',
+                          ? 'bg-accent/10 border-r-[3px] border-accent pr-[13px]'
+                          : 'hover:bg-surface-hover border-r-[3px] border-transparent pr-[13px]',
                       )}
                     >
                       <p className="font-medium text-text-primary truncate">{c.name}</p>
@@ -155,14 +162,6 @@ export function CrewsPageClient() {
                 ))}
               </ul>
             </aside>
-
-            {selected && (
-              <CrewDetailPanel
-                crew={selected}
-                onEdit={() => openEdit(selected)}
-                onDelete={() => setConfirmDelete(selected)}
-              />
-            )}
           </div>
         )}
       </div>

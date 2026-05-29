@@ -14,7 +14,7 @@ import {
   AddressMap,
   type AddressMapValue,
 } from '@/components/features/maps/AddressMapPicker'
-import { useLookupOrCreateClient, ClientLookup } from '@/lib/queries/useClients'
+import { useLookupOrCreateClient, useClients, ClientLookup } from '@/lib/queries/useClients'
 import { useCreateProject, type Project } from '@/lib/queries/useProjects'
 import { useTemplatesList } from '@/lib/queries/useTemplates'
 
@@ -34,7 +34,7 @@ export function CreateProjectForm() {
 
   const [step, setStep] = useState<Step>('client')
   const [unregistered, setUnregistered] = useState(false)
-  const [email, setEmail] = useState('')
+  const [selectedClientId, setSelectedClientId] = useState('')
   const [clientName, setClientName] = useState('')
   const [clientPhone, setClientPhone] = useState('')
   const [resolvedClient, setResolvedClient] = useState<ClientLookup | null>(null)
@@ -43,6 +43,7 @@ export function CreateProjectForm() {
   const [location, setLocation] = useState<AddressMapValue>({ address: '' })
   const [budget, setBudget] = useState('')
   const [deadline, setDeadline] = useState('')
+  const [geofenceRadiusM, setGeofenceRadiusM] = useState('200')
 
   const [phases, setPhases] = useState<PhaseInput[]>([])
   const [selectedTemplateId, setSelectedTemplateId] = useState('')
@@ -51,6 +52,7 @@ export function CreateProjectForm() {
 
   const lookupMut = useLookupOrCreateClient()
   const createMut = useCreateProject()
+  const { data: clients, isLoading: clientsLoading } = useClients()
   const { data: activeTemplates, isLoading: templatesLoading } = useTemplatesList()
   const selectedTemplate = activeTemplates?.find((x) => x.id === selectedTemplateId)
 
@@ -118,13 +120,19 @@ export function CreateProjectForm() {
   }
 
   async function handleLookup() {
-    if (!unregistered && !email) return
+    if (!unregistered) {
+      const client = clients?.find((c) => c.id === selectedClientId)
+      if (!client) return
+      setResolvedClient({ id: client.id, name: client.name, email: client.email, phone: client.phone, role: client.role, isNew: false })
+      setStep('project')
+      return
+    }
     try {
-      const client = await lookupMut.mutateAsync(
-        unregistered
-          ? { unregistered: true, name: clientName || undefined, phone: clientPhone || undefined }
-          : { email, name: clientName || undefined, phone: clientPhone || undefined },
-      )
+      const client = await lookupMut.mutateAsync({
+        unregistered: true,
+        name: clientName || undefined,
+        phone: clientPhone || undefined,
+      })
       setResolvedClient(client)
       setStep('project')
     } catch {
@@ -142,6 +150,13 @@ export function CreateProjectForm() {
         deadline: deadline || undefined,
         clientId: resolvedClient.id,
         submit,
+        ...(location.latitude != null
+          ? {
+              latitude: location.latitude,
+              longitude: location.longitude,
+              geofenceRadiusM: parseInt(geofenceRadiusM) || 200,
+            }
+          : {}),
         ...(selectedTemplateId
           ? { templateId: selectedTemplateId }
           : {
@@ -267,19 +282,8 @@ export function CreateProjectForm() {
           </div>
 
           {unregistered ? (
-            <p className="text-xs text-text-secondary mb-3">{t('unregisteredClientHint')}</p>
-          ) : (
             <div className="space-y-3">
-              <div>
-                <label className="block text-xs text-text-secondary mb-1">{t('emailLabel')} *</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="cliente@exemplo.com"
-                  className="w-full bg-surface border border-border rounded-input px-3 py-2 text-text-primary text-sm focus:outline-none focus:border-accent"
-                />
-              </div>
+              <p className="text-xs text-text-secondary">{t('unregisteredClientHint')}</p>
               <div>
                 <label className="block text-xs text-text-secondary mb-1">{t('clientNameLabel')}</label>
                 <input
@@ -301,6 +305,23 @@ export function CreateProjectForm() {
                 />
               </div>
             </div>
+          ) : (
+            <div>
+              <label className="block text-xs text-text-secondary mb-1">{t('selectClientLabel')}</label>
+              <select
+                value={selectedClientId}
+                onChange={(e) => setSelectedClientId(e.target.value)}
+                disabled={clientsLoading}
+                className="w-full bg-surface border border-border rounded-input px-3 py-2 text-text-primary text-sm focus:outline-none focus:border-accent disabled:opacity-60"
+              >
+                <option value="">{t('selectClientPlaceholder')}</option>
+                {clients?.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} — {c.email}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
 
           {resolvedClient && (
@@ -315,9 +336,9 @@ export function CreateProjectForm() {
             <Button
               variant="primary"
               onClick={handleLookup}
-              disabled={(!unregistered && !email) || lookupMut.isPending}
+              disabled={(!unregistered && !selectedClientId) || lookupMut.isPending}
             >
-              {lookupMut.isPending ? t('searching') : t('searchClient')}
+              {lookupMut.isPending ? t('searching') : unregistered ? t('searchClient') : t('continueClient')}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           </div>
@@ -375,6 +396,28 @@ export function CreateProjectForm() {
                   onChange={(e) => setDeadline(e.target.value)}
                   className="w-full bg-surface border border-border rounded-input px-3 py-2 text-text-primary text-sm focus:outline-none focus:border-accent"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs text-text-secondary mb-1">
+                  {t('geofenceRadiusLabel')}
+                  {location.latitude == null && (
+                    <span className="ml-1 text-text-disabled">({t('geofenceNoCoordsHint')})</span>
+                  )}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min="50"
+                    max="500"
+                    step="25"
+                    value={geofenceRadiusM}
+                    onChange={(e) => setGeofenceRadiusM(e.target.value)}
+                    disabled={location.latitude == null}
+                    className="flex-1 accent-accent disabled:opacity-40"
+                  />
+                  <span className="text-sm text-text-primary w-16 text-right">{geofenceRadiusM} m</span>
+                </div>
               </div>
 
               <div className="pt-2 flex justify-between">

@@ -11,6 +11,8 @@ import {
   ArrayMinSize,
   Max,
   IsIn,
+  Length,
+  IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -63,6 +65,24 @@ export class CreateInvoiceDto {
   @IsOptional()
   @IsString()
   clientAddress?: string;
+
+  @ApiPropertyOptional({
+    description: 'País do cliente em ISO-3166 alpha-2 (ex.: PT, BE, FR). Default PT.',
+    default: 'PT',
+  })
+  @IsOptional()
+  @IsString()
+  @Length(2, 2)
+  clientCountry?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'true se o cliente é sujeito passivo (empresa). Determina o regime de IVA (autoliquidação em B2B intra-UE).',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  clientIsBusiness?: boolean;
 
   @ApiPropertyOptional({ description: 'Data de vencimento (ISO)' })
   @IsOptional()

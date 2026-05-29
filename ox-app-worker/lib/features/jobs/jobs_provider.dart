@@ -7,7 +7,7 @@ import '../../core/cache/cached_remote.dart';
 import '../../core/storage/local_db.dart';
 
 const _cacheKeyJobsAvailable = 'worker:jobs:available';
-const _cacheKeyJobsActive = 'worker:jobs:active';
+const _cacheKeyJobsList = 'worker:jobs:list:v2';
 String _cacheKeyJobDetail(String id) => 'worker:jobs:detail:$id';
 
 Future<void> _evictJobCachesAfterMutation(
@@ -16,7 +16,7 @@ Future<void> _evictJobCachesAfterMutation(
   bool includeAvailable = false,
 }) async {
   await db.evictApiCacheKey(_cacheKeyJobDetail(projectId));
-  await db.evictApiCacheKey(_cacheKeyJobsActive);
+  await db.evictApiCacheKey(_cacheKeyJobsList);
   if (includeAvailable) {
     await db.evictApiCacheKey(_cacheKeyJobsAvailable);
   }
@@ -56,14 +56,27 @@ Future<void> patchProjectWorkerVisibleLabels(
   );
   await _evictJobCachesAfterMutation(ref.read(localDbProvider), projectId);
   ref.invalidate(jobDetailProvider(projectId));
-  ref.invalidate(activeJobsProvider);
+  ref.invalidate(workerJobsProvider);
 }
 
 /// Invalida cache local de jobs para o próximo load ir ao servidor (pull-to-refresh).
 Future<void> evictWorkerJobsListCaches(WidgetRef ref) async {
   final db = ref.read(localDbProvider);
-  await db.evictApiCacheKey(_cacheKeyJobsActive);
+  await db.evictApiCacheKey(_cacheKeyJobsList);
   await db.evictApiCacheKey(_cacheKeyJobsAvailable);
+}
+
+/// Jobs ainda em curso (home, câmara, execução). Exclui concluídos/fechados.
+bool isActiveWorkerJob(JobModel j) {
+  const active = [
+    'contract_signed',
+    'active_escrow',
+    'in_execution',
+  ];
+  if (active.contains(j.status)) return true;
+  return j.status == 'matched' &&
+      j.assignmentRole != null &&
+      j.contractId == null;
 }
 
 Future<void> evictWorkerJobDetailCache(WidgetRef ref, String projectId) async {
@@ -120,6 +133,22 @@ Map<String, dynamic> _jobCoverEvidenceToJson(JobCoverEvidence e) => {
       if (e.capturedAt != null) 'capturedAt': e.capturedAt!.toIso8601String(),
     };
 
+/// Primeira imagem da fase de menor order; fallback para a primeira imagem direta.
+JobCoverEvidence? firstPhaseCoverEvidence(JobModel job) {
+  if (job.phases.isNotEmpty) {
+    final sorted = [...job.phases]..sort((a, b) => a.order.compareTo(b.order));
+    for (final phase in sorted) {
+      for (final e in phase.evidences) {
+        if (e.isImage) return e;
+      }
+    }
+  }
+  for (final e in job.directEvidences) {
+    if (e.isImage) return e;
+  }
+  return null;
+}
+
 /// Mais recente primeiro; prefere imagem, senão vídeo (igual ao app cliente).
 JobCoverEvidence? firstCoverEvidenceForJob(JobModel job) {
   final candidates = <JobCoverEvidence>[
@@ -150,6 +179,8 @@ class JobPhaseModel {
     required this.status,
     required this.order,
     required this.amount,
+    this.scheduledStartAt,
+    this.scheduledEndAt,
     this.evidences = const [],
   });
 
@@ -158,6 +189,8 @@ class JobPhaseModel {
   final String status;
   final int order;
   final double amount;
+  final DateTime? scheduledStartAt;
+  final DateTime? scheduledEndAt;
   final List<JobCoverEvidence> evidences;
 
   factory JobPhaseModel.fromJson(Map<String, dynamic> json) => JobPhaseModel(
@@ -166,6 +199,12 @@ class JobPhaseModel {
         status: json['status'] as String,
         order: json['order'] as int,
         amount: double.tryParse(json['amount'].toString()) ?? 0.0,
+        scheduledStartAt: json['scheduledStartAt'] == null
+            ? null
+            : DateTime.tryParse(json['scheduledStartAt'].toString()),
+        scheduledEndAt: json['scheduledEndAt'] == null
+            ? null
+            : DateTime.tryParse(json['scheduledEndAt'].toString()),
         evidences: (json['evidences'] as List<dynamic>? ?? [])
             .map(
               (e) => JobCoverEvidence.fromJson(e as Map<String, dynamic>),
@@ -187,6 +226,7 @@ class JobModel {
     this.matchScore,
     this.contractId,
     this.contractSignedAt,
+    this.assignedAt,
     this.escrowStatus,
     this.assignmentRole,
     this.teamSize = 0,
@@ -205,6 +245,9 @@ class JobModel {
   final int? matchScore;
   final String? contractId;
   final DateTime? contractSignedAt;
+
+  /// Data em que o admin atribuiu (dispatch) este worker ao projeto.
+  final DateTime? assignedAt;
   final String? escrowStatus;
 
   /// `lead_worker` | `field_worker` | `supervisor` — papel deste worker no projeto.
@@ -239,6 +282,9 @@ class JobModel {
       contractId: contract?['id'] as String?,
       contractSignedAt: contract?['signedAt'] != null
           ? DateTime.tryParse(contract!['signedAt'].toString())
+          : null,
+      assignedAt: json['assignedAt'] != null
+          ? DateTime.tryParse(json['assignedAt'].toString())
           : null,
       escrowStatus: escrow?['status'] as String?,
       assignmentRole: json['assignmentRole'] as String?,
@@ -296,6 +342,32 @@ class JobModel {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Fase alvo do cronómetro: em curso, senão a primeira pending.
+  JobPhaseModel? get timerPhase {
+    final active = activePhase;
+    if (active != null) return active;
+    final pending = phases.where((p) => p.status == 'pending').toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+    if (pending.isNotEmpty) return pending.first;
+    return null;
+  }
+
+  /// Prioriza a fase da sessão ativa deste projeto (igual ao ecrã de execução).
+  JobPhaseModel? resolveTimerPhase(String? activeSessionPhaseId) {
+    if (activeSessionPhaseId != null) {
+      for (final p in phases) {
+        if (p.id == activeSessionPhaseId) return p;
+      }
+    }
+    return timerPhase;
+  }
+
+  bool get showsTimerOnCard {
+    final phase = timerPhase;
+    return phase != null &&
+        (phase.status == 'in_progress' || phase.status == 'pending');
   }
 }
 
@@ -363,14 +435,13 @@ final availableJobsProvider = FutureProvider<List<JobModel>>((ref) async {
   return result.data;
 });
 
-// --- Active worker jobs ---
-// Inclui contract_signed (worker pode aceitar) + active_escrow + in_execution
+// --- Worker jobs (ativos + concluídos) — lista completa para aba Projetos ---
 
-final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
+final workerJobsProvider = FutureProvider<List<JobModel>>((ref) async {
   final api = ref.watch(apiClientProvider);
   final result = await cachedRemote<List<JobModel>>(
     localDb: ref.read(localDbProvider),
-    cacheKey: _cacheKeyJobsActive,
+    cacheKey: _cacheKeyJobsList,
     freshness: const Duration(seconds: 300),
     fetch: () async {
       final res = await api.dio.get(
@@ -379,17 +450,6 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
       );
       return _extractList(res.data)
           .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .where((j) {
-            const active = [
-              'contract_signed',
-              'active_escrow',
-              'in_execution',
-            ];
-            if (active.contains(j.status)) return true;
-            return j.status == 'matched' &&
-                j.assignmentRole != null &&
-                j.contractId == null;
-          })
           .toList();
     },
     decode: (json) => (json as List<dynamic>)
@@ -407,6 +467,7 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
             'description': j.description,
             'matchScore': j.matchScore,
             'assignmentRole': j.assignmentRole,
+            'assignedAt': j.assignedAt?.toIso8601String(),
             'teamSize': j.teamSize,
             'workerVisibleLabelIds': j.workerVisibleLabelIds,
             'directEvidences':
@@ -428,6 +489,13 @@ final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
         .toList(),
   );
   return result.data;
+});
+
+// --- Active worker jobs (home, câmara, execução) ---
+
+final activeJobsProvider = FutureProvider<List<JobModel>>((ref) async {
+  final all = await ref.watch(workerJobsProvider.future);
+  return all.where(isActiveWorkerJob).toList();
 });
 
 // --- Job detail ---
@@ -454,6 +522,7 @@ final jobDetailProvider =
       'description': job.description,
       'matchScore': job.matchScore,
       'assignmentRole': job.assignmentRole,
+      'assignedAt': job.assignedAt?.toIso8601String(),
       'teamSize': job.teamSize,
       'workerVisibleLabelIds': job.workerVisibleLabelIds,
       'directEvidences':
@@ -506,7 +575,7 @@ class JobActionNotifier extends AsyncNotifier<void> {
         includeAvailable: true,
       );
       ref.invalidate(availableJobsProvider);
-      ref.invalidate(activeJobsProvider);
+      ref.invalidate(workerJobsProvider);
       ref.invalidate(jobDetailProvider(projectId));
     });
   }

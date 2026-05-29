@@ -1022,10 +1022,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get redeemSubtitle =>
-      'Pega el enlace enviado por el administrador o introduce el token de invitación.';
+      'Pega el enlace del portal del cliente o el enlace de invitación enviado por el administrador.';
 
   @override
-  String get redeemInputHint => 'https://app.ox.example/i/... o token';
+  String get redeemInputHint => 'https://app.ox.example/p/... o /i/... o token';
 
   @override
   String get redeemAddByLink => 'Agregar por enlace';

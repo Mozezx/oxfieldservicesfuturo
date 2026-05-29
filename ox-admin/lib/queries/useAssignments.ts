@@ -63,6 +63,7 @@ export function useAssignProjectWorker(projectId: string) {
       qc.invalidateQueries({ queryKey: ['assignments', 'worker'] })
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
       qc.invalidateQueries({ queryKey: ['projects'] })
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
   })
 }
@@ -103,6 +104,7 @@ export function useUnassignProjectWorker(projectId: string) {
       qc.invalidateQueries({ queryKey: ['assignments', 'project', projectId] })
       qc.invalidateQueries({ queryKey: ['assignments', 'worker'] })
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
     },
   })
 }

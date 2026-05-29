@@ -1422,7 +1422,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeFilterActive => 'Active';
 
   @override
-  String get homeFilterFavorites => 'Favorites';
+  String get homeFilterFavorites => 'Phases';
+
+  @override
+  String get homeDateFilterAll => 'All days';
+
+  @override
+  String get homeDateFilterToday => 'Today';
+
+  @override
+  String get homeDateFilterTomorrow => 'Tomorrow';
+
+  @override
+  String get homeDateFilterPhaseless => 'No Phases';
+
+  @override
+  String get homeNoPhaselessProjects => 'No phaseless projects';
+
+  @override
+  String get homeNoPhaselessProjectsSubtitle =>
+      'All your projects have phases configured';
 
   @override
   String get homeNoAssignedProjectTitle => 'No project assigned yet';
@@ -1856,4 +1875,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nativeCameraBack => 'Back';
+
+  @override
+  String get timerSectionLabel => 'TIME ON SITE';
+
+  @override
+  String get timerStart => 'Start execution';
+
+  @override
+  String get timerPause => 'Pause';
+
+  @override
+  String get timerResume => 'Resume';
+
+  @override
+  String get timerComplete => 'Complete phase';
+
+  @override
+  String get timerInsideSite => 'On site';
+
+  @override
+  String get timerOutsideSite => 'Off site — paused';
+
+  @override
+  String get timerLocationUnknown => 'Location unknown';
+
+  @override
+  String get timerStatusIdle => 'Ready to start';
+
+  @override
+  String get timerStatusRunning => 'Running';
+
+  @override
+  String get timerStatusPausedManual => 'Paused manually';
+
+  @override
+  String get timerStatusPausedGeofence => 'Paused — you left the site';
+
+  @override
+  String get timerStatusClosing => 'Saving...';
+
+  @override
+  String get timerStatusStarting => 'Starting...';
+
+  @override
+  String get timerPermissionRequired => 'Grant ALWAYS location to track time';
+
+  @override
+  String get timerPermissionGrant => 'Grant permission';
+
+  @override
+  String timerOfflineQueued(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString events pending sync',
+      one: '1 event pending sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timerSyncedAllUp => 'All synced';
+
+  @override
+  String get timerNoGeofenceConfigured =>
+      'This site has no geofence configured. Ask your admin.';
+
+  @override
+  String get timerAskAdmin => 'Ask admin';
+
+  @override
+  String get timerSegmentsLabel => 'Segments';
+
+  @override
+  String timerOpenedAt(String time) {
+    return 'Started at $time';
+  }
+
+  @override
+  String get timerStopConfirmTitle => 'Complete phase?';
+
+  @override
+  String get timerStopConfirmBody =>
+      'The timer will be closed and the phase will move to review. This action cannot be undone.';
+
+  @override
+  String get timerStopConfirmAction => 'Complete phase';
+
+  @override
+  String get timerErrorTitle => 'Couldn\'t start';
+
+  @override
+  String get timerErrorAnotherActive =>
+      'Another phase is active. Close it before starting this one.';
+
+  @override
+  String get timerGoToActivePhase => 'Go to phase';
+
+  @override
+  String get timerErrorLocationUnavailable =>
+      'GPS unavailable. Check that location is enabled.';
+
+  @override
+  String get timerErrorNotAuthenticated =>
+      'Session expired. Please sign in again.';
+
+  @override
+  String get timerErrorOutsideGeofence =>
+      'You are outside the work site area. Get closer to start.';
+
+  @override
+  String timerErrorOutsideGeofenceDist(String dist, String max) {
+    return 'You are $dist m from the site (max $max m). Get closer to start.';
+  }
+
+  @override
+  String get timerErrorNotAssigned =>
+      'You are no longer assigned to this phase. Contact your manager.';
+
+  @override
+  String get timerErrorPhaseInvalidStatus =>
+      'This phase cannot be started right now. Refresh the page.';
+
+  @override
+  String get errorWrongCredentials =>
+      'Incorrect email or password. Please check and try again.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Please confirm your email before signing in. Check your inbox.';
 }

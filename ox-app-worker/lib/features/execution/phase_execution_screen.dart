@@ -16,10 +16,12 @@ import '../../core/widgets/ox_badge.dart';
 import '../../core/widgets/ox_button.dart';
 import '../../core/sync/evidence_sync.dart';
 import '../../core/widgets/ox_empty_state.dart';
+import '../../core/errors/error_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../camera/camera_screen.dart' show CameraSessionArgs;
 import 'execution_provider.dart';
 import 'native_camera_helpers.dart';
+import 'time/widgets/phase_timer_card.dart';
 import 'voice_comment_sheet.dart';
 
 Color _phaseStatusColor(String status) {
@@ -84,17 +86,23 @@ class PhaseExecutionScreen extends ConsumerWidget {
 
       if (next is AsyncError) {
         final e = next.error;
-        final msg = e is PhaseNotFoundException
-            ? t.phaseErrorNotFound
-            : e is PhaseSubmitPreconditionException
-                ? t.phaseErrorNeedEvidenceBeforeSubmit
-                : e.toString();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        if (e is PhaseNotFoundException) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(t.phaseErrorNotFound),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        } else if (e is PhaseSubmitPreconditionException) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(t.phaseErrorNeedEvidenceBeforeSubmit),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        } else {
+          ErrorUi.showAppErrorSnackBar(context, e);
+        }
       } else if (next is AsyncData) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -111,12 +119,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
       if (!triggeredByAction) return;
 
       if (next is AsyncError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        ErrorUi.showAppErrorSnackBar(context, next.error);
       } else if (next is AsyncData) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -467,32 +470,21 @@ class PhaseExecutionScreen extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 28),
-                  if (phase.status == 'pending') ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: startState is AsyncLoading
-                            ? null
-                            : () => ref
-                                .read(startPhaseProvider(phase.id).notifier)
-                                .startPhase(),
-                        icon: startState is AsyncLoading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(LucideIcons.zap, size: 18),
-                        label: const Text('Iniciar Fase'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                      ),
+                  // Phase timer (M8) — owns starting/pausing/completing the
+                  // phase via the time-tracking module. Visible while the
+                  // phase is workable (pending or in_progress).
+                  if (phase.status == 'pending' ||
+                      phase.status == 'in_progress') ...[
+                    PhaseTimerCard(
+                      phaseId: phase.id,
+                      phaseName: phase.name,
+                      phaseStatus: phase.status,
+                      canStart: phase.status == 'pending' ||
+                          phase.status == 'in_progress',
                     ),
+                    const SizedBox(height: 24),
+                  ],
+                  if (phase.status == 'pending') ...[
                     if (startState is AsyncError) ...[
                       const SizedBox(height: 8),
                       Text(

@@ -109,6 +109,148 @@ export class EmailService {
     return { sent: true };
   }
 
+  // ─── Marketplace emails ───────────────────────────────────────────────
+
+  async sendMarketplaceOrderCreated(params: {
+    to: string;
+    clientName: string;
+    orderId: string;
+    supplierName: string;
+    total: number;
+    orderUrl: string;
+  }): Promise<{ sent: boolean; skippedReason?: string }> {
+    const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
+    if (!apiKey) {
+      this.logger.warn('RESEND_API_KEY não definido — email de pedido criado não enviado.');
+      return { sent: false, skippedReason: 'missing_resend_api_key' };
+    }
+    const from =
+      this.config.get<string>('RESEND_FROM_EMAIL')?.trim() ??
+      'OXHUB Marketplace <onboarding@resend.dev>';
+
+    const html = `<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"/></head>
+<body style="font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#111;max-width:32rem;margin:0 auto;padding:24px">
+  <p>Olá ${this.escapeHtml(params.clientName)},</p>
+  <p>O seu pedido <strong>#${this.escapeHtml(params.orderId.slice(-8).toUpperCase())}</strong> junto a <strong>${this.escapeHtml(params.supplierName)}</strong> foi criado com sucesso.</p>
+  <p>Total: <strong>€${params.total.toFixed(2)}</strong></p>
+  <p style="margin:24px 0">
+    <a href="${params.orderUrl}" style="display:inline-block;background:#14B8C8;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Ver pedido</a>
+  </p>
+  <p style="font-size:12px;color:#888">Receberá atualizações de estado por e-mail. — OXHUB Marketplace</p>
+</body></html>`;
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [params.to], subject: `Pedido #${params.orderId.slice(-8).toUpperCase()} recebido — OXHUB`, html }),
+    });
+    if (!res.ok) {
+      this.logger.error(`Resend (order created) falhou (${res.status})`);
+      return { sent: false, skippedReason: `resend_http_${res.status}` };
+    }
+    this.logger.log(`Email de pedido criado enviado para ${params.to}`);
+    return { sent: true };
+  }
+
+  async sendMarketplaceOrderPaidToSupplier(params: {
+    to: string;
+    supplierName: string;
+    orderId: string;
+    clientName: string;
+    total: number;
+    supplierReceives: number;
+    orderUrl: string;
+  }): Promise<{ sent: boolean; skippedReason?: string }> {
+    const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
+    if (!apiKey) {
+      this.logger.warn('RESEND_API_KEY não definido — email de pedido pago não enviado ao fornecedor.');
+      return { sent: false, skippedReason: 'missing_resend_api_key' };
+    }
+    const from =
+      this.config.get<string>('RESEND_FROM_EMAIL')?.trim() ??
+      'OXHUB Marketplace <onboarding@resend.dev>';
+
+    const html = `<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"/></head>
+<body style="font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#111;max-width:32rem;margin:0 auto;padding:24px">
+  <p>Olá ${this.escapeHtml(params.supplierName)},</p>
+  <p>Recebeu um novo pedido pago de <strong>${this.escapeHtml(params.clientName)}</strong>!</p>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0">
+    <tr><td style="padding:6px 0;color:#555">Referência</td><td style="padding:6px 0;font-weight:600">#${this.escapeHtml(params.orderId.slice(-8).toUpperCase())}</td></tr>
+    <tr><td style="padding:6px 0;color:#555">Total do pedido</td><td style="padding:6px 0">€${params.total.toFixed(2)}</td></tr>
+    <tr><td style="padding:6px 0;color:#555">Montante a receber</td><td style="padding:6px 0;font-weight:600;color:#14B8C8">€${params.supplierReceives.toFixed(2)}</td></tr>
+  </table>
+  <p style="margin:24px 0">
+    <a href="${params.orderUrl}" style="display:inline-block;background:#14B8C8;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Gerir pedido</a>
+  </p>
+  <p style="font-size:12px;color:#888">Por favor confirme e prepare o pedido o mais brevemente possível. — OXHUB Marketplace</p>
+</body></html>`;
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [params.to], subject: `Novo pedido pago #${params.orderId.slice(-8).toUpperCase()} — OXHUB`, html }),
+    });
+    if (!res.ok) {
+      this.logger.error(`Resend (order paid supplier) falhou (${res.status})`);
+      return { sent: false, skippedReason: `resend_http_${res.status}` };
+    }
+    this.logger.log(`Email de pedido pago enviado ao fornecedor ${params.to}`);
+    return { sent: true };
+  }
+
+  async sendMarketplaceOrderStatusChanged(params: {
+    to: string;
+    clientName: string;
+    orderId: string;
+    newStatus: string;
+    orderUrl: string;
+  }): Promise<{ sent: boolean; skippedReason?: string }> {
+    const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
+    if (!apiKey) {
+      this.logger.warn('RESEND_API_KEY não definido — email de atualização de estado não enviado.');
+      return { sent: false, skippedReason: 'missing_resend_api_key' };
+    }
+    const from =
+      this.config.get<string>('RESEND_FROM_EMAIL')?.trim() ??
+      'OXHUB Marketplace <onboarding@resend.dev>';
+
+    const STATUS_PT: Record<string, string> = {
+      CONFIRMED: 'confirmado pelo fornecedor',
+      PREPARING: 'em preparação',
+      DISPATCHED: 'despachado — a caminho de si',
+      DELIVERED: 'entregue',
+      CANCELLED: 'cancelado',
+      REFUNDED: 'reembolsado',
+    };
+    const statusLabel = STATUS_PT[params.newStatus] ?? params.newStatus.toLowerCase();
+
+    const html = `<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"/></head>
+<body style="font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#111;max-width:32rem;margin:0 auto;padding:24px">
+  <p>Olá ${this.escapeHtml(params.clientName)},</p>
+  <p>O seu pedido <strong>#${this.escapeHtml(params.orderId.slice(-8).toUpperCase())}</strong> foi atualizado:</p>
+  <p style="font-size:1.1rem;font-weight:600;color:#14B8C8;margin:16px 0">${this.escapeHtml(statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1))}</p>
+  <p style="margin:24px 0">
+    <a href="${params.orderUrl}" style="display:inline-block;background:#14B8C8;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Acompanhar pedido</a>
+  </p>
+  <p style="font-size:12px;color:#888">OXHUB Marketplace</p>
+</body></html>`;
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [params.to], subject: `Pedido #${params.orderId.slice(-8).toUpperCase()} — ${statusLabel}`, html }),
+    });
+    if (!res.ok) {
+      this.logger.error(`Resend (order status changed) falhou (${res.status})`);
+      return { sent: false, skippedReason: `resend_http_${res.status}` };
+    }
+    this.logger.log(`Email de mudança de estado enviado para ${params.to} (${params.newStatus})`);
+    return { sent: true };
+  }
+
   /** PDF fiscal (Supabase) — link no e-mail; sem RESEND, não envia. */
   async sendFiscalInvoiceEmail(
     params: SendFiscalInvoiceEmailParams,

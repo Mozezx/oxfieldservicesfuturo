@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme_colors.dart';
 
 class OxInput extends StatefulWidget {
   const OxInput({
@@ -43,16 +43,18 @@ class _OxInputState extends State<OxInput> {
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           widget.label,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
+          style: TextStyle(
+            color: ox.textMuted,
             fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
             fontFamily: 'Inter',
+            letterSpacing: 0.2,
           ),
         ),
         const SizedBox(height: 6),
@@ -64,22 +66,22 @@ class _OxInputState extends State<OxInput> {
           onChanged: widget.onChanged,
           maxLines: _obscure ? 1 : widget.maxLines,
           enabled: widget.enabled,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: ox.textStrong,
             fontFamily: 'Inter',
             fontSize: 15,
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: widget.prefixIcon != null
-                ? Icon(widget.prefixIcon, size: 18, color: AppColors.textSecondary)
+                ? Icon(widget.prefixIcon, size: 18, color: ox.navMuted)
                 : null,
             suffixIcon: widget.obscureText
                 ? IconButton(
                     icon: Icon(
                       _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: ox.navMuted,
                     ),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   )

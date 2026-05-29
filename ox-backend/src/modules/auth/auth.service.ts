@@ -1,5 +1,14 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { createClient } from '@supabase/supabase-js';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UserRole } from '@prisma/client';
 
@@ -10,7 +19,19 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly config: ConfigService,
   ) {}
+
+  private getSupabaseAdmin() {
+    const url = this.config.get<string>('SUPABASE_URL');
+    const key =
+      this.config.get<string>('SUPABASE_SERVICE_KEY') ??
+      this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY');
+    if (!url || !key) {
+      throw new InternalServerErrorException('SUPABASE_URL e SUPABASE_SERVICE_KEY não definidos.');
+    }
+    return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  }
 
   /**
    * Evita que POST /auth/sync grave role=worker por engano (ex.: app worker no mesmo email)
@@ -177,5 +198,33 @@ export class AuthService {
     await this.ensureOrganizationMembership(user.id, user.role);
 
     return user;
+  }
+
+  async updateProfile(authId: string, data: { name?: string; phone?: string }) {
+    const payload: { name?: string; phone?: string | null } = {};
+    if (data.name !== undefined) payload.name = data.name.trim();
+    if (data.phone !== undefined) payload.phone = data.phone.trim() || null;
+
+    return this.prisma.user.update({
+      where: { authId },
+      data: payload,
+      select: { id: true, name: true, email: true, phone: true, role: true, preferredLocale: true },
+    });
+  }
+
+  async changePassword(authId: string, email: string, current: string, next: string) {
+    const supabase = this.getSupabaseAdmin();
+
+    // Verifica a senha atual fazendo sign-in temporário
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: current });
+    if (signInError) {
+      throw new UnauthorizedException('Senha atual incorreta.');
+    }
+
+    const { error: updateError } = await supabase.auth.admin.updateUserById(authId, { password: next });
+    if (updateError) {
+      this.logger.error(`changePassword: falha ao atualizar senha de ${authId}: ${updateError.message}`);
+      throw new BadRequestException('Não foi possível alterar a senha. Tente novamente.');
+    }
   }
 }

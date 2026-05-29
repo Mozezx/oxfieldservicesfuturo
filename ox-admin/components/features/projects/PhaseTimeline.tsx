@@ -11,7 +11,7 @@ import { EvidenceLocationLabel } from '@/components/features/maps/EvidenceLocati
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { normalizePhaseStatusForBadge } from '@/lib/utils/phaseStatus'
 import type { Phase } from '@/lib/queries/useProjects'
-import { useProjectAssignments } from '@/lib/queries/useAssignments'
+import { useWorkersPicker } from '@/lib/queries/useAssignments'
 import { usePatchProjectPhase } from '@/lib/queries/useProjects'
 import { AddPhaseModal } from './AddPhaseModal'
 
@@ -58,7 +58,7 @@ export function PhaseTimeline({ projectId, phases }: PhaseTimelineProps) {
     longitude?: number | null
   } | null>(null)
   const [addPhaseOpen, setAddPhaseOpen] = useState(false)
-  const { data: assignments = [], isLoading: assignmentsLoading } = useProjectAssignments(projectId)
+  const { data: allWorkers = [], isLoading: workersLoading } = useWorkersPicker()
   const patchPhase = usePatchProjectPhase(projectId)
 
   if (sorted.length === 0) {
@@ -115,16 +115,7 @@ export function PhaseTimeline({ projectId, phases }: PhaseTimelineProps) {
                     ) : null}
                     <select
                       aria-label={t('assignee')}
-                      disabled={
-                        assignmentsLoading ||
-                        patchPhase.isPending ||
-                        (assignments.length === 0 && !phase.assignedWorkerId)
-                      }
-                      title={
-                        assignments.length === 0 && !phase.assignedWorkerId
-                          ? t('assigneeNoTeamHint')
-                          : undefined
-                      }
+                      disabled={workersLoading || patchPhase.isPending}
                       value={phase.assignedWorkerId ?? ''}
                       onChange={(e) => {
                         const v = e.target.value
@@ -136,14 +127,14 @@ export function PhaseTimeline({ projectId, phases }: PhaseTimelineProps) {
                     >
                       <option value="">{t('assigneeNone')}</option>
                       {phase.assignedWorkerId &&
-                        !assignments.some((a) => a.workerId === phase.assignedWorkerId) && (
+                        !allWorkers.some((w) => w.id === phase.assignedWorkerId) && (
                           <option value={phase.assignedWorkerId}>
                             {phase.assignedWorker?.user?.name ?? phase.assignedWorkerId}
                           </option>
                         )}
-                      {assignments.map((a) => (
-                        <option key={a.workerId} value={a.workerId}>
-                          {a.worker.user.name}
+                      {allWorkers.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.user.name}
                         </option>
                       ))}
                     </select>

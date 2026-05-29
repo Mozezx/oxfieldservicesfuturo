@@ -18,6 +18,7 @@ build/
 
 # Local IDE/agent overrides (may contain secrets)
 .claude/settings.local.json
+.cursor/mcp.json
 .agent/
 
 # Uploaded evidence binaries (local dev only)

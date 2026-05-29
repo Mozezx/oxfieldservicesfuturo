@@ -27,7 +27,7 @@ class LocalDb {
     final path = p.join(dir, 'ox_worker.db');
     final database = await openDatabase(
       path,
-      version: 1,
+      version: 3,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -68,6 +68,16 @@ class LocalDb {
             updated_at INTEGER NOT NULL
           )
         ''');
+        await _createPhaseTimeTables(db);
+        await _createPendingTimeEventsTable(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createPhaseTimeTables(db);
+        }
+        if (oldVersion < 3) {
+          await _createPendingTimeEventsTable(db);
+        }
       },
     );
     _db = database;
@@ -169,6 +179,90 @@ class LocalDb {
     await database.delete('cache_entries');
     await database.delete('outbox');
     await database.delete('evidence_drafts');
+    await database.delete('phase_time_segments');
+    await database.delete('phase_time_sessions');
+    await database.delete('pending_time_events');
+  }
+
+  /// Cria as tabelas locais de cronómetro de fase (M6). Espelho parcial dos
+  /// modelos `PhaseTimeSession` e `PhaseTimeSegment` do backend — usadas para
+  /// restaurar o estado do worker após force-quit / reboot.
+  static Future<void> _createPhaseTimeTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE phase_time_sessions (
+        id TEXT PRIMARY KEY,
+        phase_id TEXT NOT NULL,
+        worker_user_id TEXT NOT NULL,
+        anchor_latitude REAL NOT NULL,
+        anchor_longitude REAL NOT NULL,
+        anchor_radius_m INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        manual_pause INTEGER NOT NULL DEFAULT 0,
+        opened_at INTEGER NOT NULL,
+        closed_at INTEGER,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_phase_time_sessions_phase ON phase_time_sessions(phase_id, status)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_phase_time_sessions_worker ON phase_time_sessions(worker_user_id, status)',
+    );
+    await db.execute('''
+      CREATE TABLE phase_time_segments (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        start_reason TEXT NOT NULL,
+        ended_at INTEGER,
+        end_reason TEXT,
+        duration_ms INTEGER,
+        start_latitude REAL,
+        start_longitude REAL,
+        start_accuracy_m REAL,
+        end_latitude REAL,
+        end_longitude REAL,
+        end_accuracy_m REAL,
+        client_start_event_id TEXT NOT NULL UNIQUE,
+        client_end_event_id TEXT UNIQUE,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES phase_time_sessions(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_phase_time_segments_session ON phase_time_segments(session_id, started_at)',
+    );
+  }
+
+  /// Cria a fila persistente de eventos de cronómetro pendentes de envio (M7).
+  /// O `client_event_id` é UUID gerado no device — garante idempotência no
+  /// backend. `endpoint` discrimina qual rota o sync deve chamar.
+  /// `dead` = 1 marca eventos abandonados (4xx ou esgotaram retries) que
+  /// ficam na tabela para inspeção mas não voltam a ser enviados.
+  static Future<void> _createPendingTimeEventsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE pending_time_events (
+        client_event_id TEXT PRIMARY KEY,
+        session_id TEXT,
+        phase_id TEXT NOT NULL,
+        endpoint TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        attempt_count INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        dead INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        next_attempt_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_pending_time_events_next '
+      'ON pending_time_events(dead, next_attempt_at)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_pending_time_events_phase '
+      'ON pending_time_events(phase_id)',
+    );
   }
 
   /// Test seam: allows tests to inject an in-memory or temp-path database

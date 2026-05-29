@@ -1,7 +1,11 @@
 /**
  * Gera data URL PNG circular para marcador no Google Maps (foto ou iniciais).
  */
-function renderInitialsDataUrl(name: string, size: number): string {
+function renderInitialsDataUrl(
+  name: string,
+  size: number,
+  options?: { executionHighlight?: boolean },
+): string {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
@@ -27,8 +31,8 @@ function renderInitialsDataUrl(name: string, size: number): string {
   ctx.textBaseline = 'middle'
   ctx.fillText(label, size / 2, size / 2)
 
-  ctx.strokeStyle = '#ffffff'
-  ctx.lineWidth = 3
+  ctx.strokeStyle = options?.executionHighlight ? '#22c55e' : '#ffffff'
+  ctx.lineWidth = options?.executionHighlight ? 4 : 3
   ctx.beginPath()
   ctx.arc(size / 2, size / 2, size / 2 - 1.5, 0, Math.PI * 2)
   ctx.stroke()
@@ -36,12 +40,16 @@ function renderInitialsDataUrl(name: string, size: number): string {
   return canvas.toDataURL('image/png')
 }
 
-function renderImageDataUrl(img: HTMLImageElement, size: number): string {
+function renderImageDataUrl(
+  img: HTMLImageElement,
+  size: number,
+  options?: { executionHighlight?: boolean },
+): string {
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
   const ctx = canvas.getContext('2d')
-  if (!ctx) return renderInitialsDataUrl('?', size)
+  if (!ctx) return renderInitialsDataUrl('?', size, options)
 
   ctx.save()
   ctx.beginPath()
@@ -51,8 +59,8 @@ function renderImageDataUrl(img: HTMLImageElement, size: number): string {
   ctx.drawImage(img, 0, 0, size, size)
   ctx.restore()
 
-  ctx.strokeStyle = '#ffffff'
-  ctx.lineWidth = 3
+  ctx.strokeStyle = options?.executionHighlight ? '#22c55e' : '#ffffff'
+  ctx.lineWidth = options?.executionHighlight ? 4 : 3
   ctx.beginPath()
   ctx.arc(size / 2, size / 2, size / 2 - 1.5, 0, Math.PI * 2)
   ctx.stroke()
@@ -64,26 +72,31 @@ export async function buildWorkerMapMarkerIcon(
   avatarUrl: string | null | undefined,
   displayName: string,
   size = 44,
+  options?: { executionHighlight?: boolean },
 ): Promise<string> {
   const url = avatarUrl?.trim()
   if (url) {
     try {
-      const dataUrl = await loadImageAsCircularMarker(url, size)
+      const dataUrl = await loadImageAsCircularMarker(url, size, options)
       if (dataUrl) return dataUrl
     } catch {
       /* fallback below */
     }
   }
-  return renderInitialsDataUrl(displayName || '?', size)
+  return renderInitialsDataUrl(displayName || '?', size, options)
 }
 
-function loadImageAsCircularMarker(url: string, size: number): Promise<string> {
+function loadImageAsCircularMarker(
+  url: string,
+  size: number,
+  options?: { executionHighlight?: boolean },
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
       try {
-        resolve(renderImageDataUrl(img, size))
+        resolve(renderImageDataUrl(img, size, options))
       } catch (e) {
         reject(e)
       }

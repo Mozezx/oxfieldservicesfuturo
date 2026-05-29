@@ -12,6 +12,9 @@ export interface CreateProjectPayload {
   clientEmail?: string
   submit?: boolean
   templateId?: string
+  latitude?: number
+  longitude?: number
+  geofenceRadiusM?: number
   phases?: {
     name: string
     order: number
@@ -30,6 +33,9 @@ export interface Project {
   createdAt: string
   /** Portal URL when API has CLIENT_PORTAL_URL */
   publicUrl?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  geofenceRadiusM?: number | null
   organization?: { id?: string; name: string } | null
   /** Last optional identify submission from public portal */
   publicPortalIdentifiedAt?: string | null
@@ -116,19 +122,28 @@ export interface ProjectReport {
 
 export async function fetchProjectsList(
   status?: string,
-  opts?: { cursor?: string },
+  opts?: { cursor?: string; active?: boolean },
 ): Promise<Project[]> {
   const params: Record<string, string | number> = { take: 100 }
   if (status) params.status = status
   if (opts?.cursor) params.cursor = opts.cursor
+  if (opts?.active) params.active = 'true'
   const { data } = await api.get('/projects', { params })
   return (Array.isArray(data) ? data : data?.data ?? data?.items ?? []) as Project[]
 }
 
-export function useProjects(status?: string) {
+export function useProjects(status?: string, opts?: { active?: boolean }) {
   return useQuery({
-    queryKey: ['projects', status],
-    queryFn: () => fetchProjectsList(status),
+    queryKey: ['projects', status, opts?.active ?? false],
+    queryFn: () => fetchProjectsList(status, { active: opts?.active }),
+  })
+}
+
+export function useMapProjects() {
+  return useQuery({
+    queryKey: ['projects', 'map', 'active'],
+    queryFn: () => fetchProjectsList(undefined, { active: true }),
+    staleTime: 60_000,
   })
 }
 
@@ -290,10 +305,19 @@ export function useProjectReportStatus(projectId: string, reportId: string) {
 export function usePatchProjectPhase(projectId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { phaseId: string; assignedWorkerId: string | null }) => {
+    mutationFn: async (input: {
+      phaseId: string
+      assignedWorkerId?: string | null
+      scheduledStartAt?: string | null
+      scheduledEndAt?: string | null
+    }) => {
+      const body: Record<string, unknown> = {}
+      if ('assignedWorkerId' in input) body.assignedWorkerId = input.assignedWorkerId
+      if ('scheduledStartAt' in input) body.scheduledStartAt = input.scheduledStartAt
+      if ('scheduledEndAt' in input) body.scheduledEndAt = input.scheduledEndAt
       const { data } = await api.patch<Phase>(
         `/projects/${projectId}/phases/${input.phaseId}`,
-        { assignedWorkerId: input.assignedWorkerId },
+        body,
       )
       return data
     },
@@ -305,7 +329,7 @@ export function usePatchProjectPhase(projectId: string) {
           ...previous,
           phases: previous.phases.map((ph) =>
             ph.id === input.phaseId
-              ? { ...ph, assignedWorkerId: input.assignedWorkerId }
+              ? { ...ph, ...input }
               : ph,
           ),
         })
@@ -319,6 +343,47 @@ export function usePatchProjectPhase(projectId: string) {
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects', projectId] })
+      qc.invalidateQueries({ queryKey: ['assignments', 'project', projectId] })
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+  })
+}
+
+export interface UpdateProjectPayload {
+  title?: string
+  location?: string
+  budget?: number
+  deadline?: string
+  latitude?: number | null
+  longitude?: number | null
+  geofenceRadiusM?: number | null
+}
+
+export function useUpdateProject(projectId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: UpdateProjectPayload) => {
+      const { data } = await api.patch<Project>(`/projects/${projectId}`, payload)
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['projects'] })
+      qc.invalidateQueries({ queryKey: ['projects', projectId] })
+    },
+  })
+}
+
+/** Apaga uma obra. O backend só permite remover obras em rascunho (draft). */
+export function useDeleteProject() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/projects/${id}`)
+      return id
+    },
+    onSettled: (id) => {
+      qc.invalidateQueries({ queryKey: ['projects'] })
+      if (id) qc.removeQueries({ queryKey: ['projects', id] })
     },
   })
 }

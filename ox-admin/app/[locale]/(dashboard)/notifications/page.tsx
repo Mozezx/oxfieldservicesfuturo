@@ -144,7 +144,7 @@ function NotifCard({
 
   return (
     <li
-      className={`group relative flex gap-4 rounded-xl border bg-surface px-4 py-4 shadow-sm transition-all hover:shadow-md ${
+      className={`group relative flex w-full gap-4 rounded-xl border bg-surface px-4 py-4 shadow-sm transition-all hover:shadow-md ${
         unread ? s.borderColor : 'border-border'
       }`}
     >
@@ -253,7 +253,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col min-h-full">
       <Header title={t('title')} />
-      <div className="p-6 space-y-6 max-w-3xl">
+      <div className="p-6 space-y-6 w-full">
 
         {/* Hero banner */}
         <div className="rounded-xl bg-sidebar-bg px-6 py-5 flex items-center justify-between gap-4">
@@ -331,7 +331,7 @@ export default function NotificationsPage() {
               return (
                 <section key={key}>
                   <GroupLabel label={groupLabels[key]} />
-                  <ul className="mt-3 space-y-2">
+                  <ul className="mt-3 w-full space-y-2">
                     {group.map((n) => (
                       <NotifCard
                         key={n.id}

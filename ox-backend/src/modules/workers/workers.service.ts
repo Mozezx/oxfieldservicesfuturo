@@ -168,7 +168,11 @@ export class WorkersService {
     });
   }
 
-  async listWorkersWithLocations(params: { available?: boolean; recentMinutes?: number }) {
+  async listWorkersWithLocations(params: {
+    available?: boolean;
+    recentMinutes?: number;
+    inExecutionOnly?: boolean;
+  }) {
     const where: any = {
       location: {
         isNot: null,
@@ -186,18 +190,53 @@ export class WorkersService {
       };
     }
 
-    const workers = await this.prisma.worker.findMany({
-      where,
-      orderBy: { rating: 'desc' },
-      include: {
-        user: {
-          select: { id: true, name: true, email: true, avatarUrl: true },
+    const [workers, activePhases] = await Promise.all([
+      this.prisma.worker.findMany({
+        where,
+        orderBy: { rating: 'desc' },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, avatarUrl: true },
+          },
+          location: true,
         },
-        location: true,
-      },
-    });
+      }),
+      this.prisma.projectPhase.findMany({
+        where: {
+          status: 'in_progress',
+          assignedWorkerId: { not: null },
+        },
+        select: {
+          assignedWorkerId: true,
+          name: true,
+          project: { select: { id: true, title: true } },
+        },
+      }),
+    ]);
 
-    return workers.map((worker) => this.formatWorker(worker));
+    const executionByWorker = new Map<
+      string,
+      { phaseName: string; projectId: string; projectTitle: string }
+    >();
+    for (const phase of activePhases) {
+      if (!phase.assignedWorkerId) continue;
+      executionByWorker.set(phase.assignedWorkerId, {
+        phaseName: phase.name,
+        projectId: phase.project.id,
+        projectTitle: phase.project.title,
+      });
+    }
+
+    let rows = workers.map((worker) => ({
+      ...this.formatWorker(worker),
+      activeExecution: executionByWorker.get(worker.id) ?? null,
+    }));
+
+    if (params.inExecutionOnly) {
+      rows = rows.filter((worker) => worker.activeExecution);
+    }
+
+    return rows;
   }
 
   async assertWorkerRole(userId: string) {

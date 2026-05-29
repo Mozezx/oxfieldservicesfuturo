@@ -1865,13 +1865,13 @@ abstract class AppLocalizations {
   /// No description provided for @redeemSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Cole o link enviado pelo administrador ou insira o token do convite.'**
+  /// **'Cole o link do portal do cliente ou o link de convite enviado pelo administrador.'**
   String get redeemSubtitle;
 
   /// No description provided for @redeemInputHint.
   ///
   /// In pt, this message translates to:
-  /// **'https://app.ox.example/i/... ou token'**
+  /// **'https://app.ox.example/p/... ou /i/... ou token'**
   String get redeemInputHint;
 
   /// No description provided for @redeemAddByLink.

@@ -1,0 +1,1768 @@
+Delivered-To: numlock1247@gmail.com
+Received: by 2002:a02:c772:0:b0:5de:50de:bc99 with SMTP id k18csp4027608jao;
+        Thu, 14 May 2026 10:59:34 -0700 (PDT)
+X-Received: by 2002:a05:620a:450c:b0:8d7:5735:fe59 with SMTP id af79cd13be357-911cf3fc373mr83133885a.18.1778781573989;
+        Thu, 14 May 2026 10:59:33 -0700 (PDT)
+ARC-Seal: i=1; a=rsa-sha256; t=1778781573; cv=none;
+        d=google.com; s=arc-20240605;
+        b=gMXj86i0ZPA0Zp5bg+9GlZyUMmDY1bM/Wc8G9tcZSPRtMeGTddY3P79v+WJPtOw3Dg
+         SUEaqSvqH91uSzfYZzaRVk8N4nb7GWYI+BeeNr9rL4nHq25Cxbu+uzWT4caRIlZnSmJz
+         BlT9eZzU5W0bujMCBxiXbj8UBSAuSRqTcnGmLzYjSFF1x66leL4DDedvNpNCZ2+t7Nx1
+         0+pqIEtG59XYsE/6a/5Qv2+NiN6zX+X+cTkX2DFitAS7ge9S5pE3o4iHA8dvaEucT38j
+         zHImg1lVkStx9HMiypEeOdWYh0YuRsTi+I4c5Sr6T8UXrLQlWRSJMR6/puaLVutYMjHk
+         313g==
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;
+        h=to:list-unsubscribe-post:list-unsubscribe:subject:message-id
+         :mime-version:from:date:dkim-signature:dkim-signature;
+        bh=JT3hoGfsCohs0KHxWgufNhdADiK3Im3CT2FslQFqUMM=;
+        fh=OgxXfNHgbBqHWck51dG2PJJkruQUU8GvnicDmvp59uM=;
+        b=MkPry/sPp8Eo/ndfEYFIY4DTa4unTGv1GM/vv35Pohoc4PcwkyXgSF8hqps6aB5r/x
+         ogNoYYRnnW+tuPzY/3bvK66Qu305WWowJ8DUE7+vMyk/1WgQEzlK8RiOC2bhnAA92tdA
+         BjVlJRhc19CVRbowoptpZZjzcs1JxDS6tMW5y3fIFL9BClPbYsPB1FBQ+sWCmD072HqG
+         KQKKStlL3It3+u3mbjyYlUOESNgxhepwBVGW1oj57pbSh6aqWdE0ZvyTe0fQeFNHL1TZ
+         c2aVnKdcUU9kOoSFvhwAZkb7NZjW5umrD6jLZlUHCJFu/SVjkg7KXwKYJenuChXWGr7/
+         IupQ==;
+        dara=google.com
+ARC-Authentication-Results: i=1; mx.google.com;
+       dkim=pass header.i=@formspree.io header.s=s1 header.b=KohmcHop;
+       dkim=pass header.i=@sendgrid.info header.s=smtpapi header.b=mlT4Mbms;
+       spf=pass (google.com: domain of bounces+5120942-0406-numlock1247=gmail.com@email.formspree.io designates 159.183.160.229 as permitted sender) smtp.mailfrom="bounces+5120942-0406-numlock1247=gmail.com@email.formspree.io";
+       dmarc=pass (p=QUARANTINE sp=QUARANTINE dis=NONE) header.from=formspree.io
+Return-Path: <bounces+5120942-0406-numlock1247=gmail.com@email.formspree.io>
+Received: from o3.ptr6217.formspreemail.com (o3.ptr6217.formspreemail.com. [159.183.160.229])
+        by mx.google.com with ESMTPS id af79cd13be357-910bb21d2f9si440841285a.74.2026.05.14.10.59.33
+        for <numlock1247@gmail.com>
+        (version=TLS1_3 cipher=TLS_AES_128_GCM_SHA256 bits=128/128);
+        Thu, 14 May 2026 10:59:33 -0700 (PDT)
+Received-SPF: pass (google.com: domain of bounces+5120942-0406-numlock1247=gmail.com@email.formspree.io designates 159.183.160.229 as permitted sender) client-ip=159.183.160.229;
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@formspree.io header.s=s1 header.b=KohmcHop;
+       dkim=pass header.i=@sendgrid.info header.s=smtpapi header.b=mlT4Mbms;
+       spf=pass (google.com: domain of bounces+5120942-0406-numlock1247=gmail.com@email.formspree.io designates 159.183.160.229 as permitted sender) smtp.mailfrom="bounces+5120942-0406-numlock1247=gmail.com@email.formspree.io";
+       dmarc=pass (p=QUARANTINE sp=QUARANTINE dis=NONE) header.from=formspree.io
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=formspree.io;
+	h=content-type:date:from:mime-version:subject:list-unsubscribe:
+	list-unsubscribe-post:to:cc:content-type:date:feedback-id:from:subject:to;
+	s=s1; t=1778781572;
+	bh=JT3hoGfsCohs0KHxWgufNhdADiK3Im3CT2FslQFqUMM=;
+	b=KohmcHopSS/wwyLJEdB6Qx+jo16sXnl1/nsMBQRXuodztqfxmWC58BnLvd0K6lvkwvG3
+	e53sXQ8PrXJpXQd8KY2tO2/oyFCoRkBG+zVW/HcrpqdPEEPLOcWB6E3QB2K/kZX8ZiCmww
+	5B5DemcMBOeS2W/d91cwAQGifUNOPAFstTsIFTY+PLy8oeTlVzOkHr7hCYXoFPfaaIYv4N
+	YRzAoGXHMGoAwqMBHqDpHUyC/QzOf1S4xXbeoCxfHwdvpjPg0uLTZl1PZ444f63BoYX6L6
+	s7kCYQ1SgOseC6mAV8wvIYxrspE4zHLE5Zzks4IcPOAFGl+e6GQ7bihz/BEXyhbg==
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=sendgrid.info;
+	h=content-type:date:from:mime-version:subject:list-unsubscribe:
+	list-unsubscribe-post:to:cc:content-type:date:feedback-id:from:subject:to;
+	s=smtpapi; t=1778781572;
+	bh=JT3hoGfsCohs0KHxWgufNhdADiK3Im3CT2FslQFqUMM=;
+	b=mlT4Mbms+xTAYX8ZKvz7oKHtpxDbyKsX3A0b3wSXglZAZleMDQoMI7CvDljpgqMsFRoJ
+	QPS/eZEyUsnmgDH61dmSFSwSJQV4NgW3lYyFP7ckGN0PXsefCZSBwDTYZECudFSvuAmzWl
+	5WYp/EIj3Nv3YbUD9TwRvaw3//IjMat0o=
+Content-Type: multipart/alternative; boundary=4944abf1f563783de1b31a3ef26fc0d11bb179b8f7c9ea1efcbca04658dc
+Date: Thu, 14 May 2026 17:59:32 +0000 (UTC)
+From: Formspree <noreply@formspree.io>
+Mime-Version: 1.0
+Message-ID: <GLoGOzcUQOePpuS0jIyY3A@geopod-ismtpd-113>
+Subject: OXHUB =?UTF-8?Q?=E2=80=94_Respostas_do_Question=C3=A1rio?= de Produto
+List-Unsubscribe: 
+ =?us-ascii?Q?=3C=2F=2Fformspree=2Eio=2Funsubscribe=2F58262e9b736cb11746928fd63cf0a26e88?=
+ =?us-ascii?Q?8950044bfd647dced8f51e8cf0fd09=2FNTMyNjEz?=
+ =?us-ascii?Q?MA=2EBgmuXryHag0EwdyFsAEzpYaTuIA=3Femail=3Dnu?=
+ =?us-ascii?Q?mlock1247=40gmail=2Ecom=3E?=
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+X-SG-EID: 
+ =?us-ascii?Q?u001=2ENRxGIl=2FdF3ZqP77SJQnplg3XfBIsAmvEV6yztIz1n2VGE158OlCSkNDno?=
+ =?us-ascii?Q?S0R4FF67aajAyPGxU=2Fxi4YjnSDGnJLMR=2FAPdn=2Fd?=
+ =?us-ascii?Q?X+fUtAnzKEDWuYRc77JJteRInfABG0V5U+zywNA?=
+ =?us-ascii?Q?n2r2WXhAIiPySXcGMMwsTCfNzlv5FtChct6it1n?=
+ =?us-ascii?Q?T5ewJa60LTvhyy7D5uKGB3MgxSDpnH3fpSFtChT?=
+ =?us-ascii?Q?4YsmFTJAoQ7UtADR0BI2PODGf7J6y5rZnA=2FwEEK?= =?us-ascii?Q?vYwd?=
+To: numlock1247@gmail.com
+X-Entity-ID: u001.RAtKLjhxef8+zyYHAC8iAA==
+
+--4944abf1f563783de1b31a3ef26fc0d11bb179b8f7c9ea1efcbca04658dc
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=iso-8859-1
+Mime-Version: 1.0
+
+Hey there,
+
+Someone just submitted your form on null. Here's what they had to say:
+
+
+1.1 Maior problema para quem contrata:
+O cliente deixa de lidar com problemas de prazo, tratamos desde a compra a =
+aplicao do material, o cliente vai ter acesso do andamento da obra, assim e=
+vita atrasos e mentira para o cliente.
+
+
+1.2 Maior problema para o prestador:
+Para Ambos
+
+
+1.3 Experi=EAncia pessoal:
+Ja passei muito por isso, com a OX Hub isso ser=E1 evitado, os empreiteiros=
+ poder=E3o comprar direto pela app, at=E9 mesmo o trabalhador vai poder com=
+prar material e ferramentas pela app.
+
+
+4.1 Pa=EDs de lan=E7amento:
+BELGICA
+
+
+4.2 Concorrentes:
+Nao tenho conhecimento.
+
+
+4.3 Diferencial da OXHUB:
+Tras inovacao, tem equipe propria e garante a gest=E3o com seguran=E7a e tr=
+ansparencia.
+
+
+5.2 Fonte mais importante no in=EDcio:
+Clientes pr=F3prio, depois repassamos o trabalho para alguns freelances
+
+
+5.3 Faturamento m=EDnimo sustent=E1vel:
+35 mil ao mes
+
+
+6.1 Jornada do cliente:
+Entra na app ou site e se cadastra, dentro ele vai escolher  um plano.
+
+
+6.2 Gest=E3o de problemas:
+O responsavel pela obra tem penalidades.
+
+
+6.3 Confian=E7a no prestador:
+Devido o feedback de cada prestador de servi=E7os inscrito na plataforma.
+
+
+7.1 Funcionalidade =FAnica obrigat=F3ria:
+Conectar cliente e prestadores de servi=E7os freelancers
+
+
+7.2 O que pode esperar:
+Chat em tempo real e um atendimento rapido e efficient cinectando direto ao=
+nresponsavel pela execu=E7=E3o do trabalho.
+
+
+8.1 Vis=E3o a 3 anos:
+A maior plataforma de constru=E7=E3o da B=E9lgica,  a unica que faz desde a=
+ venda ao servi=E7os que o cliente precisa.
+
+
+8.3 Notas adicionais:
+Criar campanha para atrair logistics para ser nossos parceiros e dar forma=
+=E7=E3o para as equipes de terreno. Formar uma especially de esquuadrao da =
+constru=E7=E3o.
+
+
+2.1 Outro tipo de cliente:
+Empreiteiros
+
+
+3.2 Outro valor:
+Transpar=EAncia e seguran=E7a
+
+
+5.1 Outra fonte:
+Clientes pr=F3prios
+
+
+2.1 Tipo de cliente:
+proprietario, condominio, empresa
+
+
+3.1 Tipo de parceiro:
+freelancer, pequena, media, materiais, locadora
+
+
+3.2 O que o parceiro valoriza:
+clientes, pagamento, burocracia, reputacao
+
+
+5.1 Fontes de receita:
+comissao, materiais
+
+
+2.2 Frequ=EAncia de uso:
+mensal
+
+
+2.3 N=EDvel de clareza do cliente:
+vaga
+
+
+3.3 Modelo de pagamento do parceiro:
+ambos
+
+
+7.3 Prazo para lan=E7amento:
+rapido
+
+
+8.2 Investimento externo:
+independente
+
+
+
+Submitted 05:59 PM - 14 May 2026
+---
+
+You are receiving this because you confirmed this email address on <a href=
+=3D"https://formspree.io">Formspree</a>. If you don't remember doing that, =
+or no longer wish to receive these emails, please remove the form on null o=
+r visit //formspree.io/unsubscribe/58262e9b736cb11746928fd63cf0a26e88895004=
+4bfd647dced8f51e8cf0fd09/NTMyNjEzMA.BgmuXryHag0EwdyFsAEzpYaTuIA?email=3Dnum=
+lock1247@gmail.com to unsubscribe from this endpoint.
+--4944abf1f563783de1b31a3ef26fc0d11bb179b8f7c9ea1efcbca04658dc
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset=iso-8859-1
+Mime-Version: 1.0
+
+<!DOCTYPE html
+  PUBLIC "-//W3C//DTD XHTML 1.0 Transitional //EN" "http://www.w3.org/TR/xh=
+tml1/DTD/xhtml1-transitional.dtd">
+
+<html xmlns=3D"http://www.w3.org/1999/xhtml" xmlns:o=3D"urn:schemas-microso=
+ft-com:office:office"
+  xmlns:v=3D"urn:schemas-microsoft-com:vml">
+
+<head>
+  <!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsP=
+erInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+  <meta content=3D"text/html; charset=3Dutf-8" http-equiv=3D"Content-Type" =
+/>
+  <meta content=3D"width=3Ddevice-width" name=3D"viewport" />
+  <!--[if !mso]><!-->
+  <meta content=3D"IE=3Dedge" http-equiv=3D"X-UA-Compatible" />
+  <!--<![endif]-->
+  <title></title>
+  <!--[if !mso]><!-->
+  <!--<![endif]-->
+  <style type=3D"text/css">
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    table,
+    td,
+    tr {
+      vertical-align: top;
+      border-collapse: collapse;
+    }
+
+    * {
+      line-height: inherit;
+    }
+
+    a[x-apple-data-detectors=3Dtrue] {
+      color: inherit !important;
+      text-decoration: none !important;
+    }
+  </style>
+  <style id=3D"media-query" type=3D"text/css">
+    @media (max-width: 620px) {
+
+      .block-grid,
+      .col {
+        min-width: 320px !important;
+        max-width: 100% !important;
+        display: block !important;
+      }
+
+      .block-grid {
+        width: 100% !important;
+      }
+
+      .col {
+        width: 100% !important;
+      }
+
+      .col_cont {
+        margin: 0 auto;
+      }
+
+      img.fullwidth,
+      img.fullwidthOnMobile {
+        max-width: 100% !important;
+      }
+
+      .no-stack .col {
+        min-width: 0 !important;
+        display: table-cell !important;
+      }
+
+      .no-stack.two-up .col {
+        width: 50% !important;
+      }
+
+      .no-stack .col.num2 {
+        width: 16.6% !important;
+      }
+
+      .no-stack .col.num3 {
+        width: 25% !important;
+      }
+
+      .no-stack .col.num4 {
+        width: 33% !important;
+      }
+
+      .no-stack .col.num5 {
+        width: 41.6% !important;
+      }
+
+      .no-stack .col.num6 {
+        width: 50% !important;
+      }
+
+      .no-stack .col.num7 {
+        width: 58.3% !important;
+      }
+
+      .no-stack .col.num8 {
+        width: 66.6% !important;
+      }
+
+      .no-stack .col.num9 {
+        width: 75% !important;
+      }
+
+      .no-stack .col.num10 {
+        width: 83.3% !important;
+      }
+
+      .video-block {
+        max-width: none !important;
+      }
+
+      .mobile_hide {
+        min-height: 0px;
+        max-height: 0px;
+        max-width: 0px;
+        display: none;
+        overflow: hidden;
+        font-size: 0px;
+      }
+
+      .desktop_hide {
+        display: block !important;
+        max-height: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class=3D"clean-body" style=3D"margin: 0; padding: 0; -webkit-text-siz=
+e-adjust: 100%; background-color: #ffffff;">
+<div style=3D"display: none; max-height: 0px; overflow: hidden;">
+You've received a new form submission. --
+</div>
+  <!--[if IE]><div class=3D"ie-browser"><![endif]-->
+  <table bgcolor=3D"#ffffff" cellpadding=3D"0" cellspacing=3D"0" class=3D"n=
+l-container" role=3D"presentation"
+    style=3D"table-layout: fixed; vertical-align: top; min-width: 320px; bo=
+rder-spacing: 0; border-collapse: collapse; mso-table-lspace: 0pt; mso-tabl=
+e-rspace: 0pt; background-color: #ffffff; width: 100%;"
+    valign=3D"top" width=3D"100%">
+    <tbody>
+      <tr style=3D"vertical-align: top;" valign=3D"top">
+        <td style=3D"word-break: break-word; vertical-align: top;" valign=
+=3D"top">
+          <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0" cells=
+pacing=3D"0" border=3D"0"><tr><td align=3D"center" style=3D"background-colo=
+r:#ffffff"><![endif]-->
+          <div style=3D"background-color:transparent;">
+            <div class=3D"block-grid"
+              style=3D"min-width: 320px; max-width: 600px; overflow-wrap: b=
+reak-word; word-wrap: break-word; word-break: break-word; Margin: 0 auto; b=
+ackground-color: #ffffff;">
+              <div style=3D"border-collapse: collapse;display: table;width:=
+ 100%;background-color:#ffffff;">
+                <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background-color:transparent;"><tr=
+><td align=3D"center"><table cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" style=3D"width:600px"><tr class=3D"layout-full-width" style=3D"backgroun=
+d-color:#ffffff"><![endif]-->
+                <!--[if (mso)|(IE)]><td align=3D"center" width=3D"600" styl=
+e=3D"background-color:#ffffff;width:600px; border-top: 0px solid transparen=
+t; border-left: 0px solid transparent; border-bottom: 0px solid transparent=
+; border-right: 0px solid transparent;" valign=3D"top"><table width=3D"100%=
+" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding=
+-right: 0px; padding-left: 0px; padding-top:5px; padding-bottom:5px;"><![en=
+dif]-->
+                <div class=3D"col num12"
+                  style=3D"min-width: 320px; max-width: 600px; display: tab=
+le-cell; vertical-align: top; width: 600px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:5px; padding-bottom:5px; padding-right: =
+0px; padding-left: 0px;">
+                      <!--<![endif]-->
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 30px; padding-bottom: 0px; font-family: Arial, s=
+ans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#555555;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.2;padding-top:30px;pa=
+dding-right:25px;padding-bottom:0px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.2; font-size: 12px; color=
+: #555555; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 14px;">
+                          <p
+                            style=3D"margin: 0; font-size: 24px; line-heigh=
+t: 1.2; word-break: break-word; mso-line-height-alt: 29px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"font-size: 24px;"><strong>New fo=
+rm submission on OXHUB Questionario</strong></span>
+                          </p>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 30px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#555555;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.2;padding-top:10px;pa=
+dding-right:25px;padding-bottom:30px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.2; font-size: 12px; color=
+: #555555; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 14px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.2; word-break: break-word; mso-line-height-alt: 17px; margin-top: 0; m=
+argin-bottom: 0;">
+                            Someone just submitted a form on null. Here's w=
+hat they had to say:
+                          </p>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">1.1 Maior probl=
+ema para quem contrata</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                O cliente deixa de lidar com problemas de p=
+razo, tratamos desde a compra a aplicao do material, o cliente vai ter aces=
+so do andamento da obra, assim evita atrasos e mentira para o cliente.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">1.2 Maior probl=
+ema para o prestador</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Para Ambos
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">1.3 Experi=EAnc=
+ia pessoal</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Ja passei muito por isso, com a OX Hub isso=
+ ser=E1 evitado, os empreiteiros poder=E3o comprar direto pela app, at=E9 m=
+esmo o trabalhador vai poder comprar material e ferramentas pela app.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">4.1 Pa=EDs de l=
+an=E7amento</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                BELGICA
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">4.2 Concorrente=
+s</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Nao tenho conhecimento.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">4.3 Diferencial=
+ da OXHUB</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Tras inovacao, tem equipe propria e garante=
+ a gest=E3o com seguran=E7a e transparencia.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">5.2 Fonte mais =
+importante no in=EDcio</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Clientes pr=F3prio, depois repassamos o tra=
+balho para alguns freelances
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">5.3 Faturamento=
+ m=EDnimo sustent=E1vel</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                35 mil ao mes
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">6.1 Jornada do =
+cliente</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Entra na app ou site e se cadastra, dentro =
+ele vai escolher  um plano.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">6.2 Gest=E3o de=
+ problemas</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                O responsavel pela obra tem penalidades.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">6.3 Confian=E7a=
+ no prestador</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Devido o feedback de cada prestador de serv=
+i=E7os inscrito na plataforma.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">7.1 Funcionalid=
+ade =FAnica obrigat=F3ria</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Conectar cliente e prestadores de servi=E7o=
+s freelancers
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">7.2 O que pode =
+esperar</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Chat em tempo real e um atendimento rapido =
+e efficient cinectando direto aonresponsavel pela execu=E7=E3o do trabalho.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">8.1 Vis=E3o a 3=
+ anos</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                A maior plataforma de constru=E7=E3o da B=
+=E9lgica,  a unica que faz desde a venda ao servi=E7os que o cliente precis=
+a.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">8.3 Notas adici=
+onais</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Criar campanha para atrair logistics para s=
+er nossos parceiros e dar forma=E7=E3o para as equipes de terreno. Formar u=
+ma especially de esquuadrao da constru=E7=E3o.
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">2.1 Outro tipo =
+de cliente</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Empreiteiros
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">3.2 Outro valor=
+</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Transpar=EAncia e seguran=E7a
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">5.1 Outra fonte=
+</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                Clientes pr=F3prios
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">2.1 Tipo de cli=
+ente</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                proprietario, condominio, empresa
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">3.1 Tipo de par=
+ceiro</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                freelancer, pequena, media, materiais, loca=
+dora
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">3.2 O que o par=
+ceiro valoriza</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                clientes, pagamento, burocracia, reputacao
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">5.1 Fontes de r=
+eceita</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                comissao, materiais
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">2.2 Frequ=EAnci=
+a de uso</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                mensal
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">2.3 N=EDvel de =
+clareza do cliente</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                vaga
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">3.3 Modelo de p=
+agamento do parceiro</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                ambos
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">7.3 Prazo para =
+lan=E7amento</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                rapido
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 25px; paddin=
+g-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#000000;font-family:Open Sans, Helve=
+tica Neue, Helvetica, Arial, sans-serif;line-height:1.5;padding-top:10px;pa=
+dding-right:25px;padding-bottom:10px;padding-left:25px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.5; font-size: 12px; color=
+: #000000; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-s=
+erif; mso-line-height-alt: 18px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 21px; margin-top: 0; m=
+argin-bottom: 0;">
+                            <span style=3D"color: #999999;">8.2 Investiment=
+o externo</span>
+                          </p>
+                          <span
+                            style=3D"margin: 0; font-size: 16px; line-heigh=
+t: 1.5; word-break: break-word; mso-line-height-alt: 24px; margin-top: 0; m=
+argin-bottom: 0;font-size: 16px;">
+                           =20
+                             =20
+                                independente
+                             =20
+                           =20
+                          </span>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                     =20
+
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td></tr></table></td></tr></table><![=
+endif]-->
+              </div>
+            </div>
+          </div>
+          <div style=3D"background-color:transparent;">
+            <div class=3D"block-grid mixed-two-up"
+              style=3D"min-width: 320px; max-width: 600px; overflow-wrap: b=
+reak-word; word-wrap: break-word; word-break: break-word; Margin: 0 auto; b=
+ackground-color: #ffffff;">
+              <div style=3D"border-collapse: collapse;display: table;width:=
+ 100%;background-color:#ffffff;">
+                <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background-color:transparent;"><tr=
+><td align=3D"center"><table cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" style=3D"width:600px"><tr class=3D"layout-full-width" style=3D"backgroun=
+d-color:#ffffff"><![endif]-->
+                <!--[if (mso)|(IE)]><td align=3D"center" width=3D"400" styl=
+e=3D"background-color:#ffffff;width:400px; border-top: 0px solid transparen=
+t; border-left: 0px solid transparent; border-bottom: 0px solid transparent=
+; border-right: 0px solid transparent;" valign=3D"top"><table width=3D"100%=
+" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding=
+-right: 15px; padding-left: 15px; padding-top:15px; padding-bottom:5px;"><!=
+[endif]-->
+                <div class=3D"col num8"
+                  style=3D"display: table-cell; vertical-align: top; max-wi=
+dth: 320px; min-width: 400px; width: 400px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:15px; padding-bottom:5px; padding-right:=
+ 15px; padding-left: 15px;">
+                      <!--<![endif]-->
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 10px; paddin=
+g-left: 10px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#999;font-family:Open Sans, Helvetic=
+a Neue, Helvetica, Arial, sans-serif;line-height:1.2;padding-top:10px;paddi=
+ng-right:10px;padding-bottom:10px;padding-left:10px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.2; font-size: 12px; color=
+: #999; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-seri=
+f; mso-line-height-alt: 14px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.2; word-break: break-word; mso-line-height-alt: 17px; margin-top: 0; m=
+argin-bottom: 0;">
+                            Submitted 05:59 PM - 14 May 2026</p>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td><td align=3D"center" width=3D"200"=
+ style=3D"background-color:#ffffff;width:200px; border-top: 0px solid trans=
+parent; border-left: 0px solid transparent; border-bottom: 0px solid transp=
+arent; border-right: 0px solid transparent;" valign=3D"top"><table width=3D=
+"100%" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"pa=
+dding-right: 0px; padding-left: 0px; padding-top:5px; padding-bottom:5px;">=
+<![endif]-->
+                <div class=3D"col num4"
+                  style=3D"display: table-cell; vertical-align: top; max-wi=
+dth: 320px; min-width: 200px; width: 200px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:5px; padding-bottom:5px; padding-right: =
+0px; padding-left: 0px;">
+                      <!--<![endif]-->
+                      <div align=3D"right" class=3D"button-container"
+                        style=3D"padding-top:10px;padding-right:10px;paddin=
+g-bottom:10px;padding-left:10px;">
+                        <a href=3D"https://formspree.io/mark-spam?id=3DMTM2=
+MDkzOTI5.gYNIxRYq6aHmiu-Trb2txY49LMc">
+                          <!--[if mso]><table width=3D"100%" cellpadding=3D=
+"0" cellspacing=3D"0" border=3D"0" style=3D"border-spacing: 0; border-colla=
+pse: collapse; mso-table-lspace:0pt; mso-table-rspace:0pt;"><tr><td style=
+=3D"padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-l=
+eft: 10px" align=3D"right"><v:roundrect xmlns:v=3D"urn:schemas-microsoft-co=
+m:vml" xmlns:w=3D"urn:schemas-microsoft-com:office:word" href=3D"" style=3D=
+"height:25.5pt;width:95.25pt;v-text-anchor:middle;" arcsize=3D"9%" strokewe=
+ight=3D"0.75pt" strokecolor=3D"#808080" fillcolor=3D"#fff"><w:anchorlock/><=
+v:textbox inset=3D"0,0,0,0"><center style=3D"color:#808080; font-family:Ari=
+al, sans-serif; font-size:12px"><![endif]-->
+                          <div
+                            style=3D"text-decoration:none;display:inline-bl=
+ock;color:#808080;background-color:#fff;border-radius:3px;-webkit-border-ra=
+dius:3px;-moz-border-radius:3px;width:auto; width:auto;;border-top:1px soli=
+d #808080;border-right:1px solid #808080;border-bottom:1px solid #808080;bo=
+rder-left:1px solid #808080;padding-top:0px;padding-bottom:0px;font-family:=
+Open Sans, Helvetica Neue, Helvetica, Arial, sans-serif;text-align:center;m=
+so-border-alt:none;word-break:keep-all;">
+                            <span
+                              style=3D"padding-left:10px;padding-right:10px=
+;font-size:12px;display:inline-block;letter-spacing:undefined;"><span
+                                style=3D"line-height: 2.5; word-break: brea=
+k-word; mso-line-height-alt: 32px;"><span
+                                  data-mce-style=3D"font-size: 12px; line-h=
+eight: 24px;"
+                                  style=3D"font-size: 12px; line-height: 24=
+px;">Mark as spam</span></span></span>
+                          </div>
+                          <!--[if mso]></center></v:textbox></v:roundrect><=
+/td></tr></table><![endif]-->
+                        </a>
+                      </div>
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td></tr></table></td></tr></table><![=
+endif]-->
+              </div>
+            </div>
+          </div>
+          <div style=3D"background-color:transparent;">
+            <div class=3D"block-grid"
+              style=3D"min-width: 320px; max-width: 600px; overflow-wrap: b=
+reak-word; word-wrap: break-word; word-break: break-word; Margin: 0 auto; b=
+ackground-color: #ffffff;">
+              <div style=3D"border-collapse: collapse;display: table;width:=
+ 100%;background-color:#ffffff;">
+                <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background-color:transparent;"><tr=
+><td align=3D"center"><table cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" style=3D"width:600px"><tr class=3D"layout-full-width" style=3D"backgroun=
+d-color:#ffffff"><![endif]-->
+                <!--[if (mso)|(IE)]><td align=3D"center" width=3D"600" styl=
+e=3D"background-color:#ffffff;width:600px; border-top: 0px solid transparen=
+t; border-left: 0px solid transparent; border-bottom: 0px solid transparent=
+; border-right: 0px solid transparent;" valign=3D"top"><table width=3D"100%=
+" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding=
+-right: 0px; padding-left: 0px; padding-top:25px; padding-bottom:5px;"><![e=
+ndif]-->
+                <div class=3D"col num12"
+                  style=3D"min-width: 320px; max-width: 600px; display: tab=
+le-cell; vertical-align: top; width: 600px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:25px; padding-bottom:5px; padding-right:=
+ 0px; padding-left: 0px;">
+                      <!--<![endif]-->
+                      <div align=3D"left" class=3D"img-container left fixed=
+width"
+                        style=3D"padding-right: 25px;padding-left: 25px;">
+                        <!--[if mso]><table width=3D"100%" cellpadding=3D"0=
+" cellspacing=3D"0" border=3D"0"><tr style=3D"line-height:0px"><td style=3D=
+"padding-right: 25px;padding-left: 25px;" align=3D"left"><![endif]-->
+                        <div style=3D"font-size:1px;line-height:10px">=A0</=
+div><a href=3D"https://formspree.io"
+                          style=3D"outline:none" tabindex=3D"-1" target=3D"=
+_blank"><img alt=3D"Formspree logo" border=3D"0"
+                            class=3D"left fixedwidth" src=3D"https://formsp=
+ree.io/static/img/formspree-logo2x.png"
+                            style=3D"text-decoration: none; -ms-interpolati=
+on-mode: bicubic; height: auto; border: 0; width: 100%; max-width: 180px; d=
+isplay: block;"
+                            title=3D"Formspree logo" width=3D"180" /></a>
+                        <div style=3D"font-size:1px;line-height:10px">=A0</=
+div>
+                        <!--[if mso]></td></tr></table><![endif]-->
+                      </div>
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td></tr></table></td></tr></table><![=
+endif]-->
+              </div>
+            </div>
+          </div>
+          <div style=3D"background-color:transparent;">
+            <div class=3D"block-grid"
+              style=3D"min-width: 320px; max-width: 600px; overflow-wrap: b=
+reak-word; word-wrap: break-word; word-break: break-word; Margin: 0 auto; b=
+ackground-color: #ffffff;">
+              <div style=3D"border-collapse: collapse;display: table;width:=
+ 100%;background-color:#ffffff;">
+                <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background-color:transparent;"><tr=
+><td align=3D"center"><table cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" style=3D"width:600px"><tr class=3D"layout-full-width" style=3D"backgroun=
+d-color:#ffffff"><![endif]-->
+                <!--[if (mso)|(IE)]><td align=3D"center" width=3D"600" styl=
+e=3D"background-color:#ffffff;width:600px; border-top: 0px solid transparen=
+t; border-left: 0px solid transparent; border-bottom: 0px solid transparent=
+; border-right: 0px solid transparent;" valign=3D"top"><table width=3D"100%=
+" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding=
+-right: 15px; padding-left: 15px; padding-top:5px; padding-bottom:0px;"><![=
+endif]-->
+                <div class=3D"col num12"
+                  style=3D"min-width: 320px; max-width: 600px; display: tab=
+le-cell; vertical-align: top; width: 600px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:5px; padding-bottom:0px; padding-right: =
+15px; padding-left: 15px;">
+                      <!--<![endif]-->
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 10px; paddin=
+g-left: 10px; padding-top: 10px; padding-bottom: 10px; font-family: Arial, =
+sans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#999;font-family:Open Sans, Helvetic=
+a Neue, Helvetica, Arial, sans-serif;line-height:1.2;padding-top:10px;paddi=
+ng-right:10px;padding-bottom:10px;padding-left:10px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.2; font-size: 12px; color=
+: #999; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-seri=
+f; mso-line-height-alt: 14px;">
+                          <p
+                            style=3D"margin: 0; font-size: 14px; line-heigh=
+t: 1.2; word-break: break-word; mso-line-height-alt: 17px; margin-top: 0; m=
+argin-bottom: 0;">
+                            You are receiving this because you confirmed th=
+is email address on Formspree.</p>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td></tr></table></td></tr></table><![=
+endif]-->
+              </div>
+            </div>
+          </div>
+         =20
+          <div style=3D"background-color:transparent;">
+            <div class=3D"block-grid"
+              style=3D"min-width: 320px; max-width: 600px; overflow-wrap: b=
+reak-word; word-wrap: break-word; word-break: break-word; Margin: 0 auto; b=
+ackground-color: #ffffff;">
+              <div style=3D"border-collapse: collapse;display: table;width:=
+ 100%;background-color:#ffffff;">
+                <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background-color:transparent;"><tr=
+><td align=3D"center"><table cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" style=3D"width:600px"><tr class=3D"layout-full-width" style=3D"backgroun=
+d-color:#ffffff"><![endif]-->
+                <!--[if (mso)|(IE)]><td align=3D"center" width=3D"600" styl=
+e=3D"background-color:#ffffff;width:600px; border-top: 0px solid transparen=
+t; border-left: 0px solid transparent; border-bottom: 0px solid transparent=
+; border-right: 0px solid transparent;" valign=3D"top"><table width=3D"100%=
+" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding=
+-right: 15px; padding-left: 15px; padding-top:0px; padding-bottom:5px;"><![=
+endif]-->
+                <div class=3D"col num12"
+                  style=3D"min-width: 320px; max-width: 600px; display: tab=
+le-cell; vertical-align: top; width: 600px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:0px; padding-bottom:5px; padding-right: =
+15px; padding-left: 15px;">
+                      <!--<![endif]-->
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 10px; paddin=
+g-left: 10px; padding-top: 10px; padding-bottom: 0px; font-family: Arial, s=
+ans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#999;font-family:Open Sans, Helvetic=
+a Neue, Helvetica, Arial, sans-serif;line-height:1.2;padding-top:10px;paddi=
+ng-right:10px;padding-bottom:0px;padding-left:10px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.2; font-size: 12px; color=
+: #999; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-seri=
+f; mso-line-height-alt: 14px;">
+                          <p
+                            style=3D"margin: 0; font-size: 13px; line-heigh=
+t: 1.2; word-break: break-word; mso-line-height-alt: 16px; mso-ansi-font-si=
+ze: 14px; margin-top: 0; margin-bottom: 0;">
+                            <span style=3D"font-size: 13px; mso-ansi-font-s=
+ize: 14px;"><strong>Don't want these emails
+                                anymore? No problem!</strong></span>
+                          </p>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td></tr></table></td></tr></table><![=
+endif]-->
+              </div>
+            </div>
+          </div>
+          <div style=3D"background-color:transparent;">
+            <div class=3D"block-grid"
+              style=3D"min-width: 320px; max-width: 600px; overflow-wrap: b=
+reak-word; word-wrap: break-word; word-break: break-word; Margin: 0 auto; b=
+ackground-color: #ffffff;">
+              <div style=3D"border-collapse: collapse;display: table;width:=
+ 100%;background-color:#ffffff;">
+                <!--[if (mso)|(IE)]><table width=3D"100%" cellpadding=3D"0"=
+ cellspacing=3D"0" border=3D"0" style=3D"background-color:transparent;"><tr=
+><td align=3D"center"><table cellpadding=3D"0" cellspacing=3D"0" border=3D"=
+0" style=3D"width:600px"><tr class=3D"layout-full-width" style=3D"backgroun=
+d-color:#ffffff"><![endif]-->
+                <!--[if (mso)|(IE)]><td align=3D"center" width=3D"600" styl=
+e=3D"background-color:#ffffff;width:600px; border-top: 0px solid transparen=
+t; border-left: 0px solid transparent; border-bottom: 0px solid transparent=
+; border-right: 0px solid transparent;" valign=3D"top"><table width=3D"100%=
+" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding=
+-right: 15px; padding-left: 15px; padding-top:0px; padding-bottom:15px;"><!=
+[endif]-->
+                <div class=3D"col num12"
+                  style=3D"min-width: 320px; max-width: 600px; display: tab=
+le-cell; vertical-align: top; width: 600px;">
+                  <div class=3D"col_cont" style=3D"width:100% !important;">
+                    <!--[if (!mso)&(!IE)]><!-->
+                    <div
+                      style=3D"border-top:0px solid transparent; border-lef=
+t:0px solid transparent; border-bottom:0px solid transparent; border-right:=
+0px solid transparent; padding-top:0px; padding-bottom:15px; padding-right:=
+ 15px; padding-left: 15px;">
+                      <!--<![endif]-->
+                      <!--[if mso]><table width=3D"100%" cellpadding=3D"0" =
+cellspacing=3D"0" border=3D"0"><tr><td style=3D"padding-right: 10px; paddin=
+g-left: 10px; padding-top: 0px; padding-bottom: 10px; font-family: Arial, s=
+ans-serif"><![endif]-->
+                      <div
+                        style=3D"color:#999;font-family:Open Sans, Helvetic=
+a Neue, Helvetica, Arial, sans-serif;line-height:1.2;padding-top:0px;paddin=
+g-right:10px;padding-bottom:10px;padding-left:10px;">
+                        <div class=3D"txtTinyMce-wrapper"
+                          style=3D"line-height: 1.2; font-size: 12px; color=
+: #999; font-family: Open Sans, Helvetica Neue, Helvetica, Arial, sans-seri=
+f; mso-line-height-alt: 14px;">
+                          <p
+                            style=3D"margin: 0; font-size: 13px; line-heigh=
+t: 1.2; word-break: break-word; mso-line-height-alt: 16px; mso-ansi-font-si=
+ze: 14px; margin-top: 0; margin-bottom: 0;">
+                            <span style=3D"font-size: 13px; mso-ansi-font-s=
+ize: 14px;">Simply remove the form from your website or <a href=3D"//formsp=
+ree.io/unsubscribe/58262e9b736cb11746928fd63cf0a26e888950044bfd647dced8f51e=
+8cf0fd09/NTMyNjEzMA.BgmuXryHag0EwdyFsAEzpYaTuIA?email=3Dnumlock1247@gmail.c=
+om" rel=3D"noopener" target=3D"_blank">unsubscribe from this
+                                  form's notifications</a>.</span>
+                          </p>
+                        </div>
+                      </div>
+                      <!--[if mso]></td></tr></table><![endif]-->
+                      <!--[if (!mso)&(!IE)]><!-->
+                    </div>
+                    <!--<![endif]-->
+                  </div>
+                </div>
+                <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+                <!--[if (mso)|(IE)]></td></tr></table></td></tr></table><![=
+endif]-->
+              </div>
+            </div>
+          </div>
+         =20
+          <!--[if (mso)|(IE)]></td></tr></table><![endif]-->
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <!--[if (IE)]></div><![endif]-->
+</body>
+
+</html><img src=3D"http://click.formspree.io/wf/open?upn=3Du001.WbnSLvYajUW=
+I8RLvO0ptBhhlmx5Igl3Gg6eBVqhQpLl-2F0C0yJkyNrg104yi-2FIVdE5Gg-2BJpiSfboONlf9=
+W8MLKQTXj2bJuTRi-2BjWEc3jMu7m2-2F-2BqoY5fJ3ujQ83JnvKHcYQJfC3utz1bZpGK0Evt9I=
+ys-2FN990CJ0SG9yzzxSHZ5hNpQSuRE8IHJjZJR-2B-2Be7jYJ1t-2Bl-2FbF-2FT4-2Fu1r9sW=
+ZnJw-3D-3D" alt=3D"" width=3D"1" height=3D"1" border=3D"0" style=3D"height:=
+1px !important;width:1px !important;border-width:0 !important;margin-top:0 =
+!important;margin-bottom:0 !important;margin-right:0 !important;margin-left=
+:0 !important;padding-top:0 !important;padding-bottom:0 !important;padding-=
+right:0 !important;padding-left:0 !important;"/>
+--4944abf1f563783de1b31a3ef26fc0d11bb179b8f7c9ea1efcbca04658dc--

@@ -285,7 +285,6 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                         _PaymentRequiredBanner(l: l),
                         const SizedBox(height: 24),
                       ],
-                      _PaymentSection(project: project),
                     ]),
                   ),
                 ),

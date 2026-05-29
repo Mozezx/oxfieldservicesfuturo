@@ -12,10 +12,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme_colors.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../execution/time/widgets/phase_timer_compact.dart';
 import '../jobs/jobs_provider.dart';
 import '../notifications/notifications_provider.dart';
 import '../profile/profile_provider.dart';
-import 'crew_context_provider.dart';
 import 'recent_work_images_provider.dart';
 
 class HomeTab extends ConsumerWidget {
@@ -32,9 +32,8 @@ class HomeTab extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(workerProfileProvider);
           await evictWorkerJobsListCaches(ref);
-          ref.invalidate(activeJobsProvider);
+          ref.invalidate(workerJobsProvider);
           ref.invalidate(recentWorkImagesProvider);
-          ref.invalidate(crewContextProvider);
           ref.invalidate(notificationsListProvider);
           ref.invalidate(unreadNotificationsCountProvider);
         },
@@ -57,8 +56,6 @@ class HomeTab extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _WorkspaceSection(jobsAsync: jobsAsync),
             ),
-
-            const SliverToBoxAdapter(child: _MyTeamSection()),
 
             // Extra bottom padding for floating nav bar
             const SliverToBoxAdapter(child: SizedBox(height: 120)),
@@ -296,350 +293,6 @@ class _QuickActionTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MyTeamSection extends ConsumerWidget {
-  const _MyTeamSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppLocalizations.of(context)!;
-    final async = ref.watch(crewContextProvider);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionHeader(title: t.homeTeamSectionTitle),
-          const SizedBox(height: 12),
-          async.when(
-            loading: () => Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: context.ox.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.ox.divider),
-              ),
-              child: Shimmer.fromColors(
-                baseColor: context.ox.surface2,
-                highlightColor: context.ox.surface3,
-                child: Container(
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: context.ox.surface2,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-            ),
-            error: (_, __) => _teamEmptyCard(t.homeTeamEmpty, context),
-            data: (payload) {
-              final hasProjects = payload.projectTeams.isNotEmpty;
-              final hasCrews = payload.crews.isNotEmpty;
-              if (!hasProjects && !hasCrews) {
-                return _teamEmptyCard(t.homeTeamEmpty, context);
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (hasProjects) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        t.homeProjectPeersTitle,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: context.ox.textMuted,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ),
-                    ...payload.projectTeams.map(
-                      (pt) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: _ProjectTeamCard(team: pt),
-                      ),
-                    ),
-                  ],
-                  if (hasCrews) ...[
-                    if (hasProjects) const SizedBox(height: 6),
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 8, top: hasProjects ? 4 : 0),
-                      child: Text(
-                        t.homeCrewGroupsTitle,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: context.ox.textMuted,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ),
-                    ...payload.crews.map(
-                      (c) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: _CrewCard(crew: c),
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _teamEmptyCard(String message, BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.ox.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.users, size: 18, color: context.ox.textMuted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: context.ox.textMuted,
-                fontSize: 13,
-                fontFamily: 'Inter',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String _memberInitials(String name) {
-  final t = name.trim();
-  if (t.isEmpty) return '?';
-  final parts = t.split(RegExp(r'\s+'));
-  if (parts.length >= 2) {
-    final a = parts[0].isNotEmpty ? parts[0][0] : '';
-    final b = parts[1].isNotEmpty ? parts[1][0] : '';
-    return ('$a$b').toUpperCase();
-  }
-  if (t.length >= 2) return t.substring(0, 2).toUpperCase();
-  return t[0].toUpperCase();
-}
-
-/// Compact trailing avatars: max 4 slots; if more than 4 members, shows 3 faces + "+N".
-class _MemberAvatarRow extends StatelessWidget {
-  const _MemberAvatarRow({required this.members});
-
-  final List<CrewContextMember> members;
-
-  static const double _size = 28;
-
-  @override
-  Widget build(BuildContext context) {
-    if (members.isEmpty) return const SizedBox.shrink();
-
-    final showOverflow = members.length > 4;
-    final visible = showOverflow ? members.take(3).toList() : members;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < visible.length; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
-          _MemberAvatarChip(member: visible[i]),
-        ],
-        if (showOverflow) ...[
-          const SizedBox(width: 4),
-          Container(
-            width: _size,
-            height: _size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.ox.surface2,
-              shape: BoxShape.circle,
-              border: Border.all(color: context.ox.divider),
-            ),
-            child: Text(
-              '+${members.length - 3}',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: context.ox.textMuted,
-                fontFamily: 'Inter',
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _MemberAvatarChip extends StatelessWidget {
-  const _MemberAvatarChip({required this.member});
-
-  final CrewContextMember member;
-
-  @override
-  Widget build(BuildContext context) {
-    const size = _MemberAvatarRow._size;
-    final initials = _memberInitials(member.name);
-    final url = member.avatarUrl?.trim();
-
-    final ring = BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(
-        color: member.isMe ? AppColors.primary : context.ox.divider,
-        width: member.isMe ? 1.5 : 1,
-      ),
-    );
-
-    final fallback = _initialsFallback(initials, member.isMe, context);
-    Widget child;
-    if (url != null && url.isNotEmpty) {
-      child = ClipOval(
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: OxCachedNetworkImage(
-            imageUrl: url,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            placeholderBorderRadius: size / 2,
-            errorWidget: (_, __, ___) => fallback,
-          ),
-        ),
-      );
-    } else {
-      child = fallback;
-    }
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: ring,
-      clipBehavior: Clip.antiAlias,
-      child: child,
-    );
-  }
-
-  Widget _initialsFallback(String initials, bool isMe, BuildContext context) {
-    return Container(
-      width: _MemberAvatarRow._size,
-      height: _MemberAvatarRow._size,
-      color: isMe ? AppColors.primary : context.ox.surface2,
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: isMe ? Colors.white : context.ox.textMuted,
-          fontFamily: 'Inter',
-        ),
-      ),
-    );
-  }
-}
-
-class _ProjectTeamCard extends StatelessWidget {
-  const _ProjectTeamCard({required this.team});
-  final ProjectTeamContext team;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = team.project;
-    return InkWell(
-      onTap: () => context.push('/jobs/${p.id}'),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: context.ox.surface,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              LucideIcons.folderKanban,
-              size: 18,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                p.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: context.ox.textStrong,
-                  fontFamily: 'Inter',
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _MemberAvatarRow(members: team.members),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CrewCard extends StatelessWidget {
-  const _CrewCard({required this.crew});
-  final CrewContextCrew crew;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.ox.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            LucideIcons.users,
-            size: 18,
-            color: AppColors.primary,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              crew.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: context.ox.textStrong,
-                fontFamily: 'Inter',
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _MemberAvatarRow(members: crew.members),
-        ],
       ),
     );
   }
@@ -887,72 +540,188 @@ class _WorkspaceSection extends StatefulWidget {
 }
 
 class _WorkspaceSectionState extends State<_WorkspaceSection> {
-  int _filterIndex = 0;
+  // 0 = Todos, 1 = Hoje, 2 = Amanhã
+  int _dateFilterIndex = 0;
 
-  List<JobModel> _applyFilter(List<JobModel> jobs) {
-    switch (_filterIndex) {
-      case 1:
-        return jobs.where((j) => j.isExecuting).toList();
-      default:
-        return jobs;
+  List<({JobModel job, JobPhaseModel phase})> _extractPhases(List<JobModel> jobs) {
+    final result = <({JobModel job, JobPhaseModel phase})>[];
+    for (final job in jobs) {
+      for (final phase in job.phases) {
+        if (!['completed', 'validated', 'rejected'].contains(phase.status)) {
+          result.add((job: job, phase: phase));
+        }
+      }
     }
+    result.sort((a, b) {
+      final aRunning = a.phase.status == 'in_progress';
+      final bRunning = b.phase.status == 'in_progress';
+      if (aRunning != bRunning) return aRunning ? -1 : 1;
+      final aDate = a.phase.scheduledStartAt;
+      final bDate = b.phase.scheduledStartAt;
+      if (aDate == null && bDate == null) return 0;
+      if (aDate == null) return 1;
+      if (bDate == null) return -1;
+      return aDate.compareTo(bDate);
+    });
+    if (_dateFilterIndex > 0) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final tomorrow = today.add(const Duration(days: 1));
+      return result.where((e) {
+        final date = e.phase.scheduledStartAt;
+        if (date == null) return false;
+        // Convert to local time before extracting date parts (API returns UTC)
+        final local = date.toLocal();
+        final d = DateTime(local.year, local.month, local.day);
+        switch (_dateFilterIndex) {
+          case 1:
+            return d == today;
+          case 2:
+            return d == tomorrow;
+          default:
+            return true;
+        }
+      }).toList();
+    }
+    return result;
   }
+
+  // Index 3 = "Sem Fases" mode; 0-2 are date filters
+  static const int _kPhaselessIndex = 3;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final filters = [
-      t.homeFilterRecent,
-      t.homeFilterActive,
-      t.homeFilterFavorites,
+    final dateFilterLabels = [
+      t.homeDateFilterAll,
+      t.homeDateFilterToday,
+      t.homeDateFilterTomorrow,
     ];
+
+    // Detect phaseless jobs from current data (null when loading/error)
+    final phaselessJobs = widget.jobsAsync.valueOrNull
+            ?.where((j) => j.phases.isEmpty)
+            .toList() ??
+        [];
+    final hasPhaselessJobs = phaselessJobs.isNotEmpty;
+
+    final isPhaselessMode = _dateFilterIndex == _kPhaselessIndex;
+    final isDateFiltered = _dateFilterIndex > 0 && !isPhaselessMode;
+    final isAnyFiltered = _dateFilterIndex > 0;
+
+    final currentLabel = isPhaselessMode
+        ? t.homeDateFilterPhaseless
+        : dateFilterLabels[_dateFilterIndex];
+    final currentIcon =
+        isPhaselessMode ? LucideIcons.folderX : LucideIcons.calendarDays;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionHeader(
-            title: t.homeMyWork,
-            onSeeAll: () => context.go('/projects'),
-          ),
-          const SizedBox(height: 12),
-          // Filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: List.generate(filters.length, (i) {
-                final selected = _filterIndex == i;
-                return Padding(
-                  padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _filterIndex = i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : context.ox.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: selected ? AppColors.primary : context.ox.divider,
-                        ),
+          // Header + filter in same row
+          Row(
+            children: [
+              Expanded(
+                child: _SectionHeader(
+                  title: t.homeMyWork,
+                ),
+              ),
+              PopupMenuButton<int>(
+                onSelected: (v) => setState(() => _dateFilterIndex = v),
+                color: context.ox.surface2,
+                elevation: 8,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: context.ox.divider),
+                ),
+                offset: const Offset(0, 40),
+                itemBuilder: (_) {
+                  final items = <PopupMenuEntry<int>>[];
+                  // Date filter options
+                  for (var i = 0; i < dateFilterLabels.length; i++) {
+                    final isSelected = _dateFilterIndex == i;
+                    items.add(PopupMenuItem<int>(
+                      value: i,
+                      height: 40,
+                      child: _FilterMenuRow(
+                        label: dateFilterLabels[i],
+                        isSelected: isSelected,
                       ),
-                      child: Text(
-                        filters[i],
+                    ));
+                  }
+                  // "Sem Fases" option — only when relevant
+                  if (hasPhaselessJobs) {
+                    items.add(const PopupMenuDivider(height: 8));
+                    final isSelected = isPhaselessMode;
+                    items.add(PopupMenuItem<int>(
+                      value: _kPhaselessIndex,
+                      height: 40,
+                      child: _FilterMenuRow(
+                        label: t.homeDateFilterPhaseless,
+                        isSelected: isSelected,
+                        icon: LucideIcons.folderX,
+                        badge: phaselessJobs.length,
+                      ),
+                    ));
+                  }
+                  return items;
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: isAnyFiltered
+                        ? AppColors.primary.withValues(alpha: 0.12)
+                        : context.ox.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isAnyFiltered
+                          ? AppColors.primary.withValues(alpha: 0.55)
+                          : context.ox.divider,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        currentIcon,
+                        size: 13,
+                        color: isAnyFiltered
+                            ? AppColors.primary
+                            : context.ox.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        currentLabel,
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: selected ? Colors.white : context.ox.textMuted,
+                          fontSize: 12,
+                          fontWeight: isAnyFiltered
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: isAnyFiltered
+                              ? AppColors.primary
+                              : context.ox.textMuted,
                           fontFamily: 'Inter',
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        LucideIcons.chevronDown,
+                        size: 11,
+                        color: isAnyFiltered
+                            ? AppColors.primary
+                            : context.ox.textMuted,
+                      ),
+                    ],
                   ),
-                );
-              }),
-            ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          // Jobs list
           widget.jobsAsync.when(
             loading: () => Column(
               children: List.generate(
@@ -972,25 +741,44 @@ class _WorkspaceSectionState extends State<_WorkspaceSection> {
                 );
               }
               return _ErrorCard(
-                message:
-                    UserErrorMessage.from(e, Localizations.localeOf(context)),
+                message: UserErrorMessage.from(e, Localizations.localeOf(context)),
               );
             },
             data: (jobs) {
-              final filtered = _applyFilter(jobs);
-              if (filtered.isEmpty) {
+              // "Sem Fases" mode: show projects with no phases
+              if (isPhaselessMode) {
+                if (phaselessJobs.isEmpty) {
+                  return OxEmptyState(
+                    icon: LucideIcons.folderX,
+                    title: t.homeNoPhaselessProjects,
+                    subtitle: t.homeNoPhaselessProjectsSubtitle,
+                  );
+                }
+                return Column(
+                  children: phaselessJobs
+                      .map((job) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _PhaselessJobCard(job: job),
+                          ))
+                      .toList(),
+                );
+              }
+
+              // Date filter mode
+              final phases = _extractPhases(jobs);
+              if (phases.isEmpty) {
                 return OxEmptyState(
-                  icon: LucideIcons.briefcase,
+                  icon: LucideIcons.layers,
                   title: t.homeNoProjectFound,
                   subtitle: t.homeNoProjectFoundSubtitle,
                 );
               }
               return Column(
-                children: filtered
-                    .take(5)
-                    .map((j) => Padding(
+                children: phases
+                    .take(8)
+                    .map((e) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _ProjectCard(job: j),
+                          child: _PhaseCard(job: e.job, phase: e.phase),
                         ))
                     .toList(),
               );
@@ -998,6 +786,228 @@ class _WorkspaceSectionState extends State<_WorkspaceSection> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ─── Filter menu row helper ──────────────────────────────────────────────────
+
+class _FilterMenuRow extends StatelessWidget {
+  const _FilterMenuRow({
+    required this.label,
+    required this.isSelected,
+    this.icon,
+    this.badge,
+  });
+
+  final String label;
+  final bool isSelected;
+  final IconData? icon;
+  final int? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 18,
+          child: isSelected
+              ? Icon(LucideIcons.check, size: 13, color: AppColors.primary)
+              : (icon != null
+                  ? Icon(icon, size: 13, color: context.ox.textMuted)
+                  : null),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            color: isSelected ? AppColors.primary : context.ox.textStrong,
+            fontFamily: 'Inter',
+          ),
+        ),
+        if (badge != null && badge! > 0) ...[
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$badge',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+                fontFamily: 'Inter',
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ─── Phaseless job card ──────────────────────────────────────────────────────
+
+class _PhaselessJobCard extends StatelessWidget {
+  const _PhaselessJobCard({required this.job});
+
+  final JobModel job;
+
+  static const _kChipColor = Color(0xFFFF9500);
+  static const _kGradientStart = Color(0xFF1F0D00);
+  static const _kGradientEnd = Color(0xFF4A2400);
+
+  String? _deadlineLabel() {
+    final d = job.deadline;
+    if (d == null) return null;
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final deadline = _deadlineLabel();
+
+    return GestureDetector(
+      onTap: () => context.push('/jobs/${job.id}'),
+      child: Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [_kGradientStart, _kGradientEnd],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Stack(
+        children: [
+          // Decorative circle — mirrors _PhaseCard
+          Positioned(
+            right: -20,
+            top: -20,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.05),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top row: chip + deadline
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _kChipColor.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                          color: _kChipColor.withValues(alpha: 0.50)),
+                    ),
+                    child: Text(
+                      t.homeDateFilterPhaseless.toUpperCase(),
+                      style: const TextStyle(
+                        color: _kChipColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Inter',
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (deadline != null) ...[
+                    const Icon(LucideIcons.calendarDays,
+                        size: 12, color: Colors.white54),
+                    const SizedBox(width: 4),
+                    Text(
+                      deadline,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Inter',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 12),
+              // Main content row
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          job.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Inter',
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        if (job.location.isNotEmpty)
+                          Row(
+                            children: [
+                              const Icon(LucideIcons.mapPin,
+                                  size: 11, color: Colors.white38),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  job.location,
+                                  style: const TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 12,
+                                    fontFamily: 'Inter',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Icon placeholder — replaces phase thumbnail
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.10)),
+                    ),
+                    child: const Icon(LucideIcons.folderX,
+                        size: 22, color: _kChipColor),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
     );
   }
 }
@@ -1010,43 +1020,59 @@ bool _isNoProjectsError(Object error) {
   return false;
 }
 
-// ─── Project Card ─────────────────────────────────────────────────────────────
+// ─── Phase Card ───────────────────────────────────────────────────────────────
 
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.job});
+class _PhaseCard extends StatelessWidget {
+  const _PhaseCard({required this.job, required this.phase});
   final JobModel job;
+  final JobPhaseModel phase;
 
-  String _statusLabel(AppLocalizations t) {
-    switch (job.status) {
-      case 'in_execution':
-        return t.statusInExecution;
-      case 'contract_signed':
-        return t.statusContractSigned;
-      case 'active_escrow':
-        return t.statusActiveEscrow;
-      case 'matched':
-        return t.projectStatusAwaiting;
-      case 'closing':
-        return t.projectStatusClosing;
-      case 'closed':
-        return t.projectStatusClosed;
+  String _phaseStatusLabel(AppLocalizations t) {
+    switch (phase.status) {
+      case 'in_progress':
+        return t.phaseStatusInProgress;
+      case 'under_review':
+        return t.phaseStatusUnderReview;
+      case 'pending':
+        return t.phaseStatusPending;
       default:
-        return job.status;
+        return phase.status;
     }
+  }
+
+  Color _statusColor() {
+    switch (phase.status) {
+      case 'in_progress':
+        return const Color(0xFF22D3EE);
+      case 'under_review':
+        return const Color(0xFFF59E0B);
+      default:
+        return Colors.white54;
+    }
+  }
+
+  String? _scheduledTime() {
+    final start = phase.scheduledStartAt;
+    final end = phase.scheduledEndAt;
+    if (start == null) return null;
+    final startStr = '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+    if (end == null) return startStr;
+    final endStr = '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+    return '$startStr–$endStr';
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final progress = job.phases.isEmpty
-        ? 0.0
-        : job.completedPhases / job.phases.length;
+    final canTimer = phase.status == 'pending' || phase.status == 'in_progress';
+    final scheduledTime = _scheduledTime();
+
     return GestureDetector(
-      onTap: () => context.push('/jobs/${job.id}'),
+      onTap: () => context.push('/execution/${phase.id}'),
       child: Container(
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF0B5C6B), Color(0xFF14B8C8)],
+            colors: [Color(0xFF0F2744), Color(0xFF1A3F6F)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -1060,109 +1086,183 @@ class _ProjectCard extends StatelessWidget {
               right: -20,
               top: -20,
               child: Container(
-                width: 120,
-                height: 120,
+                width: 100,
+                height: 100,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: Colors.white.withValues(alpha: 0.06),
                 ),
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Status chip
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _statusLabel(t).toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Inter',
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Title
-                Text(
-                  job.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Inter',
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (job.phases.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Fase ${job.completedPhases + 1} de ${job.phases.length}',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Progress
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            backgroundColor: Colors.white.withValues(alpha: 0.25),
-                            valueColor: const AlwaysStoppedAnimation(Colors.white),
-                            minHeight: 6,
-                          ),
+                // Top row: status chip + scheduled time
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _statusColor().withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: _statusColor().withValues(alpha: 0.5)),
+                      ),
+                      child: Text(
+                        _phaseStatusLabel(t).toUpperCase(),
+                        style: TextStyle(
+                          color: _statusColor(),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Inter',
+                          letterSpacing: 0.5,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                    ),
+                    const Spacer(),
+                    if (scheduledTime != null) ...[
+                      const Icon(LucideIcons.clock3, size: 12, color: Colors.white54),
+                      const SizedBox(width: 4),
                       Text(
-                        '${(progress * 100).round()}%',
+                        scheduledTime,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                           fontFamily: 'Inter',
                         ),
                       ),
                     ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                // Continue button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () => context.push('/jobs/${job.id}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.primaryDark,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Inter',
+                    if (canTimer) ...[
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: PhaseTimerCompact(
+                          phaseId: phase.id,
+                          variant: TimerCompactVariant.onGradient,
+                          startOnTapWhenIdle: true,
+                          canStart: canTimer,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Phase name + thumbnail
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            phase.name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Inter',
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          // Phase order + project name
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Fase ${phase.order}',
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  job.title,
+                                  style: const TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 12,
+                                    fontFamily: 'Inter',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    icon: const Icon(LucideIcons.play, size: 16),
-                    label: const Text('Continuar'),
-                  ),
+                    Builder(builder: (context) {
+                      final thumbEvidence = phase.evidences
+                          .where((e) => e.isImage)
+                          .fold<JobCoverEvidence?>(null, (_, e) => _ ?? e);
+                      if (thumbEvidence == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: OxCachedNetworkImage(
+                            imageUrl: thumbEvidence.url,
+                            width: 64,
+                            height: 64,
+                            fit: BoxFit.cover,
+                            placeholderBorderRadius: 10,
+                            memCacheWidth: 128,
+                            memCacheHeight: 128,
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
                 ),
+                const SizedBox(height: 16),
+                // Action buttons
+                if (canTimer)
+                  GestureDetector(
+                    onTap: () {},
+                    behavior: HitTestBehavior.opaque,
+                    child: PhaseTimerCompactActions(
+                      phaseId: phase.id,
+                      homeProjectCard: true,
+                      canStart: canTimer,
+                    ),
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => context.push('/execution/${phase.id}'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Inter',
+                        ),
+                      ),
+                      icon: const Icon(LucideIcons.arrowRight, size: 16),
+                      label: const Text('Ver Fase'),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -1171,6 +1271,8 @@ class _ProjectCard extends StatelessWidget {
     );
   }
 }
+
+// ─── Project Card Skeleton ─────────────────────────────────────────────────────
 
 class _ProjectCardSkeleton extends StatelessWidget {
   const _ProjectCardSkeleton();
@@ -1181,7 +1283,7 @@ class _ProjectCardSkeleton extends StatelessWidget {
       baseColor: context.ox.surface2,
       highlightColor: context.ox.surface3,
       child: Container(
-        height: 190,
+        height: 230,
         decoration: BoxDecoration(
           color: context.ox.surface2,
           borderRadius: BorderRadius.circular(14),

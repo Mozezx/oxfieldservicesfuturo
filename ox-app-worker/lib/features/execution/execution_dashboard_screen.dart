@@ -26,7 +26,7 @@ class ExecutionDashboardScreen extends ConsumerWidget {
         color: AppColors.accent,
         onRefresh: () async {
           await evictWorkerJobsListCaches(ref);
-          ref.invalidate(activeJobsProvider);
+          ref.invalidate(workerJobsProvider);
           ref.invalidate(activePhasesProvider);
         },
         child: groupsAsync.when(
