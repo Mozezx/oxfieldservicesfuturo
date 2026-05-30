@@ -42,7 +42,7 @@ export function spreadMapMarkerPositions<T extends { location: MapPoint }>(
 
   const result: Array<T & { displayLocation: MapPoint }> = []
 
-  for (const group of groups.values()) {
+  for (const group of Array.from(groups.values())) {
     const total = group.length
     group.forEach((item, index) => {
       const { latitude, longitude } = item.location

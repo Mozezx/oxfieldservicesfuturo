@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
@@ -13,7 +13,7 @@ import { useProjects } from '@/lib/queries/useProjects'
 import { useAuthMe } from '@/lib/queries/useAuthMe'
 import { Download, PlusCircle } from 'lucide-react'
 
-export default function ProjectsPage() {
+function ProjectsPageInner() {
   const t = useTranslations('projects')
   const tCommon = useTranslations('common')
   const tNav = useTranslations('nav')
@@ -133,5 +133,13 @@ export default function ProjectsPage() {
         </Card>
       </div>
     </>
+  )
+}
+
+export default function ProjectsPage() {
+  return (
+    <Suspense>
+      <ProjectsPageInner />
+    </Suspense>
   )
 }
