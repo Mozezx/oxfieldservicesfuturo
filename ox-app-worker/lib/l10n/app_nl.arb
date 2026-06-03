@@ -551,6 +551,7 @@
   "homeDateFilterToday": "Vandaag",
   "homeDateFilterTomorrow": "Morgen",
   "homeDateFilterPhaseless": "Geen Fases",
+  "homeOpenExecution": "Uitvoering openen",
   "homeNoPhaselessProjects": "Geen projecten zonder fases",
   "homeNoPhaselessProjectsSubtitle": "Al uw projecten hebben geconfigureerde fasen",
   "homeNoAssignedProjectTitle": "Nog geen project toegewezen",

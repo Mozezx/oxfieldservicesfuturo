@@ -545,6 +545,9 @@ export class PhasesService {
 
     // Sincronizar PhaseAssignment quando assignedWorkerId é setado via PATCH (caminho 1:1 legado)
     const oldWorkerId = phase.assignedWorkerId;
+    // Membros (além do líder legado) que perderam a atribuição nesta operação —
+    // usado para limpar o ProjectAssignment de quem ficou sem fases no projeto.
+    const clearedMemberIds: string[] = [];
     if (hasAssigned) {
       if (workerId) {
         // Upsert do lead (soft-restore se existia removido)
@@ -576,6 +579,7 @@ export class PhasesService {
         });
         if (active.length > 0) {
           const workerIds = active.map((a) => a.workerId);
+          clearedMemberIds.push(...workerIds);
           const tracked = await this.prisma.phaseTimeSession.findMany({
             where: { phaseId, workerId: { in: workerIds }, totalActiveMs: { gt: RECORD_MIN_TRACKED_MS } },
             select: { workerId: true },
@@ -659,17 +663,35 @@ export class PhasesService {
         });
     }
 
-    // Auto-remove ProjectAssignment se worker não tiver mais fases neste projeto
-    if (hasAssigned && workerId === null && oldWorkerId) {
-      const remaining = await this.prisma.projectPhase.count({
-        where: { projectId, assignedWorkerId: oldWorkerId, id: { not: phaseId } },
-      });
-      if (remaining === 0) {
-        await this.prisma.projectAssignment.updateMany({
-          where: { projectId, workerId: oldWorkerId, removedAt: null },
-          data: { removedAt: new Date(), removedBy: adminUserId },
-        });
-        this.eventEmitter.emit('worker.removed_from_project', { projectId, workerId: oldWorkerId });
+    // Auto-remove ProjectAssignment de quem ficou sem fases neste projeto.
+    // Cobre o líder legado (oldWorkerId) E os demais membros da equipe que
+    // foram limpos ao devolver a fase à bandeja — caso contrário esses membros
+    // mantinham o ProjectAssignment, o projeto continuava na lista deles e a
+    // fase (agora sem responsável) reaparecia via fallback "mostrar todas".
+    if (hasAssigned && workerId === null) {
+      const candidates = new Set<string>(clearedMemberIds);
+      if (oldWorkerId) candidates.add(oldWorkerId);
+      for (const candidateId of candidates) {
+        // Tem fase como responsável legado (assignedWorkerId) ou como membro ativo?
+        const [legacyPhases, activeMember] = await Promise.all([
+          this.prisma.projectPhase.count({
+            where: { projectId, assignedWorkerId: candidateId, id: { not: phaseId } },
+          }),
+          this.prisma.phaseAssignment.count({
+            where: {
+              workerId: candidateId,
+              removedAt: null,
+              phase: { projectId, id: { not: phaseId } },
+            },
+          }),
+        ]);
+        if (legacyPhases === 0 && activeMember === 0) {
+          await this.prisma.projectAssignment.updateMany({
+            where: { projectId, workerId: candidateId, removedAt: null },
+            data: { removedAt: new Date(), removedBy: adminUserId },
+          });
+          this.eventEmitter.emit('worker.removed_from_project', { projectId, workerId: candidateId });
+        }
       }
     }
 

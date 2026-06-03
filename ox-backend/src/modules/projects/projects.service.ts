@@ -468,8 +468,13 @@ export class ProjectsService {
           status: true,
           order: true,
           amount: true,
+          assignedWorkerId: true,
           scheduledStartAt: true,
           scheduledEndAt: true,
+          phaseAssignments: {
+            where: { removedAt: null },
+            select: { workerId: true },
+          },
           evidences: {
             take: 1,
             orderBy: { uploadedAt: 'desc' },
@@ -587,6 +592,10 @@ export class ProjectsService {
         phases: {
           orderBy: { order: 'asc' },
           include: {
+            phaseAssignments: {
+              where: { removedAt: null },
+              select: { workerId: true },
+            },
             evidences: {
               select: { id: true, type: true, url: true, uploadedAt: true },
             },
@@ -2146,13 +2155,31 @@ export class ProjectsService {
       availableEvents,
       phases: (() => {
         const allPhases: any[] = project.phases ?? [];
-        const anyAssigned = allPhases.some((p: any) => p.assignedWorkerId != null);
+        // Uma fase é "atribuída" ao worker se ele for o responsável legado
+        // (assignedWorkerId) OU um membro ativo da fase (phaseAssignments).
+        // Sem o segundo critério, fases atribuídas a uma equipe só apareciam
+        // para o líder (espelhado em assignedWorkerId) e ficavam invisíveis
+        // para os demais membros da equipe.
+        const isMine = (p: any) =>
+          p.assignedWorkerId === viewerWorkerId ||
+          (p.phaseAssignments ?? []).some(
+            (a: any) => a.workerId === viewerWorkerId,
+          );
+        const anyAssigned = allPhases.some(
+          (p: any) =>
+            p.assignedWorkerId != null ||
+            (p.phaseAssignments ?? []).length > 0,
+        );
         const filtered =
           viewerWorkerId && anyAssigned
-            ? allPhases.filter((p: any) => p.assignedWorkerId === viewerWorkerId)
+            ? allPhases.filter(isMine)
             : allPhases;
         return filtered.map((phase: any) => {
-          const { _count: _omitPhaseCount, ...phaseRest } = phase;
+          const {
+            _count: _omitPhaseCount,
+            phaseAssignments: _omitPhaseAssignments,
+            ...phaseRest
+          } = phase;
           return {
             ...phaseRest,
             amount: Number(phase.amount),

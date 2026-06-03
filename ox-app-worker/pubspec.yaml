@@ -40,6 +40,9 @@ dependencies:
   intl: ^0.20.0
   percent_indicator: ^4.2.3
 
+  # Compartilhamento nativo (share sheet do SO)
+  share_plus: ^10.0.0
+
   # Stripe Connect onboarding (link externo)
   url_launcher: ^6.2.6
   http_parser: ^4.0.2

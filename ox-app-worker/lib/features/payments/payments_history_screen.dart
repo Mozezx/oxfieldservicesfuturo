@@ -164,9 +164,8 @@ class _PaymentsHistoryScreenState extends ConsumerState<PaymentsHistoryScreen>
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        const SizedBox(height: 80),
+                        const SizedBox(height: 48),
                         OxEmptyState(
-                          icon: LucideIcons.wallet,
                           title: t.paymentsEmpty,
                           subtitle: t.paymentsEmptySubtitle,
                         ),

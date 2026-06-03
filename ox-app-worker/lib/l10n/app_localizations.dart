@@ -2840,6 +2840,12 @@ abstract class AppLocalizations {
   /// **'Sem Fases'**
   String get homeDateFilterPhaseless;
 
+  /// No description provided for @homeOpenExecution.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir execução'**
+  String get homeOpenExecution;
+
   /// No description provided for @homeNoPhaselessProjects.
   ///
   /// In pt, this message translates to:

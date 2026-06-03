@@ -849,6 +849,7 @@
     "statTotal": "Totaal gereedschap",
     "statInUse": "In gebruik",
     "statCategories": "Categorieën",
+    "inUseEmpty": "Op dit moment is er niets uitgeleend.",
     "empty": "Nog geen gereedschap.",
     "loading": "Laden…",
     "free": "Beschikbaar",

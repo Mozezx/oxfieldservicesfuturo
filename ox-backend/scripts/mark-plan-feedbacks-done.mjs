@@ -12,24 +12,25 @@ config({ path: '.env.local', override: true });
 
 const prisma = new PrismaClient();
 
-/** Prefixos de 8 chars do id UUID no quadro. */
+/** Prefixos de 8 chars do id UUID no quadro. Lote 3 (PLANO_MELHORIAS_FEEDBACK_3.md). */
 const MARK_DONE = [
-  'a3c697a1', // BUG1
-  '7933f014', // BUG1 dup
-  'f4fec19d', // B1
-  'cb2edfe2', // A3
-  '406be30a', // A6
-  '67bcdd35', // A2
-  '31dff753', // W2
-  '15490001', // D1
-  'd857a5b6', // A1
-  'd9016436', // A4
-  'd0ccfc1a', // C1
-  '3ed130b0', // A5
-  '7a59ab80', // BUG2
+  'be3f59d4', // BUG1 — card não fixa na faixa da equipe
+  'be20da15', // BUG2 — arrastar fase de equipe → worker
+  '52ca5f14', // BUG3 — modal de edição na lane de equipe
+  'ad502127', // BUG4 — redimensionar fase na lane de equipe
+  'be9bab6e', // BUG5 — handle de redimensionar a bandeja
+  'de8ac445', // BUG6 — registros de tempo zerados
+  '8315517d', // BUG7 — modal "Eliminar equipe?"
+  'e102e5ae', // S1  — filtro "Equipes": ocultar estados vazios de worker
+  'f528d745', // M1  — tocar no tempo p/ play/pause + 1 botão
+  '5fab3cfb', // M2  — multi-seleção na galeria
+  '9f5f4e37', // M3  — qualidade da câmera interna
+  '1e6074ff', // M4  — compactar "Nova cobrança"
+  '476fb175', // N1  — ícones de equipe na lane do worker sozinho
+  'c3a48795', // N2  — card "fantasma" REG na lane
 ];
 
-const MARK_DISMISSED = ['a58c9b0f']; // teste
+const MARK_DISMISSED = [];
 
 async function patchByPrefixes(prefixes, status) {
   let updated = 0;

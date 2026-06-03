@@ -12,10 +12,12 @@ export function ToolCatalogImage(props: {
   alt: string
   fill?: boolean
   className?: string
+  /** Disparado quando a imagem falha ao carregar (URL quebrada). */
+  onError?: () => void
   /** Ignorado — mantido por compatibilidade com chamadas antigas */
   sizes?: string
 }) {
-  const { src, alt, fill, className } = props
+  const { src, alt, fill, className, onError } = props
 
   if (fill) {
     return (
@@ -25,9 +27,19 @@ export function ToolCatalogImage(props: {
         className={cn('absolute inset-0 h-full w-full', className)}
         loading="lazy"
         decoding="async"
+        onError={onError}
       />
     )
   }
 
-  return <img src={src} alt={alt} className={className} loading="lazy" decoding="async" />
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      decoding="async"
+      onError={onError}
+    />
+  )
 }

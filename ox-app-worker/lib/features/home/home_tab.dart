@@ -1159,217 +1159,197 @@ class _PhaseCard extends StatelessWidget {
     final start = phase.scheduledStartAt;
     final end = phase.scheduledEndAt;
     if (start == null) return null;
-    final startStr = '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+    final startStr = '${start.toLocal().hour.toString().padLeft(2, '0')}:${start.toLocal().minute.toString().padLeft(2, '0')}';
     if (end == null) return startStr;
-    final endStr = '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+    final endStr = '${end.toLocal().hour.toString().padLeft(2, '0')}:${end.toLocal().minute.toString().padLeft(2, '0')}';
     return '$startStr–$endStr';
   }
+
+  JobCoverEvidence? _coverEvidence() =>
+      phase.evidences.where((e) => e.isImage).fold<JobCoverEvidence?>(null, (_, e) => _ ?? e);
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final canTimer = phase.status == 'pending' || phase.status == 'in_progress';
     final scheduledTime = _scheduledTime();
+    final cover = _coverEvidence();
 
     return GestureDetector(
       onTap: () => context.push('/execution/${phase.id}'),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0F2744), Color(0xFF1A3F6F)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Stack(
-          children: [
-            // Decorative circle
-            Positioned(
-              right: -20,
-              top: -20,
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.06),
-                ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: SizedBox(
+          // Altura fixa para o card com imagem de fundo
+          child: Stack(
+            children: [
+              // ── Fundo: imagem de evidência ou gradiente fallback ──
+              Positioned.fill(
+                child: cover != null
+                    ? OxCachedNetworkImage(
+                        imageUrl: cover.url,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 800,
+                      )
+                    : const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF0F2744), Color(0xFF1A3F6F)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                      ),
               ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top row: status chip + scheduled time
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: _statusColor().withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _statusColor().withValues(alpha: 0.5)),
-                      ),
-                      child: Text(
-                        _phaseStatusLabel(t).toUpperCase(),
-                        style: TextStyle(
-                          color: _statusColor(),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Inter',
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    if (scheduledTime != null) ...[
-                      const Icon(LucideIcons.clock3, size: 12, color: Colors.white54),
-                      const SizedBox(width: 4),
-                      Text(
-                        scheduledTime,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ],
-                    if (canTimer) ...[
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 158),
-                        child: PhaseTimerCompact(
-                          phaseId: phase.id,
-                          variant: TimerCompactVariant.onGradient,
-                          tapToToggle: true,
-                          canStart: canTimer,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 12),
-                // Phase name + thumbnail
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            phase.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Inter',
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          // Phase order + project name
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  'Fase ${phase.order}',
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Inter',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  job.title,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                    fontFamily: 'Inter',
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Builder(builder: (context) {
-                      final thumbEvidence = phase.evidences
-                          .where((e) => e.isImage)
-                          .fold<JobCoverEvidence?>(null, (_, e) => _ ?? e);
-                      if (thumbEvidence == null) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: OxCachedNetworkImage(
-                            imageUrl: thumbEvidence.url,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            placeholderBorderRadius: 10,
-                            memCacheWidth: 128,
-                            memCacheHeight: 128,
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                // Action buttons
-                if (canTimer)
-                  GestureDetector(
-                    onTap: () {},
-                    behavior: HitTestBehavior.opaque,
-                    child: PhaseTimerCompactActions(
-                      phaseId: phase.id,
-                      homeProjectCard: true,
-                      canStart: canTimer,
-                    ),
-                  )
-                else
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => context.push('/execution/${phase.id}'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: 0.15),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        textStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                      icon: const Icon(LucideIcons.arrowRight, size: 16),
-                      label: const Text('Ver Fase'),
+
+              // ── Scrim gradiente sobre a imagem (topo transparente → base opaca) ──
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: cover != null ? 0.30 : 0.0),
+                        Colors.black.withValues(alpha: cover != null ? 0.82 : 0.0),
+                      ],
                     ),
                   ),
-              ],
-            ),
-          ],
+                ),
+              ),
+
+              // ── Conteúdo ──
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Top row: status chip + horário + timer
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _statusColor().withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: _statusColor().withValues(alpha: 0.55)),
+                          ),
+                          child: Text(
+                            _phaseStatusLabel(t).toUpperCase(),
+                            style: TextStyle(
+                              color: _statusColor(),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Inter',
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        if (scheduledTime != null) ...[
+                          const Icon(LucideIcons.clock3, size: 12, color: Colors.white60),
+                          const SizedBox(width: 4),
+                          Text(
+                            scheduledTime,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ],
+                        if (canTimer) ...[
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 158),
+                            child: PhaseTimerCompact(
+                              phaseId: phase.id,
+                              variant: TimerCompactVariant.onGradient,
+                              tapToToggle: true,
+                              canStart: canTimer,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Nome da fase + obra
+                    Text(
+                      phase.name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Inter',
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'Fase ${phase.order}',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            job.title,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontFamily: 'Inter',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Botão "Abrir execução" (substitui "Concluir fase")
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => context.push('/execution/${phase.id}'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(44),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                        icon: const Icon(LucideIcons.zap, size: 16),
+                        label: Text(t.homeOpenExecution),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

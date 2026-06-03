@@ -849,6 +849,7 @@
     "statTotal": "Total tools",
     "statInUse": "In use",
     "statCategories": "Categories",
+    "inUseEmpty": "Nothing is checked out right now.",
     "empty": "No tools yet.",
     "loading": "Loading…",
     "free": "Available",

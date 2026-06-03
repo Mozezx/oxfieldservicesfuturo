@@ -1579,6 +1579,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get homeDateFilterPhaseless => 'Geen Fases';
 
   @override
+  String get homeOpenExecution => 'Uitvoering openen';
+
+  @override
   String get homeNoPhaselessProjects => 'Geen projecten zonder fases';
 
   @override

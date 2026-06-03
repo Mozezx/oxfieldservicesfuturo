@@ -22,7 +22,6 @@ import '../camera/camera_screen.dart' show CameraSessionArgs;
 import 'execution_provider.dart';
 import 'native_camera_helpers.dart';
 import 'time/widgets/phase_timer_card.dart';
-import 'voice_comment_sheet.dart';
 
 Color _phaseStatusColor(String status) {
   switch (status) {
@@ -469,10 +468,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                       },
                     ),
                   ],
-                  const SizedBox(height: 28),
-                  // Phase timer (M8) — owns starting/pausing/completing the
-                  // phase via the time-tracking module. Visible while the
-                  // phase is workable (pending or in_progress).
+                  const SizedBox(height: 16),
                   if (phase.status == 'pending' ||
                       phase.status == 'in_progress') ...[
                     PhaseTimerCard(
@@ -482,7 +478,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                       canStart: phase.status == 'pending' ||
                           phase.status == 'in_progress',
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                   ],
                   if (phase.status == 'pending') ...[
                     if (startState is AsyncError) ...[
@@ -723,24 +719,7 @@ class PhaseExecutionScreen extends ConsumerWidget {
                             ],
                         ],
                       ),
-                    if (phase.status == 'in_progress') ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          await _runAiWalkthrough(context, ref, phase.id, t);
-                        },
-                        icon: const Icon(LucideIcons.mic, size: 18),
-                        label: Text(t.phaseAiWalkthroughButton),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(50),
-                          foregroundColor: AppColors.accent,
-                          side: BorderSide(
-                            color: AppColors.accent.withValues(alpha: 0.4),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     if (phase.status == 'in_progress')
                       OxButton(
                         label: t.phaseSubmitButton,
@@ -787,174 +766,6 @@ class PhaseExecutionScreen extends ConsumerWidget {
           );
         },
       ),
-    );
-  }
-
-  Future<void> _runAiWalkthrough(
-    BuildContext context,
-    WidgetRef ref,
-    String phaseId,
-    AppLocalizations t,
-  ) async {
-    final audioPath = await showVoiceCommentSheet(context);
-    if (audioPath == null || audioPath.isEmpty || !context.mounted) return;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(t.phaseAiWalkthroughProcessing),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    try {
-      final items = await ref.refresh(aiChecklistProvider(phaseId).future);
-      if (!context.mounted) return;
-      Navigator.of(context).pop();
-      await _showGeneratedChecklist(context, ref, phaseId, items, t);
-    } catch (_) {
-      if (!context.mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t.phaseAiWalkthroughError),
-          backgroundColor: AppColors.warning,
-        ),
-      );
-    }
-  }
-
-  Future<void> _showGeneratedChecklist(
-    BuildContext context,
-    WidgetRef ref,
-    String phaseId,
-    List<AiChecklistItem> items,
-    AppLocalizations t,
-  ) async {
-    final local = items
-        .map(
-          (e) => AiWalkthroughChecklistItem(
-            label: e.label,
-            requiresPhoto: e.requiresPhoto,
-            checked: true,
-          ),
-        )
-        .toList();
-    if (local.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t.phaseAiWalkthroughEmpty)),
-      );
-      return;
-    }
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.ox.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 16,
-                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.phaseAiWalkthroughSheetTitle,
-                      style: TextStyle(
-                        color: ctx.ox.textStrong,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Inter',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 360),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: local.length,
-                        itemBuilder: (context, index) {
-                          final item = local[index];
-                          return CheckboxListTile(
-                            value: item.checked,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              item.label,
-                              softWrap: true,
-                              maxLines: 8,
-                            ),
-                            subtitle: item.requiresPhoto
-                                ? Text(t.phaseAiWalkthroughRequiresPhoto)
-                                : null,
-                            onChanged: (value) => setModalState(
-                              () {
-                                local[index] = AiWalkthroughChecklistItem(
-                                  label: item.label,
-                                  requiresPhoto: item.requiresPhoto,
-                                  checked: value ?? false,
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: Text(t.phaseAiWalkthroughDiscard),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () {
-                              ref
-                                  .read(evidenceDraftProvider(phaseId).notifier)
-                                  .setAiWalkthroughChecklist(local);
-                              Navigator.of(ctx).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(t.phaseAiWalkthroughSaved),
-                                ),
-                              );
-                            },
-                            child: Text(t.phaseAiWalkthroughSave),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 

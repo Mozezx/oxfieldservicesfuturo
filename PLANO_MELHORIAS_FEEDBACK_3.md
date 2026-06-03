@@ -3,7 +3,7 @@
 > Origem: tabela `Feedback` (Supabase **local**, `127.0.0.1:54322`). Snapshot de **2026-06-02** + adendo de **2026-06-03** (3 novos feedbacks N1–N3).
 > Continuação de [PLANO_MELHORIAS_FEEDBACK.md](PLANO_MELHORIAS_FEEDBACK.md) (lote 1 ✅) e [PLANO_MELHORIAS_FEEDBACK_2.md](PLANO_MELHORIAS_FEEDBACK_2.md) (lote 2 ✅).
 > Total no quadro: 68 feedbacks → 48 `done`, 2 `dismissed`, **18 abertos acionáveis** (cobertos abaixo).
-> **Estado:** BUG1–BUG7 e S1 implementados (✅) — falta só rodar o `mark-plan-feedbacks-done.mjs` (ainda `open` no DB). Os 3 novos (N1–N3) surgiram **testando essas correções** (2 são follow-ups diretos de BUG2/BUG6).
+> **Estado (2026-06-03):** BUG1–BUG7, S1, M1–M4 e N1–N2 implementados (✅) e marcados `done` no quadro (via `mark-plan-feedbacks-done.mjs`). **Abertos:** S2, S3, L1, N3.
 > Todos os prints/anotações (`shot` + overlay `draw`) foram baixados e compostos para confirmar visualmente o elemento. Marque ✅ cada item ao concluir.
 
 > **Nota de processo:** antes de iniciar a implementação de **qualquer item de UI**, invocar a skill `/frontend-design` (instrução global do projeto).
@@ -33,8 +33,8 @@
 | M3 | Melhorar a qualidade da câmera interna | 🟩 | câmera | S–M | ✅ |
 | M4 | Compactar a tela "Nova cobrança" (menos rolagem) | 🟦 | `/invoices/new` | M | ✅ |
 | L1 | Redesign UX da página admin "Ferramentas" | 🟦 | `/tools` | L | ⬜ |
-| **N1** | Ícones de equipe no card da lane do worker sozinho (follow-up BUG2) | 🟦+backend | `/matching` | XS–S | ⬜ |
-| **N2** | Card "fantasma" de fase sem horário (REG) na lane (follow-up BUG6) | 🟦+backend | `/matching` | S | ⬜ |
+| **N1** | Ícones de equipe no card da lane do worker sozinho (follow-up BUG2) | 🟦+backend | `/matching` | XS–S | ✅ |
+| **N2** | Card "fantasma" de fase sem horário (REG) na lane (follow-up BUG6) | 🟦+backend | `/matching` | S | ✅ |
 | **N3** | Botão/círculo solto na tela "Meus Pagamentos" | 🟩 | `/profile` | XS–S | ⬜ |
 
 > **Tema dominante (BUG1–BUG4):** a **faixa de equipe** ([CrewRow.tsx](ox-admin/components/features/dispatch/CrewRow.tsx)) é uma re-implementação **parcial** da lane de worker. O `PhaseCard` já suporta `onClick` (editar) e `onResizeStart` (redimensionar), mas o `CrewTimelineRow` os renderiza **sem** esses handlers, e o `<CrewRow>` é montado **sem** `onScheduleClick`/`onRescheduleEnd` ([DispatchPage.tsx:611-617](ox-admin/components/features/dispatch/DispatchPage.tsx#L611-L617)). Resolver os 4 itens = dar à faixa de equipe paridade com [WorkerRow.tsx](ox-admin/components/features/dispatch/WorkerRow.tsx).
@@ -155,13 +155,13 @@
 
 > Surgiram em 2026-06-03 ao validar as correções. N1 e N2 são **regressões/polish** diretos do trabalho de crew-lane (BUG2/BUG6); convém resolvê-los junto com aquele código enquanto está fresco.
 
-### N1 — Ícones de equipe não devem aparecer no card da lane do worker sozinho ⬜
+### N1 — Ícones de equipe não devem aparecer no card da lane do worker sozinho ✅
 - **Feedback (`476fb175`):** "estes ícones não devem aparecer no card na lane do worker sozinho" — `/pt/matching` (🟦). Print: dois cards na lane do **manos** (10h–12h) ainda exibindo o stack de avatares de membros (**"M M"**).
 - **Diagnóstico (follow-up de BUG2):** ao mover uma fase de equipe → worker individual, o card herda os avatares de membros. O `PhaseCard` renderiza o `MemberAvatarStack` (e o ícone de líder `Crown`) quando `phase.isTeam && phase.members?.length > 0` ([PhaseCard.tsx:199-203](ox-admin/components/features/dispatch/PhaseCard.tsx#L199-L203) e [265-269](ox-admin/components/features/dispatch/PhaseCard.tsx#L265-L269)). Numa lane de worker sozinho isso não faz sentido — o `clearCrew` (BUG2) provavelmente não está zerando `isTeam`/`members` no payload do board.
 - **Ação:** no desfazer de equipe ([phases.service.ts](ox-backend/src/modules/phases/phases.service.ts) `clearCrew`) garantir `isTeam=false` e `members` vazio (ou só o worker restante) na projeção do board ([dispatch.service.ts](ox-backend/src/modules/dispatch/dispatch.service.ts)); como cinto-e-suspensório, suprimir o `MemberAvatarStack` quando o card está numa `worker-row`.
 - **Esforço:** XS–S.
 
-### N2 — Remover card "fantasma" de fase sem horário (REG) na lane ⬜
+### N2 — Remover card "fantasma" de fase sem horário (REG) na lane ✅
 - **Feedback (`c3a48795`):** "deve ser removida esta última fase card fantasma" — `/pt/matching` (🟦). Print: card "F1 - dfgdf" com badge **"Sem horário" + "REG"** encostado no extremo esquerdo da lane do **mozzi**.
 - **Diagnóstico (follow-up de BUG6):** sobrou um **registro sem horário** sendo desenhado como bloco placeholder à esquerda da lane (`unscheduled.map(...)` em [WorkerRow.tsx:207-220](ox-admin/components/features/dispatch/WorkerRow.tsx#L207-L220)). Um `phase.record === true` é histórico — não deveria entrar na lista de fases agendáveis/`unscheduled` da timeline.
 - **Ação:** filtrar `phase.record` do array `unscheduled` em [WorkerRow.tsx](ox-admin/components/features/dispatch/WorkerRow.tsx) (e [CrewRow.tsx](ox-admin/components/features/dispatch/CrewRow.tsx)), ou não devolver records sem `scheduledStartAt` em [dispatch.service.ts](ox-backend/src/modules/dispatch/dispatch.service.ts). Confirmar que não sobra leftover após reassign/`clearCrew`.

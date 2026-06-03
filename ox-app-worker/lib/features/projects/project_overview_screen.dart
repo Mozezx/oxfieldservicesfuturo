@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/api/api_endpoints.dart';
 import '../../core/errors/user_error_message.dart';
@@ -584,8 +585,6 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
                       },
                     ),
                   ),
-                const SizedBox(height: 20),
-                _PromoCard(subtitle: t.homeHeaderSubtitle),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -664,15 +663,28 @@ class _ProjectOverviewScreenState extends ConsumerState<ProjectOverviewScreen> {
   }
 
   Future<void> _onShare(BuildContext context) async {
-    final shareLink = 'oxfield://project/${widget.projectId}';
-    await Clipboard.setData(ClipboardData(text: shareLink));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Link do projeto copiado para a area de transferencia.'),
-        backgroundColor: AppColors.success,
-      ),
-    );
+    final job = ref.read(jobDetailProvider(widget.projectId)).valueOrNull;
+    final title = job?.title ?? 'Projeto';
+    final link = 'oxfield://project/${widget.projectId}';
+    final text = '$title\n$link';
+
+    // Obter posição do botão para iPad (sharePositionOrigin obrigatório no iOS tablet)
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+
+    try {
+      await Share.share(text, subject: title, sharePositionOrigin: origin);
+    } catch (_) {
+      // Fallback: copiar para área de transferência
+      await Clipboard.setData(ClipboardData(text: link));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Link copiado para a área de transferência.'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
   }
 
   Future<void> _onComment(BuildContext context) async {
@@ -1437,63 +1449,6 @@ class _TagChip extends StatelessWidget {
             fontFamily: 'Inter',
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PromoCard extends StatelessWidget {
-  const _PromoCard({required this.subtitle});
-
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.ox.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.ox.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Impress your customers',
-            style: TextStyle(
-              color: context.ox.textStrong,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: TextStyle(
-              color: context.ox.textMuted,
-              fontSize: 14,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: context.ox.textStrong,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Text(
-              'Share an Update',
-              style: TextStyle(
-                color: context.ox.scaffold,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Inter',
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

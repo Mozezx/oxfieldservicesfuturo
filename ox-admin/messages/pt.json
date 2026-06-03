@@ -850,6 +850,7 @@
     "statTotal": "Total de ferramentas",
     "statInUse": "Em uso",
     "statCategories": "Categorias",
+    "inUseEmpty": "Nada em uso no momento.",
     "empty": "Nenhuma ferramenta cadastrada.",
     "loading": "A carregar…",
     "free": "Disponível",

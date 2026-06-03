@@ -1578,6 +1578,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeDateFilterPhaseless => 'Sin Fases';
 
   @override
+  String get homeOpenExecution => 'Abrir ejecución';
+
+  @override
   String get homeNoPhaselessProjects => 'Sin proyectos sin fases';
 
   @override

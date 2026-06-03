@@ -14,6 +14,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { AssignmentsService } from '../assignments/assignments.service';
 import { ContractsService } from '../contracts/contracts.service';
+import { PhaseAssignmentsService } from '../phase-assignments/phase-assignments.service';
 import { AddCrewMemberDto } from './dto/add-crew-member.dto';
 import { AssignCrewToProjectDto } from './dto/assign-crew-to-project.dto';
 import { CreateCrewDto } from './dto/create-crew.dto';
@@ -53,6 +54,7 @@ export class CrewsService {
     private readonly prisma: PrismaService,
     private readonly assignmentsService: AssignmentsService,
     private readonly contractsService: ContractsService,
+    private readonly phaseAssignmentsService: PhaseAssignmentsService,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
@@ -287,6 +289,24 @@ export class CrewsService {
         crewId_workerId: { crewId, workerId },
       },
     });
+
+    // Ao sair da equipe, o worker deixa de ver as fases atribuídas via esta
+    // equipe: soft-remove suas atribuições ativas originadas deste crew. O
+    // PhaseAssignmentsService cuida da promoção de líder e do fecho de sessões
+    // de tempo abertas. Atribuições individuais (sem crewId) ficam intactas.
+    const crewPhaseAssignments = await this.prisma.phaseAssignment.findMany({
+      where: { crewId, workerId, removedAt: null },
+      select: { phaseId: true, phase: { select: { projectId: true } } },
+    });
+    for (const pa of crewPhaseAssignments) {
+      await this.phaseAssignmentsService.removeMember(
+        pa.phase.projectId,
+        pa.phaseId,
+        workerId,
+        {},
+        userKey,
+      );
+    }
 
     return this.prisma.crew.findUniqueOrThrow({
       where: { id: crewId },

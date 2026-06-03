@@ -1572,6 +1572,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDateFilterPhaseless => 'No Phases';
 
   @override
+  String get homeOpenExecution => 'Open execution';
+
+  @override
   String get homeNoPhaselessProjects => 'No phaseless projects';
 
   @override

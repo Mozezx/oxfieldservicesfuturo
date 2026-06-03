@@ -552,6 +552,7 @@
   "homeDateFilterToday": "Today",
   "homeDateFilterTomorrow": "Tomorrow",
   "homeDateFilterPhaseless": "No Phases",
+  "homeOpenExecution": "Open execution",
   "homeNoPhaselessProjects": "No phaseless projects",
   "homeNoPhaselessProjectsSubtitle": "All your projects have phases configured",
   "homeNoAssignedProjectTitle": "No project assigned yet",

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValue, animate } from 'framer-motion'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   Sparkles,
@@ -94,6 +94,11 @@ interface Attachment {
 
 const MAX_ATTACHMENTS = 4
 
+/** Launcher arrastável: tamanho (h-14/w-14), margem das bordas e chave de persistência. */
+const LAUNCHER_SIZE = 56
+const LAUNCHER_PAD = 24
+const LAUNCHER_POS_KEY = 'ox-admin:agent-launcher-pos'
+
 export function AgentChat() {
   const t = useTranslations('agent')
   const locale = useLocale()
@@ -137,6 +142,77 @@ export function AgentChat() {
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const dragDepth = useRef(0)
+
+  // --- Launcher arrastável (posição persistida; snap horizontal à borda mais próxima) ---
+  const launcherX = useMotionValue(0)
+  const launcherY = useMotionValue(0)
+  const launcherDragged = useRef(false)
+  const [launcherReady, setLauncherReady] = useState(false)
+  const [viewport, setViewport] = useState({ w: 0, h: 0 })
+
+  /** Cola na borda horizontal mais próxima e mantém o eixo vertical dentro da viewport. */
+  const snapLauncher = useCallback(
+    (vw: number, vh: number) => {
+      const maxX = Math.max(LAUNCHER_PAD, vw - LAUNCHER_SIZE - LAUNCHER_PAD)
+      const maxY = Math.max(LAUNCHER_PAD, vh - LAUNCHER_SIZE - LAUNCHER_PAD)
+      const nx = launcherX.get() + LAUNCHER_SIZE / 2 < vw / 2 ? LAUNCHER_PAD : maxX
+      const ny = Math.min(Math.max(launcherY.get(), LAUNCHER_PAD), maxY)
+      return { nx, ny }
+    },
+    [launcherX, launcherY],
+  )
+
+  // Posição inicial: localStorage ou canto inferior direito (acima da bandeja no Dispatch).
+  useEffect(() => {
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    let stored: { x: number; y: number } | null = null
+    try {
+      const raw = localStorage.getItem(LAUNCHER_POS_KEY)
+      const parsed = raw ? JSON.parse(raw) : null
+      if (parsed && typeof parsed.x === 'number' && typeof parsed.y === 'number') stored = parsed
+    } catch {
+      /* localStorage indisponível: usa o default */
+    }
+    if (stored) {
+      launcherX.set(stored.x)
+      launcherY.set(stored.y)
+    } else {
+      launcherX.set(vw - LAUNCHER_SIZE - LAUNCHER_PAD)
+      launcherY.set(vh - LAUNCHER_SIZE - (onDispatch ? 96 : LAUNCHER_PAD))
+    }
+    const { nx, ny } = snapLauncher(vw, vh)
+    launcherX.set(nx)
+    launcherY.set(ny)
+    setViewport({ w: vw, h: vh })
+    setLauncherReady(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Reposiciona ao redimensionar a janela para o launcher nunca ficar fora de vista.
+  useEffect(() => {
+    const onResize = () => {
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      setViewport({ w: vw, h: vh })
+      const { nx, ny } = snapLauncher(vw, vh)
+      launcherX.set(nx)
+      launcherY.set(ny)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [snapLauncher, launcherX, launcherY])
+
+  const handleLauncherDragEnd = useCallback(() => {
+    const { nx, ny } = snapLauncher(window.innerWidth, window.innerHeight)
+    animate(launcherX, nx, { type: 'spring', stiffness: 400, damping: 32 })
+    animate(launcherY, ny, { type: 'spring', stiffness: 400, damping: 32 })
+    try {
+      localStorage.setItem(LAUNCHER_POS_KEY, JSON.stringify({ x: nx, y: ny }))
+    } catch {
+      /* ignora falha de persistência */
+    }
+  }, [snapLauncher, launcherX, launcherY])
 
   const TEXTAREA_MAX_PX = 128 // max-h-32
 
@@ -285,26 +361,44 @@ export function AgentChat() {
 
   return (
     <>
-      {/* Launcher flutuante */}
+      {/* Launcher flutuante arrastável (posição persistida; snap à borda) */}
       <AnimatePresence>
-        {!open && (
+        {!open && launcherReady && (
           <motion.button
             type="button"
-            onClick={() => setOpen(true)}
+            drag
+            dragMomentum={false}
+            dragElastic={0.08}
+            dragConstraints={{
+              left: LAUNCHER_PAD,
+              top: LAUNCHER_PAD,
+              right: Math.max(LAUNCHER_PAD, viewport.w - LAUNCHER_SIZE - LAUNCHER_PAD),
+              bottom: Math.max(LAUNCHER_PAD, viewport.h - LAUNCHER_SIZE - LAUNCHER_PAD),
+            }}
+            onPointerDown={() => {
+              launcherDragged.current = false
+            }}
+            onDrag={() => {
+              launcherDragged.current = true
+            }}
+            onDragEnd={handleLauncherDragEnd}
+            onClick={() => {
+              // Distingue clique de arrasto: só abre se não houve deslocamento.
+              if (!launcherDragged.current) setOpen(true)
+            }}
+            style={{ x: launcherX, y: launcherY, touchAction: 'none' }}
             aria-label={t('open')}
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             whileHover={{ scale: 1.06 }}
             whileTap={{ scale: 0.94 }}
+            whileDrag={{ scale: 1.1, cursor: 'grabbing' }}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            className={cn(
-              'fixed right-6 z-[200] grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 ring-1 ring-white/20',
-              onDispatch ? 'bottom-24' : 'bottom-6',
-            )}
+            className="fixed left-0 top-0 z-[200] grid h-14 w-14 cursor-grab touch-none place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 ring-1 ring-white/20"
           >
-            <span className="absolute inset-0 animate-ping rounded-full bg-accent/40 [animation-duration:2.5s]" />
-            <Sparkles className="relative h-6 w-6" />
+            <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-accent/40 [animation-duration:2.5s]" />
+            <Sparkles className="pointer-events-none relative h-6 w-6" />
           </motion.button>
         )}
       </AnimatePresence>
