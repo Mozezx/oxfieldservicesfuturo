@@ -28,10 +28,10 @@
 | S1 | No filtro "Equipes", ocultar estados vazios de worker | 🟦 | `/matching` | S | ✅ |
 | S2 | Remover card "Impress your customers" | 🟩 | overview da obra | XS | ⬜ |
 | S3 | Botão compartilhar → share sheet nativo com link | 🟩 | overview da obra | S | ⬜ |
-| M1 | Tocar no tempo p/ play/pause + reduzir 2 botões a 1 | 🟩 | `/home` | M | ⬜ |
-| M2 | Multi-seleção ao importar da galeria na câmera | 🟩 | câmera | S | ⬜ |
-| M3 | Melhorar a qualidade da câmera interna | 🟩 | câmera | S–M | ⬜ |
-| M4 | Compactar a tela "Nova cobrança" (menos rolagem) | 🟦 | `/invoices/new` | M | ⬜ |
+| M1 | Tocar no tempo p/ play/pause + reduzir 2 botões a 1 | 🟩 | `/home` | M | ✅ |
+| M2 | Multi-seleção ao importar da galeria na câmera | 🟩 | câmera | S | ✅ |
+| M3 | Melhorar a qualidade da câmera interna | 🟩 | câmera | S–M | ✅ |
+| M4 | Compactar a tela "Nova cobrança" (menos rolagem) | 🟦 | `/invoices/new` | M | ✅ |
 | L1 | Redesign UX da página admin "Ferramentas" | 🟦 | `/tools` | L | ⬜ |
 | **N1** | Ícones de equipe no card da lane do worker sozinho (follow-up BUG2) | 🟦+backend | `/matching` | XS–S | ⬜ |
 | **N2** | Card "fantasma" de fase sem horário (REG) na lane (follow-up BUG6) | 🟦+backend | `/matching` | S | ⬜ |
@@ -116,24 +116,28 @@
 
 ## 🟡 Médio porte
 
-### M1 — Tocar no tempo para play/pause + reduzir dois botões a um ⬜
+### M1 — Tocar no tempo para play/pause + reduzir dois botões a um ✅
 - **Feedback (`f528d745`):** "troca esses dois botões por somente um; iniciar o timer passa a ser clicando em cima do tempo (os números) — clica uma vez para dar play, clica de novo para pausar" — `/home` (🟩, `HomeTab`). Print: círculo nos botões "Iniciar execução" e "Concluir fase" do card "EM EXECUÇÃO".
 - **Ação:** tornar o display "00:00:00" um alvo tocável que dá toggle start/pause na sessão de tempo ([phase_timer_compact.dart](ox-app-worker/lib/features/execution/time/widgets/phase_timer_compact.dart) + [time_session_notifier.dart](ox-app-worker/lib/features/execution/time/notifiers/time_session_notifier.dart)); remover o botão "Iniciar execução" do card e manter **um** botão ("Concluir fase"). Atualizar [home_tab.dart](ox-app-worker/lib/features/home/home_tab.dart). Garantir feedback visual play↔pause e estados de loading.
+- **Resolução:** nova flag `tapToToggle` em [phase_timer_compact.dart](ox-app-worker/lib/features/execution/time/widgets/phase_timer_compact.dart): tocar nos números chama `_handleToggleTap` (idle→`startPhase`, running→`manualPause`, paused→`manualResume`; no-op em starting/closing). O indicador de status vira ícone **play/pause/spinner** (com rótulo Iniciar/Pausar/Retomar reaproveitando chaves existentes) para sinalizar a interação. `PhaseTimerCompactActions` no `homeProjectCard` agora renderiza **um único** botão "Concluir fase" (habilitado só com sessão ativa/pausada); erros continuam via `ref.listen`. [home_tab.dart](ox-app-worker/lib/features/home/home_tab.dart) passa `tapToToggle: true`. Sem novas chaves de l10n.
 - **Esforço:** M.
 
-### M2 — Multi-seleção ao importar da galeria na câmera ⬜
+### M2 — Multi-seleção ao importar da galeria na câmera ✅
 - **Feedback (`5fab3cfb`):** "quando clica abre a galeria, porém não é possível escolher vários arquivos" — fluxo de câmera a partir da obra (🟩). Print: check no ícone de galeria (canto inferior esquerdo) da câmera interna.
 - **Ação:** trocar o picker de seleção única por multi-seleção (`pickMultiImage`/`pickMultipleMedia` ou seletor equivalente) no botão de galeria de [camera_screen.dart](ox-app-worker/lib/features/camera/camera_screen.dart); enfileirar todos os selecionados para upload na fase ativa.
+- **Resolução:** o botão de galeria está em [native_camera_capture_screen.dart](ox-app-worker/lib/features/execution/native_camera_capture_screen.dart) (não no `camera_screen.dart`). `_pickFromGallery` passou a usar `pickMultiImage` para fotos quando o fluxo aceita multi-captura (`allowMultiCapture`), retornando a lista inteira para a tela de preview (que já trata múltiplos itens via `PageView`); vídeo continua único (limitação do image_picker). GPS atual é resolvido uma vez e aplicado ao lote.
 - **Esforço:** S.
 
-### M3 — Melhorar a qualidade da câmera interna ⬜
+### M3 — Melhorar a qualidade da câmera interna ✅
 - **Feedback (`9f5f4e37`):** "melhorar a qualidade da câmera interna do app" — fluxo de câmera (🟩). Print: preview ao vivo (modo PHOTO) com baixa nitidez, área circulada.
 - **Ação:** subir o preset de resolução/qualidade de captura em [camera_screen.dart](ox-app-worker/lib/features/camera/camera_screen.dart) (ex.: `ResolutionPreset.high/veryHigh`, `imageQuality` mais alto, foco/exposição), equilibrando tamanho de arquivo e upload. Validar foto e vídeo.
+- **Resolução:** em [native_camera_capture_screen.dart](ox-app-worker/lib/features/execution/native_camera_capture_screen.dart) o `_startController` agora inicializa com `ResolutionPreset.veryHigh` e cai para `high` automaticamente se o aparelho não suportar (fallback resiliente, sem travar a câmera). Importação de galeria também subiu para `imageQuality: 90 / maxWidth: 2560`.
 - **Esforço:** S–M.
 
-### M4 — Compactar a tela "Nova cobrança" (menos rolagem) ⬜
+### M4 — Compactar a tela "Nova cobrança" (menos rolagem) ✅
 - **Feedback (`1e6074ff`):** "esta tela de cobranças está com muita rolagem vertical; os conteúdos devem ocupar menos espaço" — `/pt/invoices/new` (🟦). (Sem anotação — só print.) Print: form "Nova cobrança" com seções empilhadas (Projeto/cliente, nome, e-mail, telefone, país…).
 - **Ação:** densificar o layout de [invoices/new/page.tsx](<ox-admin/app/[locale]/(dashboard)/invoices/new/page.tsx>): agrupar campos em grid de 2 colunas, reduzir paddings/seções, e/ou usar passos/acordeão para encurtar a rolagem. Validar responsivo.
+- **Resolução:** o form vive em [CreateInvoiceForm.tsx](ox-admin/components/features/invoices/CreateInvoiceForm.tsx). Container alargado para `max-w-4xl` e campos reagrupados em grades: projeto+fase (2 col), nome+e-mail+telefone (3 col), país+tipo (2 col), NIF+morada (2 col), vencimento+taxa+modelo (3 col) — cortando ~5 linhas empilhadas. Paddings dos cards `p-6→p-5`, notas `rows 3→2`, headings `text-lg→text-base`. `<select>`/`<textarea>` espelham a estrutura do `Input` (`flex flex-col gap-1.5`, `px-4 py-2.5`) para alinhar nas grades. Mantém responsivo (1 coluna no mobile).
 - **Esforço:** M.
 
 ---
