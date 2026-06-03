@@ -195,13 +195,13 @@ export function PhaseCard({
           <p className="truncate text-[10px] font-semibold leading-tight text-text-primary">
             F{phase.order} - {phase.name}
           </p>
-          {/* team member avatars */}
-          {phase.isTeam && phase.members && phase.members.length > 0 && (
+          {/* team member avatars — only in crew lane (crewId set) */}
+          {phase.crewId && phase.members && phase.members.length > 0 && (
             <div className="mt-0.5">
               <MemberAvatarStack members={phase.members} max={3} />
             </div>
           )}
-          {!phase.isTeam && (
+          {!phase.crewId && (
             <p className="truncate text-[9px] leading-tight text-text-secondary">{phase.project.title}</p>
           )}
         </div>
@@ -261,8 +261,8 @@ export function PhaseCard({
         {phase.project.title}
       </p>
 
-      {/* Team member avatars */}
-      {phase.isTeam && phase.members && phase.members.length > 0 && (
+      {/* Team member avatars — only in crew lane (crewId set) */}
+      {phase.crewId && phase.members && phase.members.length > 0 && (
         <div className="mb-2">
           <MemberAvatarStack members={phase.members} max={3} />
         </div>

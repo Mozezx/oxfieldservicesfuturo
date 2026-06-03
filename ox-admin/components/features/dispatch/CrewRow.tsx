@@ -178,7 +178,7 @@ function CrewTimelineRow({
   })
 
   const scheduled = phases.filter((p) => p.scheduledStartAt)
-  const unscheduled = phases.filter((p) => !p.scheduledStartAt)
+  const unscheduled = phases.filter((p) => !p.scheduledStartAt && !p.record)
 
   return (
     <div
