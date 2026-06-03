@@ -9,6 +9,141 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get agentTitle => 'OX Assistant';
+
+  @override
+  String get agentSubtitle => 'Field help';
+
+  @override
+  String get agentNewChat => 'New chat';
+
+  @override
+  String get agentHistory => 'History';
+
+  @override
+  String get agentClose => 'Close';
+
+  @override
+  String get agentEmptyTitle => 'Hi! How can I help?';
+
+  @override
+  String get agentEmptyHint => 'Ask about your jobs, schedule or payments.';
+
+  @override
+  String get agentSuggestion1 => 'Which jobs am I assigned to?';
+
+  @override
+  String get agentSuggestion2 => 'What\'s my schedule today?';
+
+  @override
+  String get agentSuggestion3 => 'How much was I paid this month?';
+
+  @override
+  String agentUsingTool(String tool) {
+    return 'Checking $tool…';
+  }
+
+  @override
+  String get agentThinking => 'Thinking…';
+
+  @override
+  String get agentLoadingThreads => 'Loading chats…';
+
+  @override
+  String get agentNoThreads => 'No chats yet.';
+
+  @override
+  String get agentConfirmLabel => 'Confirm action';
+
+  @override
+  String get agentConfirmGeneric => 'Confirm this action?';
+
+  @override
+  String get agentConfirm => 'Confirm';
+
+  @override
+  String get agentCancel => 'Cancel';
+
+  @override
+  String get agentPlaceholder => 'Type a message…';
+
+  @override
+  String get agentPlaceholderPending => 'Confirm the action above…';
+
+  @override
+  String get agentMicRecording => 'Recording… tap to stop';
+
+  @override
+  String get agentFeedbackTooltip => 'Send feedback (draw on screen)';
+
+  @override
+  String get agentAttach => 'Attach image';
+
+  @override
+  String get agentMicStart => 'Record voice';
+
+  @override
+  String get agentMicStop => 'Stop recording';
+
+  @override
+  String get agentAttachError => 'Couldn\'t upload the image.';
+
+  @override
+  String get agentMicError => 'Transcription failed.';
+
+  @override
+  String get agentMicDenied => 'Allow the microphone to use voice.';
+
+  @override
+  String get feedbackDrawHint => 'Draw on the screen to point things out';
+
+  @override
+  String get feedbackUndo => 'Undo';
+
+  @override
+  String get feedbackClear => 'Clear';
+
+  @override
+  String get feedbackCancel => 'Cancel';
+
+  @override
+  String get feedbackDone => 'Done';
+
+  @override
+  String get feedbackComposerTitle => 'Send feedback';
+
+  @override
+  String get feedbackNoShot => 'No screenshot — just write your note.';
+
+  @override
+  String get feedbackNoteLabel => 'Your note';
+
+  @override
+  String get feedbackNotePlaceholder =>
+      'What do you think? What\'s wrong or could be better?';
+
+  @override
+  String get feedbackThemeLabel => 'Topic (optional)';
+
+  @override
+  String get feedbackThemePlaceholder => 'AI-suggested if left empty';
+
+  @override
+  String get feedbackSubmitError => 'Couldn\'t send. Try again.';
+
+  @override
+  String get feedbackSubmit => 'Send feedback';
+
+  @override
+  String get feedbackSavedTitle => 'Feedback sent!';
+
+  @override
+  String get feedbackSavedHint => 'Thanks — the team will review it.';
+
+  @override
+  String get feedbackClose => 'Close';
+
+  @override
   String get appTitle => 'OX Worker';
 
   @override

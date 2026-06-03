@@ -24,6 +24,14 @@ class ApiEndpoints {
   static const authSync = '/auth/sync';
   static const authMe = '/auth/me';
 
+  // Worker AI assistant (chat + vision + voz) e feedback de UI
+  static const workerAgentChat = '/worker/agent/chat';
+  static const workerAgentUpload = '/worker/agent/upload';
+  static const workerAgentTranscribe = '/worker/agent/transcribe';
+  static const workerAgentThreads = '/worker/agent/threads';
+  static String workerAgentThreadById(String id) => '/worker/agent/threads/$id';
+  static const workerFeedback = '/worker/feedback';
+
   // Worker profile
   static const workerMe = '/workers/me';
   static const workerMyCrewContext = '/workers/me/crew-context';

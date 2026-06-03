@@ -23,11 +23,15 @@ import { CreateRequisitionDto, ReviewRequisitionDto } from './dto/create-requisi
 export class RequisitionsController {
   constructor(private readonly service: RequisitionsService) {}
 
+  private userKey(req: { user?: { id?: string; authId?: string } }): string {
+    return String(req.user?.id ?? req.user?.authId ?? '');
+  }
+
   @Post()
   @Roles('worker')
   @ApiOperation({ summary: 'Worker cria pedido de compra' })
   create(@Req() req: any, @Body() dto: CreateRequisitionDto) {
-    return this.service.create(req.user.id, dto);
+    return this.service.create(this.userKey(req), dto);
   }
 
   @Get()
@@ -35,7 +39,7 @@ export class RequisitionsController {
   @ApiOperation({ summary: 'Meus pedidos de compra' })
   @ApiQuery({ name: 'page', required: false })
   findMine(@Req() req: any, @Query('page') page?: string) {
-    return this.service.findByWorker(req.user.id, Number(page) || 1);
+    return this.service.findByWorker(this.userKey(req), Number(page) || 1);
   }
 
   @Get('admin')
@@ -51,7 +55,7 @@ export class RequisitionsController {
   @Roles('admin', 'worker')
   @ApiOperation({ summary: 'Detalhe do pedido' })
   findOne(@Req() req: any, @Param('id') id: string) {
-    return this.service.findOne(id, req.user.id, req.user.role === 'admin');
+    return this.service.findOne(id, this.userKey(req), req.user.role === 'admin');
   }
 
   @Patch(':id/review')

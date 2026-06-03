@@ -3,17 +3,16 @@
 import { useDroppable } from '@dnd-kit/core'
 import { cn } from '@/lib/utils/cn'
 import {
-  calcSnappedTimelineLayout,
+  calcTimelineLayout,
   DAY_END_HOUR,
   DAY_START_HOUR,
   DEFAULT_SNAP_MINUTES,
   HOUR_WIDTH_PCT,
   TOTAL_HOURS,
-  pctToEndTimeIso,
 } from '@/lib/dispatch/timeline-math'
 import type { DispatchPhase, DispatchWorker } from '@/lib/queries/useDispatch'
 import { PhaseCard } from './PhaseCard'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useTimelineResize } from './useTimelineResize'
 
 interface WorkerRowProps {
   worker: DispatchWorker
@@ -25,10 +24,11 @@ interface WorkerRowProps {
   snapMinutes?: number
   onScheduleClick?: (phase: DispatchPhase) => void
   onRescheduleEnd?: (phase: DispatchPhase, newEndAt: string) => void
+  onPhaseClick?: (phase: DispatchPhase) => void
 }
 
 /** Vertical hour guides shared by axis + rows */
-function TimelineGridLines({ className, snapMinutes = 60 }: { className?: string; snapMinutes?: number }) {
+export function TimelineGridLines({ className, snapMinutes = 60 }: { className?: string; snapMinutes?: number }) {
   const totalMinutes = TOTAL_HOURS * 60
   const lines: { pct: number; isHour: boolean }[] = []
   for (let m = 0; m < totalMinutes; m += snapMinutes) {
@@ -57,6 +57,7 @@ export function WorkerRow({
   snapMinutes = DEFAULT_SNAP_MINUTES,
   onScheduleClick,
   onRescheduleEnd,
+  onPhaseClick,
 }: WorkerRowProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `worker-${worker.id}`,
@@ -74,6 +75,7 @@ export function WorkerRow({
         isOver={isOver}
         onScheduleClick={onScheduleClick}
         onRescheduleEnd={onRescheduleEnd}
+        onPhaseClick={onPhaseClick}
         rangeStart={rangeStart}
       />
     )
@@ -95,16 +97,12 @@ export function WorkerRow({
           </span>
         </div>
       ) : (
-        phases.map((phase) => <PhaseCard key={phase.id} phase={phase} variant="board" />)
+        phases.map((phase) => (
+          <PhaseCard key={phase.id} phase={phase} variant="board" onClick={onPhaseClick} />
+        ))
       )}
     </div>
   )
-}
-
-type ResizeState = {
-  phase: DispatchPhase
-  rowRect: DOMRect
-  previewWidthPct: number
 }
 
 interface DayTimelineRowProps {
@@ -116,6 +114,7 @@ interface DayTimelineRowProps {
   isOver: boolean
   onScheduleClick?: (phase: DispatchPhase) => void
   onRescheduleEnd?: (phase: DispatchPhase, newEndAt: string) => void
+  onPhaseClick?: (phase: DispatchPhase) => void
   rangeStart?: string
 }
 
@@ -128,49 +127,14 @@ function DayTimelineRow({
   isOver,
   onScheduleClick,
   onRescheduleEnd,
+  onPhaseClick,
   rangeStart = '',
 }: DayTimelineRowProps) {
-  const rowRef = useRef<HTMLDivElement>(null)
-  const [resizing, setResizing] = useState<ResizeState | null>(null)
-
-  const handleResizeStart = useCallback(
-    (phase: DispatchPhase, e: React.PointerEvent) => {
-      const rowEl = rowRef.current
-      if (!rowEl) return
-      const rowRect = rowEl.getBoundingClientRect()
-      const layout = calcSnappedTimelineLayout(phase.scheduledStartAt!, phase.scheduledEndAt, snapMinutes)
-      setResizing({ phase, rowRect, previewWidthPct: layout?.widthPct ?? HOUR_WIDTH_PCT })
-    },
-    [snapMinutes],
-  )
-
-  useEffect(() => {
-    if (!resizing) return
-
-    const handleMove = (e: PointerEvent) => {
-      const pct = (e.clientX - resizing.rowRect.left) / resizing.rowRect.width
-      const layout = calcSnappedTimelineLayout(resizing.phase.scheduledStartAt!, null, snapMinutes)
-      if (!layout) return
-      const minWidth = (snapMinutes / 60 / TOTAL_HOURS) * 100
-      const newWidth = Math.max(minWidth, Math.min(100 - layout.leftPct, pct * 100 - layout.leftPct))
-      setResizing((prev) => (prev ? { ...prev, previewWidthPct: newWidth } : null))
-    }
-
-    const handleUp = (e: PointerEvent) => {
-      const pct = (e.clientX - resizing.rowRect.left) / resizing.rowRect.width
-      const dateStr = rangeStart.substring(0, 10)
-      const newEndAt = pctToEndTimeIso(pct, dateStr, snapMinutes)
-      onRescheduleEnd?.(resizing.phase, newEndAt)
-      setResizing(null)
-    }
-
-    window.addEventListener('pointermove', handleMove)
-    window.addEventListener('pointerup', handleUp)
-    return () => {
-      window.removeEventListener('pointermove', handleMove)
-      window.removeEventListener('pointerup', handleUp)
-    }
-  }, [resizing, snapMinutes, rangeStart, onRescheduleEnd])
+  const { rowRef, resizing, handleResizeStart } = useTimelineResize({
+    snapMinutes,
+    rangeStart,
+    onRescheduleEnd,
+  })
 
   const scheduled = phases.filter((p) => p.scheduledStartAt)
   const unscheduled = phases.filter((p) => !p.scheduledStartAt)
@@ -179,7 +143,7 @@ function DayTimelineRow({
     <div
       id={`timeline-row-${worker.id}`}
       ref={(node) => {
-        ;(rowRef as React.MutableRefObject<HTMLDivElement | null>).current = node
+        rowRef.current = node
         droppableRef(node)
       }}
       style={{ height: rowHeight, cursor: resizing ? 'col-resize' : undefined }}
@@ -203,6 +167,7 @@ function DayTimelineRow({
           variant="timeline"
           rowHeight={rowHeight}
           unscheduled
+          onClick={onPhaseClick}
           style={{
             left: `${Math.min(index * HOUR_WIDTH_PCT, 100 - HOUR_WIDTH_PCT)}%`,
             width: `${HOUR_WIDTH_PCT}%`,
@@ -211,7 +176,7 @@ function DayTimelineRow({
       ))}
 
       {scheduled.map((phase) => {
-        const layout = calcSnappedTimelineLayout(phase.scheduledStartAt!, phase.scheduledEndAt, snapMinutes)
+        const layout = calcTimelineLayout(phase.scheduledStartAt!, phase.scheduledEndAt)
         if (!layout) return null
         const isResizing = resizing?.phase.id === phase.id
 
@@ -228,6 +193,7 @@ function DayTimelineRow({
               zIndex: isResizing ? 20 : undefined,
             }}
             onResizeStart={onRescheduleEnd ? handleResizeStart : undefined}
+            onClick={onPhaseClick}
           />
         )
       })}

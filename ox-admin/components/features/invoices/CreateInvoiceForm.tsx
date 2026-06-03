@@ -259,63 +259,63 @@ export function CreateInvoiceForm({
 
   const busy = createMut.isPending || updateMut.isPending
 
+  // Estilo compartilhado de <select>/<textarea> espelhando o componente Input
+  // (mesma altura/label) para alinhar nas grades de várias colunas.
+  const fieldBox = cn(
+    'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary',
+    'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
+  )
+
   return (
-    <form onSubmit={onSubmit} className="max-w-3xl space-y-6">
-      <Card className="p-6 space-y-4">
-        <h2 className="text-lg font-semibold text-text-primary">{t('sectionMeta')}</h2>
+    <form onSubmit={onSubmit} className="max-w-4xl space-y-5">
+      <Card className="p-5 space-y-4">
+        <h2 className="text-base font-semibold text-text-primary">{t('sectionMeta')}</h2>
 
-        <div>
-          <label className="text-sm font-medium text-text-primary block mb-1.5">
-            {t('project')}
-          </label>
-          <select
-            value={projectId}
-            onChange={(e) => {
-              setProjectId(e.target.value)
-              setPhaseId('')
-            }}
-            className={cn(
-              'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary',
-              'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
-            )}
-            required
-          >
-            <option value="">{t('projectPlaceholder')}</option>
-            {projects?.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="text-sm font-medium text-text-primary block mb-1.5">
-            {t('phase')}
-          </label>
-          <select
-            value={phaseId}
-            onChange={(e) => setPhaseId(e.target.value)}
-            disabled={!projectId}
-            className={cn(
-              'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary',
-              'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
-              !projectId && 'opacity-50 cursor-not-allowed',
-            )}
-          >
-            <option value="">{t('phaseNone')}</option>
-            {projectDetail?.phases
-              ?.slice()
-              .sort((a, b) => a.order - b.order)
-              .map((ph) => (
-                <option key={ph.id} value={ph.id}>
-                  {ph.order}. {ph.name}
+        {/* Projeto + fase lado a lado */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-text-primary">{t('project')}</label>
+            <select
+              value={projectId}
+              onChange={(e) => {
+                setProjectId(e.target.value)
+                setPhaseId('')
+              }}
+              className={fieldBox}
+              required
+            >
+              <option value="">{t('projectPlaceholder')}</option>
+              {projects?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
                 </option>
               ))}
-          </select>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-text-primary">{t('phase')}</label>
+            <select
+              value={phaseId}
+              onChange={(e) => setPhaseId(e.target.value)}
+              disabled={!projectId}
+              className={cn(fieldBox, !projectId && 'opacity-50 cursor-not-allowed')}
+            >
+              <option value="">{t('phaseNone')}</option>
+              {projectDetail?.phases
+                ?.slice()
+                .sort((a, b) => a.order - b.order)
+                .map((ph) => (
+                  <option key={ph.id} value={ph.id}>
+                    {ph.order}. {ph.name}
+                  </option>
+                ))}
+            </select>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Cliente: nome, e-mail, telefone */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Input
             label={t('clientName')}
             value={clientName}
@@ -329,54 +329,28 @@ export function CreateInvoiceForm({
             onChange={(e) => setClientEmail(e.target.value)}
             required
           />
+          <Input
+            label={t('clientPhone')}
+            value={clientPhone}
+            onChange={(e) => setClientPhone(e.target.value)}
+          />
         </div>
-        <Input
-          label={t('clientPhone')}
-          value={clientPhone}
-          onChange={(e) => setClientPhone(e.target.value)}
-        />
+
         <p className="text-xs text-text-muted">{t('fiscalFieldsHint')}</p>
+
+        {/* País + tipo de cliente */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-medium text-text-primary block mb-1.5">
-              {t('clientCountry')}
-            </label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-text-primary">{t('clientCountry')}</label>
             <select
               value={clientCountry}
               onChange={(e) => setClientCountry(e.target.value)}
-              className={cn(
-                'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary',
-                'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
-              )}
+              className={fieldBox}
             >
               {[
-                'PT',
-                'BE',
-                'ES',
-                'FR',
-                'DE',
-                'NL',
-                'IT',
-                'LU',
-                'IE',
-                'AT',
-                'DK',
-                'FI',
-                'SE',
-                'PL',
-                'CZ',
-                'GR',
-                'HR',
-                'HU',
-                'RO',
-                'BG',
-                'EE',
-                'LV',
-                'LT',
-                'SK',
-                'SI',
-                'CY',
-                'MT',
+                'PT', 'BE', 'ES', 'FR', 'DE', 'NL', 'IT', 'LU', 'IE', 'AT',
+                'DK', 'FI', 'SE', 'PL', 'CZ', 'GR', 'HR', 'HU', 'RO', 'BG',
+                'EE', 'LV', 'LT', 'SK', 'SI', 'CY', 'MT',
               ].map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -389,7 +363,7 @@ export function CreateInvoiceForm({
               <option value="OT">— Outro</option>
             </select>
           </div>
-          <label className="flex items-center gap-2 pt-7 select-none">
+          <label className="flex items-center gap-2 pt-2 sm:pt-8 select-none">
             <input
               type="checkbox"
               checked={clientIsBusiness}
@@ -401,6 +375,8 @@ export function CreateInvoiceForm({
             </span>
           </label>
         </div>
+
+        {/* NIF/VAT + morada */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label={t(clientCountry === 'PT' ? 'clientNif' : 'clientVat')}
@@ -415,10 +391,11 @@ export function CreateInvoiceForm({
             required
           />
         </div>
+
         <RegimePreview country={clientCountry} isBusiness={clientIsBusiness} />
 
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Vencimento + taxa + modelo de taxa */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Input
             type="date"
             label={t('dueDate')}
@@ -430,47 +407,34 @@ export function CreateInvoiceForm({
             value={feePercent}
             onChange={(e) => setFeePercent(e.target.value)}
           />
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-text-primary">{t('feeModel')}</label>
+            <select
+              value={feeModel}
+              onChange={(e) => setFeeModel(e.target.value as InvoiceFeeModel)}
+              className={fieldBox}
+            >
+              <option value="PASS_THROUGH">{t('feeModelPassThrough')}</option>
+              <option value="ABSORBED">{t('feeModelAbsorbed')}</option>
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label className="text-sm font-medium text-text-primary block mb-1.5">
-            {t('feeModel')}
-          </label>
-          <select
-            value={feeModel}
-            onChange={(e) =>
-              setFeeModel(e.target.value as InvoiceFeeModel)
-            }
-            className={cn(
-              'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary',
-              'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
-            )}
-          >
-            <option value="PASS_THROUGH">{t('feeModelPassThrough')}</option>
-            <option value="ABSORBED">{t('feeModelAbsorbed')}</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="text-sm font-medium text-text-primary block mb-1.5">
-            {t('notes')}
-          </label>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-medium text-text-primary">{t('notes')}</label>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            className={cn(
-              'w-full bg-surface border border-border rounded-input px-4 py-2.5 text-text-primary placeholder:text-text-disabled',
-              'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30',
-            )}
+            rows={2}
+            className={cn(fieldBox, 'placeholder:text-text-disabled')}
             placeholder={t('notesPlaceholder')}
           />
         </div>
       </Card>
 
-      <Card className="p-6 space-y-4">
+      <Card className="p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-text-primary">{t('sectionLines')}</h2>
+          <h2 className="text-base font-semibold text-text-primary">{t('sectionLines')}</h2>
           <Button type="button" variant="secondary" size="sm" onClick={addLine}>
             <Plus className="w-4 h-4 mr-1" /> {t('addLine')}
           </Button>
@@ -517,7 +481,7 @@ export function CreateInvoiceForm({
         </div>
       </Card>
 
-      <Card className="p-6 bg-surface-hover/30 border-accent/20">
+      <Card className="p-5 bg-surface-hover/30 border-accent/20">
         <h3 className="text-sm font-semibold text-text-primary mb-3">{t('preview')}</h3>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">

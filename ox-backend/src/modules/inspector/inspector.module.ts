@@ -5,5 +5,6 @@ import { InspectorService } from './inspector.service';
 @Module({
   controllers: [InspectorController],
   providers: [InspectorService],
+  exports: [InspectorService],
 })
 export class InspectorModule {}

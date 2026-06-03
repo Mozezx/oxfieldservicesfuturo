@@ -14,6 +14,11 @@ export class RequisitionItemDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  toolId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   productCode?: string;
 
   @ApiProperty()

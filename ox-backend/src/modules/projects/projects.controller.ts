@@ -272,9 +272,25 @@ export class ProjectsController {
 
   @Delete(':id')
   @Roles('client', 'admin')
-  @ApiOperation({ summary: 'Remover projeto (apenas draft)' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: any) {
-    return this.projectsService.remove(id, this.userKey(req));
+  @ApiOperation({
+    summary: 'Remover projeto',
+    description:
+      'Por defeito remove apenas rascunhos (draft). Com force=true (apenas admin) remove a obra em QUALQUER estado, incluindo fases, evidências, contrato, escrow, pagamentos e faturas. Irreversível.',
+  })
+  @ApiQuery({
+    name: 'force',
+    required: false,
+    type: Boolean,
+    description: 'Admin: apaga a obra em qualquer estado (não só draft).',
+  })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: any,
+    @Query('force') force?: string,
+  ) {
+    return this.projectsService.remove(id, this.userKey(req), {
+      force: force === 'true',
+    });
   }
 
   @Post(':id/invites')

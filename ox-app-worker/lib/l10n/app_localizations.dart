@@ -102,6 +102,270 @@ abstract class AppLocalizations {
     Locale('es')
   ];
 
+  /// No description provided for @agentTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistente OX'**
+  String get agentTitle;
+
+  /// No description provided for @agentSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistente de campo'**
+  String get agentSubtitle;
+
+  /// No description provided for @agentNewChat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova conversa'**
+  String get agentNewChat;
+
+  /// No description provided for @agentHistory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Histórico'**
+  String get agentHistory;
+
+  /// No description provided for @agentClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get agentClose;
+
+  /// No description provided for @agentEmptyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Olá! Em que posso ajudar?'**
+  String get agentEmptyTitle;
+
+  /// No description provided for @agentEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pergunta sobre os teus trabalhos, horários ou pagamentos.'**
+  String get agentEmptyHint;
+
+  /// No description provided for @agentSuggestion1.
+  ///
+  /// In pt, this message translates to:
+  /// **'Que trabalhos tenho atribuídos?'**
+  String get agentSuggestion1;
+
+  /// No description provided for @agentSuggestion2.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qual é o meu horário de hoje?'**
+  String get agentSuggestion2;
+
+  /// No description provided for @agentSuggestion3.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quanto recebi este mês?'**
+  String get agentSuggestion3;
+
+  /// No description provided for @agentUsingTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'A consultar {tool}…'**
+  String agentUsingTool(String tool);
+
+  /// No description provided for @agentThinking.
+  ///
+  /// In pt, this message translates to:
+  /// **'A pensar…'**
+  String get agentThinking;
+
+  /// No description provided for @agentLoadingThreads.
+  ///
+  /// In pt, this message translates to:
+  /// **'A carregar conversas…'**
+  String get agentLoadingThreads;
+
+  /// No description provided for @agentNoThreads.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não tens conversas.'**
+  String get agentNoThreads;
+
+  /// No description provided for @agentConfirmLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar ação'**
+  String get agentConfirmLabel;
+
+  /// No description provided for @agentConfirmGeneric.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmas esta ação?'**
+  String get agentConfirmGeneric;
+
+  /// No description provided for @agentConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar'**
+  String get agentConfirm;
+
+  /// No description provided for @agentCancel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get agentCancel;
+
+  /// No description provided for @agentPlaceholder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreve uma mensagem…'**
+  String get agentPlaceholder;
+
+  /// No description provided for @agentPlaceholderPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirma a ação acima…'**
+  String get agentPlaceholderPending;
+
+  /// No description provided for @agentMicRecording.
+  ///
+  /// In pt, this message translates to:
+  /// **'A gravar… toca para parar'**
+  String get agentMicRecording;
+
+  /// No description provided for @agentFeedbackTooltip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar feedback (desenhar no ecrã)'**
+  String get agentFeedbackTooltip;
+
+  /// No description provided for @agentAttach.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anexar imagem'**
+  String get agentAttach;
+
+  /// No description provided for @agentMicStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravar voz'**
+  String get agentMicStart;
+
+  /// No description provided for @agentMicStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar gravação'**
+  String get agentMicStop;
+
+  /// No description provided for @agentAttachError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao enviar a imagem.'**
+  String get agentAttachError;
+
+  /// No description provided for @agentMicError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha na transcrição.'**
+  String get agentMicError;
+
+  /// No description provided for @agentMicDenied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permite o microfone para usar a voz.'**
+  String get agentMicDenied;
+
+  /// No description provided for @feedbackDrawHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desenha sobre o ecrã para apontar'**
+  String get feedbackDrawHint;
+
+  /// No description provided for @feedbackUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anular'**
+  String get feedbackUndo;
+
+  /// No description provided for @feedbackClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get feedbackClear;
+
+  /// No description provided for @feedbackCancel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get feedbackCancel;
+
+  /// No description provided for @feedbackDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir'**
+  String get feedbackDone;
+
+  /// No description provided for @feedbackComposerTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar feedback'**
+  String get feedbackComposerTitle;
+
+  /// No description provided for @feedbackNoShot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem captura de ecrã — escreve a tua nota.'**
+  String get feedbackNoShot;
+
+  /// No description provided for @feedbackNoteLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'A tua nota'**
+  String get feedbackNoteLabel;
+
+  /// No description provided for @feedbackNotePlaceholder.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que achas? O que está mal ou pode melhorar?'**
+  String get feedbackNotePlaceholder;
+
+  /// No description provided for @feedbackThemeLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema (opcional)'**
+  String get feedbackThemeLabel;
+
+  /// No description provided for @feedbackThemePlaceholder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sugerido por IA se deixares vazio'**
+  String get feedbackThemePlaceholder;
+
+  /// No description provided for @feedbackSubmitError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível enviar. Tenta de novo.'**
+  String get feedbackSubmitError;
+
+  /// No description provided for @feedbackSubmit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar feedback'**
+  String get feedbackSubmit;
+
+  /// No description provided for @feedbackSavedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Feedback enviado!'**
+  String get feedbackSavedTitle;
+
+  /// No description provided for @feedbackSavedHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Obrigado — a equipa vai analisar.'**
+  String get feedbackSavedHint;
+
+  /// No description provided for @feedbackClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get feedbackClose;
+
   /// No description provided for @appTitle.
   ///
   /// In pt, this message translates to:

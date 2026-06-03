@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { Link, usePathname } from '@/i18n/navigation'
-import { ChevronLeft, LogOut } from 'lucide-react'
+import { ChevronLeft, ChevronDown, LogOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils/cn'
+import { isNavItemActive } from '@/lib/navigation/is-nav-item-active'
+import { useNavSectionState } from '@/lib/navigation/useNavSectionState'
 import { signOut } from '@/lib/auth'
 import { useAuthMe } from '@/lib/queries/useAuthMe'
 import { usePrefetchDashboardNav } from '@/lib/navigation/prefetch-dashboard-route'
@@ -21,6 +23,7 @@ export function Sidebar() {
   const tRoles = useTranslations('roles')
   const pathname = usePathname()
   const { data: me } = useAuthMe()
+  const { isOpen: isSectionOpen, toggle: toggleSection } = useNavSectionState()
   const [collapsed, setCollapsed] = useState(false)
   const [navCollapsed, setNavCollapsed] = useState(false)
   const [hydrated, setHydrated] = useState(false)
@@ -111,20 +114,35 @@ export function Sidebar() {
         aria-label={t('mainNav')}
         className={cn('flex-1 overflow-y-auto py-4 [direction:rtl]', navCollapsed ? 'px-1.5 space-y-3' : 'space-y-5 px-3')}
       >
-        {DASHBOARD_NAV_SECTIONS.map((section, i) => (
+        {DASHBOARD_NAV_SECTIONS.map((section, i) => {
+          const sectionKey = section.labelKey ?? `section-${i}`
+          const collapsible = !!section.label && !navCollapsed
+          // Force-open the section that contains the current route so the active
+          // item is never hidden behind a collapsed header.
+          const hasActive = section.items.some((item) => isNavItemActive(item.href, pathname))
+          const open = !collapsible || hasActive || isSectionOpen(sectionKey)
+          return (
           <div key={i} className="[direction:ltr]">
             {section.label && !navCollapsed && (
-              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-text/60 select-none">
-                {section.labelKey ? t(section.labelKey as Parameters<typeof t>[0]) : section.label}
-              </p>
+              <button
+                type="button"
+                onClick={() => toggleSection(sectionKey)}
+                aria-expanded={open}
+                className="mb-1.5 flex w-full items-center justify-between rounded px-3 text-[10px] font-semibold uppercase tracking-widest text-sidebar-text/60 transition-colors hover:text-sidebar-fg-strong select-none"
+              >
+                <span>{section.labelKey ? t(section.labelKey as Parameters<typeof t>[0]) : section.label}</span>
+                <ChevronDown
+                  className={cn('h-3 w-3 transition-transform duration-200', open ? '' : '-rotate-90')}
+                  strokeWidth={2}
+                  aria-hidden
+                />
+              </button>
             )}
+            {open && (
             <ul className="space-y-0.5">
               {section.items.map(({ href, icon: Icon, labelKey }) => {
                 const label = t(labelKey)
-                const active =
-                  href === '/'
-                    ? pathname === '/'
-                    : pathname === href || pathname.startsWith(href + '/')
+                const active = isNavItemActive(href, pathname)
                 return (
                   <li key={href}>
                     <Link
@@ -163,8 +181,10 @@ export function Sidebar() {
                 )
               })}
             </ul>
+            )}
           </div>
-        ))}
+          )
+        })}
       </nav>
 
       {/* User footer */}

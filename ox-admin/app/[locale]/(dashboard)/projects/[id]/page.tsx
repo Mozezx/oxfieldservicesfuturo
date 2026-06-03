@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Link, useRouter } from '@/i18n/navigation'
@@ -23,15 +23,308 @@ import { InvitePanel } from '@/components/features/projects/InvitePanel'
 import { AssignmentsPanel } from '@/components/features/assignments/AssignmentsPanel'
 import { EvidenceLocationLabel } from '@/components/features/maps/EvidenceLocationLabel'
 import { EditLocationModal } from '@/components/features/projects/EditLocationModal'
+import { DeleteProjectModal } from '@/components/features/projects/DeleteProjectModal'
 import { useProjectAssignments } from '@/lib/queries/useAssignments'
-import { useProject, useProjectEvidences, useUpdateProject, useDeleteProject } from '@/lib/queries/useProjects'
+import { useProject, useProjectEvidences, useUpdateProject, useProjects } from '@/lib/queries/useProjects'
+import { useAuthMe } from '@/lib/queries/useAuthMe'
 import { useInvoices } from '@/lib/queries/useInvoices'
 import { matchingOperations } from '@/lib/utils/matchingEligibility'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/lib/utils/formatDate'
-import { ArrowLeft, MapPin, Calendar, DollarSign, Users, Plus, AlertTriangle, Pencil, Check, X, Trash2 } from 'lucide-react'
+import { ArrowLeft, MapPin, Calendar, DollarSign, Users, Plus, AlertTriangle, Pencil, Check, X, Trash2, ChevronDown, Images, Play, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from 'lucide-react'
 
-type ProjectTab = 'details' | 'team' | 'phases' | 'payments' | 'documents'
+type ProjectTab = 'details' | 'team' | 'phases' | 'payments' | 'documents' | 'gallery'
+
+function ProjectSwitcher({ currentId, currentTitle }: { currentId: string; currentTitle: string }) {
+  const router = useRouter()
+  const { data: projects = [] } = useProjects()
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const containerRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase()
+    return projects
+      .filter((p) => p.id !== currentId && (!q || p.title.toLowerCase().includes(q)))
+      .slice(0, 20)
+  }, [projects, currentId, search])
+
+  function openDropdown() {
+    setOpen(true)
+    setSearch('')
+    setTimeout(() => inputRef.current?.focus(), 0)
+  }
+
+  function navigate(id: string) {
+    setOpen(false)
+    router.push(`/projects/${id}`)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
+  return (
+    <div ref={containerRef} className="relative min-w-0">
+      <button
+        type="button"
+        onClick={open ? () => setOpen(false) : openDropdown}
+        className="group flex max-w-[200px] items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors hover:bg-surface-hover sm:max-w-[280px]"
+        title="Trocar de obra"
+      >
+        <span className="truncate text-base font-semibold text-text-primary sm:text-lg">
+          {currentTitle}
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-text-disabled transition-transform group-hover:text-text-secondary ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-border bg-surface shadow-lg">
+          <div className="border-b border-border px-3 py-2">
+            <input
+              ref={inputRef}
+              type="search"
+              placeholder="Buscar obra…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-md bg-surface-hover px-2 py-1.5 text-xs text-text-primary placeholder-text-disabled focus:outline-none focus:ring-1 focus:ring-accent"
+            />
+          </div>
+          <ul className="max-h-56 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <li className="px-3 py-2 text-xs text-text-disabled">Nenhuma obra encontrada</li>
+            ) : (
+              filtered.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(p.id)}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-hover"
+                  >
+                    <span className="truncate font-medium text-text-primary">{p.title}</span>
+                    <span className="ml-auto shrink-0 text-xs text-text-disabled">{p.client.name}</span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Gallery ──────────────────────────────────────────────────────────────────
+
+interface GalleryItem {
+  id: string
+  url: string
+  type: string
+  uploadedAt: string
+  phaseName?: string
+  phaseOrder?: number
+}
+
+function ProjectGallery({
+  phases,
+  directEvidences,
+  isLoading,
+}: {
+  phases: Array<{ id: string; name: string; order: number; evidences?: Array<{ id: string; url: string; type: string; uploadedAt: string }> }>
+  directEvidences: Array<{ id: string; url: string; type: string; uploadedAt: string }>
+  isLoading: boolean
+}) {
+  const [lightbox, setLightbox] = useState<{ items: GalleryItem[]; index: number } | null>(null)
+
+  const allItems = useMemo<GalleryItem[]>(() => {
+    const phaseItems: GalleryItem[] = phases.flatMap((phase) =>
+      (phase.evidences ?? []).map((e) => ({
+        ...e,
+        phaseName: phase.name,
+        phaseOrder: phase.order,
+      })),
+    )
+    const directItems: GalleryItem[] = directEvidences.map((e) => ({ ...e }))
+    return [...phaseItems, ...directItems].sort(
+      (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+    )
+  }, [phases, directEvidences])
+
+  const byPhase = useMemo(() => {
+    const grouped = new Map<string, GalleryItem[]>()
+    for (const item of allItems) {
+      const key = item.phaseName ?? '__direct__'
+      const arr = grouped.get(key) ?? []
+      arr.push(item)
+      grouped.set(key, arr)
+    }
+    return grouped
+  }, [allItems])
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-32 animate-pulse rounded-xl bg-surface-hover" />
+        ))}
+      </div>
+    )
+  }
+
+  if (allItems.length === 0) {
+    return (
+      <Card>
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <Images className="h-10 w-10 text-text-disabled" />
+          <p className="text-sm text-text-secondary">Nenhuma mídia disponível ainda</p>
+          <p className="text-xs text-text-disabled">As fotos e vídeos enviados nas fases aparecerão aqui</p>
+        </div>
+      </Card>
+    )
+  }
+
+  return (
+    <>
+      <div className="space-y-6">
+        {Array.from(byPhase.entries()).map(([phaseKey, items]) => (
+          <Card key={phaseKey} padding={false}>
+            <div className="border-b border-border px-4 py-3">
+              <h3 className="text-sm font-semibold text-text-primary">
+                {phaseKey === '__direct__' ? 'Sem fase (uploads diretos)' : phaseKey}
+              </h3>
+              <p className="text-xs text-text-secondary">{items.length} arquivo{items.length !== 1 ? 's' : ''}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 p-3 md:grid-cols-4 lg:grid-cols-6">
+              {items.map((item, idx) => {
+                const isVideo = String(item.type ?? '').startsWith('video/')
+                const globalIdx = allItems.findIndex((a) => a.id === item.id)
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setLightbox({ items: allItems, index: globalIdx })}
+                    className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-hover transition-all hover:ring-2 hover:ring-accent hover:ring-offset-1"
+                  >
+                    {isVideo ? (
+                      <>
+                        <video
+                          src={item.url}
+                          className="h-full w-full object-cover"
+                          muted
+                          playsInline
+                          preload="metadata"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition-opacity group-hover:opacity-100">
+                          <Play className="h-6 w-6 text-white" />
+                        </div>
+                      </>
+                    ) : (
+                      <img
+                        src={item.url}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                      <p className="truncate text-[10px] text-white">
+                        {new Date(item.uploadedAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-sm"
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setLightbox(null) }}
+            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          {lightbox.index > 0 && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setLightbox((lb) => lb ? { ...lb, index: lb.index - 1 } : lb) }}
+              className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+            >
+              <ChevronLeftIcon className="h-6 w-6" />
+            </button>
+          )}
+
+          {lightbox.index < lightbox.items.length - 1 && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setLightbox((lb) => lb ? { ...lb, index: lb.index + 1 } : lb) }}
+              className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
+            >
+              <ChevronRightIcon className="h-6 w-6" />
+            </button>
+          )}
+
+          <div
+            className="flex h-full w-full max-w-5xl flex-col items-center justify-center gap-3 p-12"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {(() => {
+              const item = lightbox.items[lightbox.index]
+              const isVideo = String(item?.type ?? '').startsWith('video/')
+              return isVideo ? (
+                <video
+                  key={item.id}
+                  src={item.url}
+                  controls
+                  autoPlay
+                  className="max-h-full max-w-full rounded-lg shadow-2xl"
+                />
+              ) : (
+                <img
+                  key={item.id}
+                  src={item?.url}
+                  alt=""
+                  className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
+                />
+              )
+            })()}
+            <div className="text-center">
+              {lightbox.items[lightbox.index]?.phaseName && (
+                <p className="text-sm font-medium text-white">{lightbox.items[lightbox.index].phaseName}</p>
+              )}
+              <p className="text-xs text-white/60">
+                {lightbox.index + 1} / {lightbox.items.length}
+                {' · '}
+                {new Date(lightbox.items[lightbox.index]?.uploadedAt ?? '').toLocaleDateString()}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 function UnderlineTab({
   active,
@@ -93,25 +386,6 @@ function ProjectTabBar({
   )
 }
 
-function ProjectHeaderLeading({
-  backLink,
-  tabs,
-  active,
-  onChange,
-}: {
-  backLink: ReactNode
-  tabs: { id: ProjectTab; label: string }[]
-  active: ProjectTab
-  onChange: (id: ProjectTab) => void
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
-      <div className="shrink-0">{backLink}</div>
-      <div className="hidden h-5 w-px shrink-0 bg-border sm:block" aria-hidden />
-      <ProjectTabBar tabs={tabs} active={active} onChange={onChange} />
-    </div>
-  )
-}
 
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -130,10 +404,9 @@ export default function ProjectDetailPage() {
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
   const [titleError, setTitleError] = useState(false)
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const [deleteError, setDeleteError] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const { data: me } = useAuthMe()
   const updateProject = useUpdateProject(id)
-  const deleteProject = useDeleteProject()
 
   const projectInvoices = useMemo(
     () => allInvoices.filter((inv) => inv.projectId === id),
@@ -151,6 +424,7 @@ export default function ProjectDetailPage() {
   const tabs: { id: ProjectTab; label: string }[] = [
     { id: 'phases', label: t('tabs.phases') },
     { id: 'team', label: t('tabs.team') },
+    { id: 'gallery', label: 'Galeria' },
     { id: 'payments', label: t('tabs.payments') },
     { id: 'documents', label: t('tabs.documents') },
     { id: 'details', label: t('tabs.details') },
@@ -172,12 +446,13 @@ export default function ProjectDetailPage() {
       <>
         <Header
           leading={
-            <ProjectHeaderLeading
-              backLink={backLink}
-              tabs={tabs}
-              active={tab}
-              onChange={setTab}
-            />
+            <div className="flex items-center gap-2 min-w-0">
+              {backLink}
+              <Skeleton className="h-6 w-40" />
+            </div>
+          }
+          trailing={
+            <ProjectTabBar tabs={tabs} active={tab} onChange={setTab} />
           }
         />
         <div className="p-6 space-y-4">
@@ -206,12 +481,13 @@ export default function ProjectDetailPage() {
     <>
       <Header
         leading={
-          <ProjectHeaderLeading
-            backLink={backLink}
-            tabs={tabs}
-            active={tab}
-            onChange={setTab}
-          />
+          <div className="flex items-center gap-2 min-w-0">
+            {backLink}
+            <ProjectSwitcher currentId={project.id} currentTitle={project.title} />
+          </div>
+        }
+        trailing={
+          <ProjectTabBar tabs={tabs} active={tab} onChange={setTab} />
         }
       />
       <div className="px-3 py-6 space-y-6">
@@ -364,51 +640,16 @@ export default function ProjectDetailPage() {
                 )}
               </div>
 
-              {project.status === 'draft' && (
+              {me?.role === 'admin' && (
                 <div className="pt-4 mt-4 border-t border-border">
-                  {!confirmingDelete ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(false)
-                        setConfirmingDelete(true)
-                      }}
-                      className="inline-flex items-center gap-2 rounded-btn border border-error/30 px-3 py-2 text-sm font-medium text-error transition-colors hover:bg-error-muted"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      {t('deleteProject')}
-                    </button>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-error/30 bg-error-muted/40 px-4 py-3">
-                      <span className="flex-1 text-sm text-error">{t('deleteConfirmQuestion')}</span>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        isLoading={deleteProject.isPending}
-                        onClick={async () => {
-                          setDeleteError(false)
-                          try {
-                            await deleteProject.mutateAsync(project.id)
-                            router.push('/projects')
-                          } catch {
-                            setDeleteError(true)
-                          }
-                        }}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        {t('deleteConfirmCta')}
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={deleteProject.isPending}
-                        onClick={() => setConfirmingDelete(false)}
-                      >
-                        {tCommon('cancel')}
-                      </Button>
-                    </div>
-                  )}
-                  {deleteError && <p className="mt-2 text-xs text-error">{t('deleteError')}</p>}
+                  <button
+                    type="button"
+                    onClick={() => setDeleteOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-btn border border-error/30 px-3 py-2 text-sm font-medium text-error transition-colors hover:bg-error-muted"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    {t('deleteProject')}
+                  </button>
                 </div>
               )}
             </Card>
@@ -430,6 +671,14 @@ export default function ProjectDetailPage() {
 
         {tab === 'team' && (
           <AssignmentsPanel projectId={project.id} projectStatus={project.status} />
+        )}
+
+        {tab === 'gallery' && (
+          <ProjectGallery
+            phases={project.phases ?? []}
+            directEvidences={directEvidences}
+            isLoading={evidencesLoading}
+          />
         )}
 
         {tab === 'phases' && (

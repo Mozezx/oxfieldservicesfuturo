@@ -202,6 +202,11 @@ enum GeofenceEventKind {
   OUTSIDE_SAMPLE
 }
 
+enum PhaseAssignmentRole {
+  lead
+  member
+}
+
 model Organization {
   id                String   @id @default(uuid())
   name              String
@@ -222,6 +227,7 @@ model Organization {
   webhookEndpoints WebhookEndpoint[]
   crews          Crew[]
   captureItems   CaptureItem[]
+  feedbacks      Feedback[]
 }
 
 model CaptureItem {
@@ -282,6 +288,7 @@ model User {
   projectEvidenceComments    ProjectEvidenceComment[] @relation("ProjectEvidenceCommentAuthor")
   toolRequisitionsReviewed   ToolRequisition[]        @relation("ToolRequisitionReviewer")
   agentThreads               AgentThread[]
+  feedbacks                  Feedback[]
 }
 
 /// Conversa do Assistente do Admin (chat com tool use). Persistida por utilizador.
@@ -296,6 +303,32 @@ model AgentThread {
   updatedAt DateTime @updatedAt
 
   @@index([userId, updatedAt])
+}
+
+/// Feedback do operador sobre a interface (modo feedback do assistente). Vai para a
+/// página /feedback — agrupado por tema (sugerido por IA, editável) e cronológico.
+/// NÃO é enviado ao agente de chat.
+model Feedback {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  /// Tema sugerido por IA e editável (ex.: "Navegação", "Desempenho", "Visual").
+  theme           String   @default("Geral")
+  note            String
+  pageUrl         String?
+  elementSelector String?
+  elementLabel    String?
+  /// URL pública (bucket feedback) do print da área selecionada.
+  screenshotUrl   String?
+  /// URL pública do desenho/anotação por cima do print, quando existir.
+  annotationUrl   String?
+  /// open | planned | done | dismissed
+  status          String   @default("open")
+  createdAt       DateTime @default(now())
+
+  @@index([organizationId, theme, createdAt])
 }
 
 model Worker {
@@ -319,6 +352,7 @@ model Worker {
   crewMembers CrewMember[]
   assignedPhases ProjectPhase[] @relation("PhaseWorker")
   timeSessions   PhaseTimeSession[]
+  phaseAssignments PhaseAssignment[]
 }
 
 model WorkerLocation {
@@ -348,13 +382,21 @@ model Tool {
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   name           String
+  description    String?
+  brand          String?
+  productCode    String?
+  price          Decimal?     @db.Decimal(10, 2)
+  stock          Int          @default(0)
+  active         Boolean      @default(true)
   imageUrl       String?
   categoryId     String
   category       ToolCategory @relation(fields: [categoryId], references: [id])
   createdAt      DateTime     @default(now())
   checkouts      ToolCheckout[]
+  requisitionItems ToolRequisitionItem[]
 
   @@index([organizationId])
+  @@index([active, categoryId])
 }
 
 model ToolCheckout {
@@ -455,6 +497,7 @@ model Crew {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   creator      User         @relation("CrewCreator", fields: [createdBy], references: [id])
   members      CrewMember[]
+  phaseAssignments PhaseAssignment[]
 
   @@index([organizationId])
   @@map("crews")
@@ -471,6 +514,28 @@ model CrewMember {
   @@id([crewId, workerId])
   @@index([workerId])
   @@map("crew_members")
+}
+
+model PhaseAssignment {
+  id         String              @id @default(uuid())
+  phaseId    String
+  phase      ProjectPhase        @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  workerId   String
+  worker     Worker              @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  role       PhaseAssignmentRole @default(member)
+
+  crewId     String?
+  crew       Crew?               @relation(fields: [crewId], references: [id], onDelete: SetNull)
+
+  assignedAt DateTime            @default(now())
+  assignedBy String
+  removedAt  DateTime?
+  removedBy  String?
+
+  @@unique([phaseId, workerId])
+  @@index([phaseId, removedAt])
+  @@index([workerId, removedAt])
+  @@map("phase_assignments")
 }
 
 model ProjectInvite {
@@ -517,8 +582,9 @@ model ProjectPhase {
   aiWalkthroughs  AIWalkthrough[]
   invoices        Invoice[]
   comments        PhaseComment[]
-  timeSessions    PhaseTimeSession[]
-  timeStats       PhaseTimeStats?
+  timeSessions     PhaseTimeSession[]
+  timeStats        PhaseTimeStats?
+  phaseAssignments PhaseAssignment[]
 
   @@index([scheduledStartAt])
   @@index([assignedWorkerId, scheduledStartAt])
@@ -1261,6 +1327,8 @@ model PhaseTimeStats {
   phase                  ProjectPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
 
   totalActiveMs          BigInt @default(0)
+  laborSumMs             BigInt @default(0)
+  activeWorkerCount      Int    @default(0)
   geofencePauseCount     Int    @default(0)
   maxDistanceFromAnchorM Float?
   updatedAt              DateTime @updatedAt
@@ -1290,6 +1358,8 @@ model ToolRequisitionItem {
   id              String           @id @default(uuid())
   requisitionId   String
   requisition     ToolRequisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  toolId          String?
+  tool            Tool?            @relation(fields: [toolId], references: [id], onDelete: SetNull)
   productCode     String?
   productName     String
   quantity        Int
@@ -1297,5 +1367,6 @@ model ToolRequisitionItem {
   lineTotal       Decimal          @db.Decimal(10, 2)
 
   @@index([requisitionId])
+  @@index([toolId])
   @@map("tool_requisition_items")
 }

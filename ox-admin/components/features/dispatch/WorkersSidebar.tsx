@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Users, Wifi, WifiOff } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
-import type { DispatchWorker } from '@/lib/queries/useDispatch'
+import type { DispatchWorker, DispatchCrew } from '@/lib/queries/useDispatch'
 
 const WIDTH_EXPANDED = 240
 const WIDTH_COLLAPSED = 56
@@ -16,6 +16,12 @@ interface WorkersSidebarProps {
   /** Sticky on horizontal scroll inside shared overflow container */
   stickyScroll?: boolean
   onSelect: (id: string | null) => void
+  /** Crews to render in the Teams section above workers */
+  crews?: DispatchCrew[]
+  /** Phase count per crew id */
+  phasesByCrew?: Record<string, unknown[]>
+  /** Hide worker-only chrome (availability legend) when the board shows crews only. */
+  hideWorkerLegend?: boolean
 }
 
 function initials(name: string) {
@@ -34,6 +40,9 @@ export function WorkersSidebar({
   rowHeight = 72,
   stickyScroll = false,
   onSelect,
+  crews,
+  phasesByCrew,
+  hideWorkerLegend = false,
 }: WorkersSidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
 
@@ -48,7 +57,7 @@ export function WorkersSidebar({
     >
       <div
         className={cn(
-          'flex h-7 shrink-0 items-center border-b-2 border-border bg-white',
+          'flex h-7 shrink-0 items-center border-b-2 border-border bg-surface',
           collapsed ? 'justify-center' : 'gap-0.5 px-1.5',
         )}
       >
@@ -104,8 +113,8 @@ export function WorkersSidebar({
         )}
       </div>
 
-      <div className="bg-white">
-        {workers.length === 0 && !collapsed && (
+      <div className="bg-surface">
+        {workers.length === 0 && (!crews || crews.length === 0) && !collapsed && (
           <div className="px-3 py-8 text-center text-xs italic text-text-disabled">
             Nenhum worker encontrado
           </div>
@@ -148,7 +157,7 @@ export function WorkersSidebar({
                 )}
                 <span
                   className={cn(
-                    'absolute -bottom-0.5 -right-0.5 rounded-full border-2 border-white',
+                    'absolute -bottom-0.5 -right-0.5 rounded-full border-2 border-surface',
                     collapsed ? 'h-2 w-2' : 'h-2.5 w-2.5',
                     worker.available ? 'bg-success' : 'bg-text-disabled',
                   )}
@@ -189,21 +198,72 @@ export function WorkersSidebar({
           )
         })}
 
-        <div
-          className={cn(
-            'border-t border-border bg-white',
-            collapsed ? 'flex flex-col items-center gap-2 py-2' : 'space-y-1 p-3',
-          )}
-        >
-          <div title={collapsed ? 'Disponível' : undefined} className="flex items-center gap-2">
-            <Wifi className="h-3 w-3 text-success" />
-            <span className={cn('text-[10px] text-text-muted', collapsed && 'sr-only')}>Disponível</span>
+        {/* Crew rows — rendered after workers to match timeline grid order */}
+        {crews && crews.map((crew, rowIndex) => {
+          const phaseCount = phasesByCrew?.[crew.id]?.length ?? 0
+          return (
+            <div
+              key={crew.id}
+              className={cn(
+                'relative flex w-full items-center border-b border-border bg-accent/5 transition-colors',
+                collapsed ? 'justify-center' : 'gap-3 px-3',
+                rowIndex % 2 === 1 && 'bg-accent/10',
+              )}
+              style={{ height: rowHeight }}
+              title={collapsed ? crew.name : undefined}
+            >
+              <div className="relative shrink-0">
+                <div
+                  className={cn(
+                    'flex items-center justify-center rounded-full bg-accent/20 font-bold text-accent',
+                    collapsed ? 'h-8 w-8 text-[10px]' : 'h-7 w-7 text-[10px]',
+                  )}
+                >
+                  {crew.name.slice(0, 2).toUpperCase()}
+                </div>
+                {collapsed && phaseCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-accent px-0.5 text-[8px] font-bold text-white">
+                    {phaseCount > 9 ? '9+' : phaseCount}
+                  </span>
+                )}
+              </div>
+
+              {!collapsed && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-accent">{crew.name}</p>
+                    <p className="truncate text-[10px] text-text-muted">
+                      {crew.members.length} membro{crew.members.length !== 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  {phaseCount > 0 && (
+                    <span className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-accent/20 text-[10px] font-semibold text-accent">
+                      {phaseCount}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          )
+        })}
+
+        {!hideWorkerLegend && (
+          <div
+            className={cn(
+              'border-t border-border bg-surface',
+              collapsed ? 'flex flex-col items-center gap-2 py-2' : 'space-y-1 p-3',
+            )}
+          >
+            <div title={collapsed ? 'Disponível' : undefined} className="flex items-center gap-2">
+              <Wifi className="h-3 w-3 text-success" />
+              <span className={cn('text-[10px] text-text-muted', collapsed && 'sr-only')}>Disponível</span>
+            </div>
+            <div title={collapsed ? 'Indisponível' : undefined} className="flex items-center gap-2">
+              <WifiOff className="h-3 w-3 text-text-disabled" />
+              <span className={cn('text-[10px] text-text-muted', collapsed && 'sr-only')}>Indisponível</span>
+            </div>
           </div>
-          <div title={collapsed ? 'Indisponível' : undefined} className="flex items-center gap-2">
-            <WifiOff className="h-3 w-3 text-text-disabled" />
-            <span className={cn('text-[10px] text-text-muted', collapsed && 'sr-only')}>Indisponível</span>
-          </div>
-        </div>
+        )}
       </div>
     </aside>
   )

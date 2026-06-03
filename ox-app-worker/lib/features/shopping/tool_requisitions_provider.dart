@@ -80,8 +80,16 @@ class ToolRequisitionsNotifier
   Future<List<ToolRequisitionModel>> _fetch() async {
     final api = ref.read(apiClientProvider);
     final res = await api.dio.get(ApiEndpoints.toolRequisitions);
-    final data = res.data as Map<String, dynamic>;
-    return (data['items'] as List<dynamic>)
+    final raw = res.data;
+    final List<dynamic> rows;
+    if (raw is List<dynamic>) {
+      rows = raw;
+    } else if (raw is Map<String, dynamic>) {
+      rows = raw['items'] as List<dynamic>? ?? [];
+    } else {
+      rows = [];
+    }
+    return rows
         .map((e) => ToolRequisitionModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }

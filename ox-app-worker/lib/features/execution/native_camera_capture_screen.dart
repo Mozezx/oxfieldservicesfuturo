@@ -141,34 +141,44 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
 
   Future<void> _startController(CameraDescription camera) async {
     await _controller?.dispose();
-    final controller = CameraController(
-      camera,
+    // Prefer a higher resolution for sharper photos/preview; fall back to a
+    // lower preset if the device can't initialize at that resolution.
+    for (final preset in const [
+      ResolutionPreset.veryHigh,
       ResolutionPreset.high,
-      enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg,
-    );
-    try {
-      await controller.initialize();
-      await controller.setFlashMode(FlashMode.off);
-      if (!mounted) {
-        await controller.dispose();
+    ]) {
+      final controller = CameraController(
+        camera,
+        preset,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.jpeg,
+      );
+      try {
+        await controller.initialize();
+        await controller.setFlashMode(FlashMode.off);
+        if (!mounted) {
+          await controller.dispose();
+          return;
+        }
+        setState(() {
+          _controller = controller;
+          _isLoading = false;
+          _error = null;
+          _flashEnabled = false;
+          _isRecording = false;
+          _recordingDuration = Duration.zero;
+        });
         return;
+      } catch (_) {
+        await controller.dispose();
+        // Try the next (lower) preset before giving up.
       }
-      setState(() {
-        _controller = controller;
-        _isLoading = false;
-        _error = null;
-        _flashEnabled = false;
-        _isRecording = false;
-        _recordingDuration = Duration.zero;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Falha ao inicializar a camera.';
-        _isLoading = false;
-      });
     }
+    if (!mounted) return;
+    setState(() {
+      _error = 'Falha ao inicializar a camera.';
+      _isLoading = false;
+    });
   }
 
   Future<void> _toggleFlash() async {
@@ -315,40 +325,54 @@ class _NativeCameraCaptureScreenState extends State<NativeCameraCaptureScreen> {
 
   Future<void> _pickFromGallery() async {
     if (_isRecording) return;
-    XFile? file;
-    if (_modeIsVideo) {
-      file = await _picker.pickVideo(source: ImageSource.gallery);
-    } else {
-      file = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1920,
-      );
-    }
-    if (!mounted || file == null) return;
 
+    // Vídeo: o image_picker só importa um por vez.
     if (_modeIsVideo) {
-      final result = NativeCameraCaptureResult(
-        path: file.path,
-        mode: _selectedMode,
-        isVideo: true,
-      );
-      Navigator.of(context).pop(<NativeCameraCaptureResult>[result]);
+      final file = await _picker.pickVideo(source: ImageSource.gallery);
+      if (!mounted || file == null) return;
+      Navigator.of(context).pop(<NativeCameraCaptureResult>[
+        NativeCameraCaptureResult(
+          path: file.path,
+          mode: _selectedMode,
+          isVideo: true,
+        ),
+      ]);
       return;
     }
 
+    // Fotos: permite selecionar vários da galeria de uma vez quando o fluxo
+    // aceita multi-captura; senão mantém seleção única.
+    final List<XFile> files;
+    if (widget.allowMultiCapture) {
+      files = await _picker.pickMultiImage(imageQuality: 90, maxWidth: 2560);
+    } else {
+      final single = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 90,
+        maxWidth: 2560,
+      );
+      files = single == null ? const <XFile>[] : <XFile>[single];
+    }
+    if (!mounted || files.isEmpty) return;
+
+    // GPS atual aplicado ao lote (mesma semântica do pick único anterior).
     final gps = await _gpsForPhoto();
     if (!mounted) return;
-    final result = NativeCameraCaptureResult(
-      path: file.path,
-      mode: _selectedMode,
-      isVideo: false,
-      latitude: gps?.lat,
-      longitude: gps?.lon,
-      gpsAccuracy: gps?.acc,
-      capturedAt: gps?.at,
-    );
-    Navigator.of(context).pop(<NativeCameraCaptureResult>[result]);
+
+    final results = files
+        .map(
+          (file) => NativeCameraCaptureResult(
+            path: file.path,
+            mode: _selectedMode,
+            isVideo: false,
+            latitude: gps?.lat,
+            longitude: gps?.lon,
+            gpsAccuracy: gps?.acc,
+            capturedAt: gps?.at,
+          ),
+        )
+        .toList();
+    Navigator.of(context).pop(results);
   }
 
   void _confirm() {

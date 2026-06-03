@@ -6,12 +6,8 @@ import {
   Building2,
   CalendarClock,
   CreditCard,
-  Wrench,
   Bell,
   Hammer,
-  Activity,
-  LayoutTemplate,
-  Zap,
   Map,
   FileText,
   UsersRound,
@@ -21,6 +17,7 @@ import {
   Package,
   ShoppingBag,
   Settings,
+  MessageSquareHeart,
 } from 'lucide-react'
 
 export type DashboardNavLabelKey =
@@ -40,12 +37,16 @@ export type DashboardNavLabelKey =
   | 'notifications'
   | 'skills'
   | 'tools'
+  | 'toolInventory'
+  | 'storeWorkerCatalog'
+  | 'storeWorkerOrders'
   | 'toolRequisitions'
   | 'templates'
   | 'webhooks'
   | 'marketplaceSuppliers'
   | 'marketplaceProducts'
   | 'marketplaceOrders'
+  | 'feedback'
   | 'settings'
 
 export type DashboardNavItem = {
@@ -76,7 +77,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
       { href: '/projects',      icon: Briefcase, labelKey: 'projects' },
       { href: '/matching',      icon: CalendarClock, labelKey: 'dispatch' },
       { href: '/map',           icon: Map,         labelKey: 'map' },
-      { href: '/feed',          icon: Activity,  labelKey: 'feed' },
+      { href: '/notifications', icon: Bell,        labelKey: 'notifications' },
       { href: '/workers',       icon: Users,       labelKey: 'workers' },
       { href: '/clients',       icon: Building2,   labelKey: 'clients' },
       { href: '/inspectors',    icon: ShieldCheck, labelKey: 'inspectors' },
@@ -101,16 +102,23 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     ],
   },
   {
+    label: 'STORE WORKER',
+    labelKey: 'sectionStoreWorker',
+    items: [
+      { href: '/store-worker/catalog', icon: Package,     labelKey: 'storeWorkerCatalog' },
+      { href: '/store-worker/orders',   icon: ShoppingBag, labelKey: 'storeWorkerOrders' },
+    ],
+  },
+  {
+    // Rare config items (templates, skills, webhooks) now live under /settings
+    // to reduce sidebar clutter. The notifications inbox moved up to OPERATIONS
+    // (it replaced the old "Live feed" entry).
     label: 'MANAGEMENT',
     labelKey: 'sectionManagement',
     items: [
-      { href: '/settings',      icon: Settings,       labelKey: 'settings' },
-      { href: '/tools',              icon: Hammer,       labelKey: 'tools' },
-      { href: '/tools/requisitions', icon: ShoppingBag,  labelKey: 'toolRequisitions' },
-      { href: '/templates',     icon: LayoutTemplate, labelKey: 'templates' },
-      { href: '/settings/webhooks', icon: Zap,        labelKey: 'webhooks' },
-      { href: '/skills',        icon: Wrench,         labelKey: 'skills' },
-      { href: '/notifications', icon: Bell,           labelKey: 'notifications' },
+      { href: '/settings', icon: Settings,           labelKey: 'settings' },
+      { href: '/tools',    icon: Hammer,             labelKey: 'toolInventory' },
+      { href: '/feedback', icon: MessageSquareHeart, labelKey: 'feedback' },
     ],
   },
 ]

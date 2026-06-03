@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
-import { Play, X, PlusCircle } from 'lucide-react'
+import { Play, X, PlusCircle, Pencil, Check } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -58,8 +58,24 @@ export function PhaseTimeline({ projectId, phases }: PhaseTimelineProps) {
     longitude?: number | null
   } | null>(null)
   const [addPhaseOpen, setAddPhaseOpen] = useState(false)
+  const [renamingPhaseId, setRenamingPhaseId] = useState<string | null>(null)
+  const [renameDraft, setRenameDraft] = useState('')
+  const renameInputRef = useRef<HTMLInputElement>(null)
   const { data: allWorkers = [], isLoading: workersLoading } = useWorkersPicker()
   const patchPhase = usePatchProjectPhase(projectId)
+
+  function startRename(phase: Phase) {
+    setRenameDraft(phase.name)
+    setRenamingPhaseId(phase.id)
+    setTimeout(() => renameInputRef.current?.select(), 0)
+  }
+
+  async function commitRename(phaseId: string) {
+    const trimmed = renameDraft.trim()
+    if (!trimmed) { setRenamingPhaseId(null); return }
+    setRenamingPhaseId(null)
+    await patchPhase.mutateAsync({ phaseId, name: trimmed })
+  }
 
   if (sorted.length === 0) {
     return (
@@ -98,8 +114,39 @@ export function PhaseTimeline({ projectId, phases }: PhaseTimelineProps) {
                   <Badge status={normalizePhaseStatusForBadge(phase.status)} />
                 </div>
                 <div className="flex items-start justify-between gap-3">
-                  <span className="text-text-primary font-medium text-sm leading-snug">{phase.name}</span>
-                  <span className="text-text-secondary text-sm whitespace-nowrap">
+                  {renamingPhaseId === phase.id ? (
+                    <form
+                      className="flex flex-1 items-center gap-1 min-w-0"
+                      onSubmit={(e) => { e.preventDefault(); commitRename(phase.id) }}
+                    >
+                      <input
+                        ref={renameInputRef}
+                        autoFocus
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Escape') setRenamingPhaseId(null) }}
+                        onBlur={() => commitRename(phase.id)}
+                        maxLength={200}
+                        className="flex-1 min-w-0 rounded border border-accent bg-surface px-1.5 py-0.5 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent/50"
+                      />
+                      <button type="submit" className="shrink-0 text-accent hover:text-accent/70">
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startRename(phase)}
+                      className="group flex min-w-0 items-center gap-1.5 text-left"
+                      title="Renomear fase"
+                    >
+                      <span className="truncate text-sm font-medium leading-snug text-text-primary">
+                        {phase.name}
+                      </span>
+                      <Pencil className="h-3 w-3 shrink-0 text-text-disabled opacity-0 transition-opacity group-hover:opacity-100" />
+                    </button>
+                  )}
+                  <span className="shrink-0 whitespace-nowrap text-sm text-text-secondary">
                     {formatCurrency(Number(phase.amount))}
                   </span>
                 </div>

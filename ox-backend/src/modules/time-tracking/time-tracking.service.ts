@@ -30,15 +30,19 @@ export class TimeTrackingService {
     return this.prisma.$transaction(async (tx) => {
       const phase = await tx.projectPhase.findUniqueOrThrow({
         where: { id: phaseId },
-        include: {
-          project: true,
-          assignedWorker: { include: { user: { select: { id: true } } } },
-        },
+        include: { project: true },
       });
 
-      if (phase.assignedWorker?.user.id !== workerUserId) {
-        throw new ForbiddenException('Worker não atribuído a esta fase');
+      // Resolver workerId a partir do userId do token
+      const workerRecord = await tx.worker.findFirst({
+        where: { user: { OR: [{ id: workerUserId }, { authId: workerUserId }] } },
+        select: { id: true },
+      });
+      if (!workerRecord) {
+        throw new ForbiddenException('Worker não encontrado');
       }
+
+      await this.assertActivePhaseMember(phaseId, workerRecord.id);
 
       if (!['pending', 'in_progress'].includes(phase.status)) {
         throw new BadRequestException(`Não é possível iniciar tempo na fase com status ${phase.status}`);
@@ -87,14 +91,14 @@ export class TimeTrackingService {
 
       // Reusar sessão ACTIVE ou criar nova
       let session = await tx.phaseTimeSession.findFirst({
-        where: { phaseId, workerId: phase.assignedWorker!.id, status: 'ACTIVE' },
+        where: { phaseId, workerId: workerRecord.id, status: 'ACTIVE' },
       });
 
       if (!session) {
         session = await tx.phaseTimeSession.create({
           data: {
             phaseId,
-            workerId: phase.assignedWorker!.id,
+            workerId: workerRecord.id,
             anchorLatitude: phase.project.latitude,
             anchorLongitude: phase.project.longitude,
             anchorRadiusM: phase.project.geofenceRadiusM,
@@ -186,18 +190,12 @@ export class TimeTrackingService {
         });
         if (existing) return existing;
 
-        // The session must still belong to the phase's currently-assigned
-        // worker. After the admin reassigns the phase, the previous worker's
-        // session stays ACTIVE (so they can resume from accumulated time if
-        // reassigned back), but they must NOT be able to open new segments
-        // in the meantime — otherwise their app continues accruing time on
-        // a phase they no longer own (a geofence ENTER, manual resume, or a
-        // queued offline event would all silently inflate the phase total).
-        const phase = await tx.projectPhase.findUnique({
-          where: { id: session.phaseId },
-          select: { assignedWorkerId: true },
+        // Verifica se o worker ainda é membro ativo da fase (suporta equipes de N workers)
+        const activeMember = await tx.phaseAssignment.findFirst({
+          where: { phaseId: session.phaseId, workerId: session.workerId, removedAt: null },
+          select: { id: true },
         });
-        if (phase?.assignedWorkerId !== session.workerId) {
+        if (!activeMember) {
           throw new ForbiddenException('Worker não está mais atribuído a esta fase');
         }
 
@@ -266,6 +264,19 @@ export class TimeTrackingService {
     await this.prisma.locationPing.createMany({ data: inserts, skipDuplicates: true });
 
     return { created: inserts.length };
+  }
+
+  private async assertActivePhaseMember(
+    phaseId: string,
+    workerId: string,
+  ): Promise<void> {
+    const m = await this.prisma.phaseAssignment.findFirst({
+      where: { phaseId, workerId, removedAt: null },
+      select: { id: true },
+    });
+    if (!m) {
+      throw new ForbiddenException('Worker não atribuído a esta fase');
+    }
   }
 
   async closeSession(sessionId: string, reason: PhaseTimeSegmentReason = 'PHASE_CLOSED') {

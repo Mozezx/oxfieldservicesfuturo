@@ -426,8 +426,7 @@ class _ProjectListCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    t.projectsPhasesProgress(
-                        job.completedPhases, job.phases.length),
+                    '${(progress * 100).round()}%',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

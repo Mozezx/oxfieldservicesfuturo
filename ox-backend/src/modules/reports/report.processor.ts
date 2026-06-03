@@ -152,6 +152,13 @@ export class ReportProcessor {
       return;
     }
 
+    const { error: verifyErr } = await this.supabase.storage.from(bucket).download(path);
+    if (verifyErr) {
+      this.logger.error(`Storage verify failed after upload: ${verifyErr.message}`);
+      await this.failReport(reportId, verifyErr.message);
+      return;
+    }
+
     const {
       data: { publicUrl },
     } = this.supabase.storage.from(bucket).getPublicUrl(path);

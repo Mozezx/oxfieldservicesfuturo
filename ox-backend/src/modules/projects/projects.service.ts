@@ -484,6 +484,7 @@ export class ProjectsService {
               gpsAccuracy: true,
             },
           },
+          _count: { select: { evidences: true } },
         },
       },
       contract: {
@@ -520,6 +521,7 @@ export class ProjectsService {
           assignments: {
             where: { removedAt: null },
           },
+          directEvidences: true,
         },
       },
     } satisfies Prisma.ProjectSelect;
@@ -824,7 +826,7 @@ export class ProjectsService {
       throw new NotFoundException('Projeto não encontrado');
     }
 
-    if (project.clientId !== appUser.id) {
+    if (appUser.role !== 'admin' && project.clientId !== appUser.id) {
       throw new ForbiddenException('Apenas o cliente do projeto pode avaliar');
     }
 
@@ -832,9 +834,9 @@ export class ProjectsService {
       throw new BadRequestException('Projeto sem contrato/worker para avaliar');
     }
 
-    if (project.status !== ProjectStatus.closed) {
+    if (!['closing', 'closed'].includes(project.status)) {
       throw new BadRequestException(
-        'Só é possível avaliar após o projeto estar encerrado.',
+        'Só é possível avaliar após o projeto estar em encerramento ou encerrado.',
       );
     }
 
@@ -884,9 +886,14 @@ export class ProjectsService {
   }
 
   /**
-   * Remove um projeto (apenas draft).
+   * Remove um projeto.
+   *
+   * Por defeito (sem `force`) só remove rascunhos (draft) — comportamento seguro
+   * usado pela API REST / UI, para não apagar por engano obras com contratos e
+   * pagamentos. Com `force: true` (apenas admin) apaga uma obra em QUALQUER estado,
+   * removendo em cascata tudo o que depende dela numa única transação.
    */
-  async remove(id: string, userKey: string) {
+  async remove(id: string, userKey: string, opts?: { force?: boolean }) {
     const appUser = await this.requireAppUser(userKey);
     const project = await this.prisma.project.findUnique({
       where: { id },
@@ -900,17 +907,88 @@ export class ProjectsService {
       throw new ForbiddenException('Você não é o dono deste projeto');
     }
 
-    if (project.status !== 'draft') {
-      throw new BadRequestException(
-        'Apenas projetos em status "draft" podem ser removidos',
+    const force = opts?.force === true;
+
+    if (!force) {
+      if (project.status !== 'draft') {
+        throw new BadRequestException(
+          'Apenas projetos em status "draft" podem ser removidos',
+        );
+      }
+
+      await this.prisma.project.delete({ where: { id } });
+      await this.invalidateProjectListCache();
+      return { message: 'Projeto removido com sucesso' };
+    }
+
+    // Remoção forçada (qualquer estado): restrita a admin, porque apaga dados
+    // financeiros e de auditoria (contrato, escrow, pagamentos, faturas).
+    if (appUser.role !== 'admin') {
+      throw new ForbiddenException(
+        'Apenas administradores podem apagar obras que não estejam em rascunho.',
       );
     }
 
-    await this.prisma.project.delete({ where: { id } });
-
+    await this.cascadeDeleteProject(id);
     await this.invalidateProjectListCache();
 
-    return { message: 'Projeto removido com sucesso' };
+    return {
+      message:
+        'Obra removida com sucesso (incluindo fases, evidências e dados associados).',
+      deletedStatus: project.status,
+    };
+  }
+
+  /**
+   * Apaga uma obra e tudo o que depende dela numa transação — ou apaga tudo,
+   * ou nada. A cascata automática do schema cobre a maioria das relações
+   * (assignments, reports, galleryLinks, documents, subcontractorInvites,
+   * aiWalkthroughs, beforeAfterComparisons, showcaseItems, reviewRequests,
+   * directEvidences + comentários, directChecklists, invoices + items e — ao
+   * apagar cada fase — comments, checklist, timeSessions/segments, geofenceEvents
+   * e timeStats). As FKs sem `onDelete: Cascade` são removidas explicitamente
+   * aqui, na ordem certa: pagamentos → escrow → contrato, evidências de fase →
+   * fases, e ainda convites e avaliações.
+   */
+  private async cascadeDeleteProject(id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // 1. Contrato → escrow → pagamentos (assinaturas caem em cascata do contrato).
+      const contract = await tx.contract.findUnique({
+        where: { projectId: id },
+        select: { id: true },
+      });
+      if (contract) {
+        const escrow = await tx.escrowTxn.findUnique({
+          where: { contractId: contract.id },
+          select: { id: true },
+        });
+        if (escrow) {
+          await tx.payment.deleteMany({ where: { escrowId: escrow.id } });
+          await tx.escrowTxn.delete({ where: { id: escrow.id } });
+        }
+        await tx.contract.delete({ where: { id: contract.id } });
+      }
+
+      // 2. Evidências de fase (comentários caem em cascata) antes das fases.
+      const phases = await tx.projectPhase.findMany({
+        where: { projectId: id },
+        select: { id: true },
+      });
+      const phaseIds = phases.map((p) => p.id);
+      if (phaseIds.length) {
+        await tx.phaseEvidence.deleteMany({
+          where: { phaseId: { in: phaseIds } },
+        });
+        await tx.projectPhase.deleteMany({ where: { projectId: id } });
+      }
+
+      // 3. Convites e avaliações (FKs sem cascata).
+      await tx.projectInvite.deleteMany({ where: { projectId: id } });
+      await tx.workerRating.deleteMany({ where: { projectId: id } });
+
+      // 4. Por fim a obra — a cascata do schema trata do resto.
+      await tx.project.delete({ where: { id } });
+    });
   }
 
   /**
@@ -1379,6 +1457,34 @@ export class ProjectsService {
 
     if (!project) {
       throw new NotFoundException('Projeto não encontrado');
+    }
+
+    // Admin global: mesma regra que GET /projects (vê todas as obras), sem exigir OrganizationMember.
+    if (appUser.role === UserRole.admin) {
+      let organizationId = project.organizationId;
+
+      if (!organizationId) {
+        const membership = await this.prisma.organizationMember.findFirst({
+          where: { userId: appUser.id },
+          orderBy: { joinedAt: 'asc' },
+          select: { organizationId: true },
+        });
+        organizationId = membership?.organizationId ?? null;
+
+        if (!organizationId) {
+          throw new ForbiddenException(
+            'Projeto sem organização. Associa o administrador a uma organização ou cria a obra com template.',
+          );
+        }
+
+        await this.prisma.project.update({
+          where: { id: projectId },
+          data: { organizationId },
+        });
+        await this.invalidateProjectListCache();
+      }
+
+      return { userId: appUser.id, organizationId };
     }
 
     await this.assertTimelineProjectAccess(project, appUser.id, appUser.role);
@@ -2024,8 +2130,15 @@ export class ProjectsService {
       leadWorkerName = project.contract.worker.user.name;
     }
 
+    const directMediaCount = project._count?.directEvidences ?? 0;
+    const phaseMediaCount = (project.phases ?? []).reduce(
+      (sum: number, ph: any) => sum + (ph._count?.evidences ?? 0),
+      0,
+    );
+
     return {
       ...safeProject,
+      mediaCount: directMediaCount + phaseMediaCount,
       publicUrl: this.buildClientPortalUrl(project.id, project.publicLinkNonce),
       budget: Number(project.budget),
       deadline: project.deadline?.toISOString() ?? null,
@@ -2038,10 +2151,13 @@ export class ProjectsService {
           viewerWorkerId && anyAssigned
             ? allPhases.filter((p: any) => p.assignedWorkerId === viewerWorkerId)
             : allPhases;
-        return filtered.map((phase: any) => ({
-          ...phase,
-          amount: Number(phase.amount),
-        }));
+        return filtered.map((phase: any) => {
+          const { _count: _omitPhaseCount, ...phaseRest } = phase;
+          return {
+            ...phaseRest,
+            amount: Number(phase.amount),
+          };
+        });
       })(),
       directEvidences: project.directEvidences ?? [],
       teamSize,

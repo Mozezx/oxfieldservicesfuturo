@@ -54,7 +54,10 @@ class HomeTab extends ConsumerWidget {
 
             // Workspace — Jobs
             SliverToBoxAdapter(
-              child: _WorkspaceSection(jobsAsync: jobsAsync),
+              child: _WorkspaceSection(
+                jobsAsync: jobsAsync,
+                onRetry: () => ref.invalidate(workerJobsProvider),
+              ),
             ),
 
             // Extra bottom padding for floating nav bar
@@ -259,13 +262,32 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ox = context.ox;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          // surface2 é um nível acima do scaffold/surface no dark — dá destaque
+          // visível sem virar tema claro. No light permanece quase branco.
+          color: ox.surface2,
           borderRadius: BorderRadius.circular(16),
+          boxShadow: isDark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.30),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Column(
           children: [
@@ -284,7 +306,7 @@ class _QuickActionTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: ox.textStrong,
                 fontFamily: 'Inter',
               ),
               textAlign: TextAlign.center,
@@ -382,6 +404,7 @@ class _RecentActivitySection extends ConsumerWidget {
                       imageUrl: item.url,
                       relativeLabel: _activityRelativeLabel(context, when),
                       uploaderName: name,
+                      isVideo: item.type.startsWith('video/'),
                       onTap: () => _openRecentWorkImage(context, item),
                     );
                   },
@@ -400,12 +423,14 @@ class _RecentImageTile extends StatelessWidget {
     required this.imageUrl,
     required this.relativeLabel,
     required this.uploaderName,
+    required this.isVideo,
     required this.onTap,
   });
 
   final String imageUrl;
   final String relativeLabel;
   final String uploaderName;
+  final bool isVideo;
   final VoidCallback onTap;
 
   @override
@@ -425,22 +450,24 @@ class _RecentImageTile extends StatelessWidget {
                   child: SizedBox(
                     width: 104,
                     height: 104,
-                    child: OxCachedNetworkImage(
-                      imageUrl: imageUrl,
-                      width: 104,
-                      height: 104,
-                      fit: BoxFit.cover,
-                      placeholderBorderRadius: 14,
-                      errorWidget: (_, __, ___) => Container(
-                        color: context.ox.surface2,
-                        alignment: Alignment.center,
-                        child: Icon(
-                          LucideIcons.imageOff,
-                          color: context.ox.textMuted,
-                          size: 28,
-                        ),
-                      ),
-                    ),
+                    child: isVideo
+                        ? _VideoThumbnailPlaceholder(url: imageUrl)
+                        : OxCachedNetworkImage(
+                            imageUrl: imageUrl,
+                            width: 104,
+                            height: 104,
+                            fit: BoxFit.cover,
+                            placeholderBorderRadius: 14,
+                            errorWidget: (_, __, ___) => Container(
+                              color: context.ox.surface2,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                LucideIcons.imageOff,
+                                color: context.ox.textMuted,
+                                size: 28,
+                              ),
+                            ),
+                          ),
                   ),
                 ),
                 Positioned(
@@ -473,13 +500,88 @@ class _RecentImageTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: context.ox.textMuted,
+                color: context.ox.textStrong.withValues(alpha: 0.75),
                 fontSize: 12,
                 fontFamily: 'Inter',
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _VideoThumbnailPlaceholder extends StatelessWidget {
+  const _VideoThumbnailPlaceholder({required this.url});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 104,
+      height: 104,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF0F2744), Color(0xFF1A3F6F)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            right: -16,
+            top: -16,
+            child: Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.05),
+              ),
+            ),
+          ),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.18),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+            ),
+            child: const Icon(
+              LucideIcons.play,
+              color: Colors.white,
+              size: 16,
+            ),
+          ),
+          Positioned(
+            bottom: 7,
+            left: 7,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: const Text(
+                'VIDEO',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'Inter',
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -532,8 +634,9 @@ class _RecentActivitySkeleton extends StatelessWidget {
 // ─── Workspace / Jobs ────────────────────────────────────────────────────────
 
 class _WorkspaceSection extends StatefulWidget {
-  const _WorkspaceSection({required this.jobsAsync});
+  const _WorkspaceSection({required this.jobsAsync, required this.onRetry});
   final AsyncValue<List<JobModel>> jobsAsync;
+  final VoidCallback onRetry;
 
   @override
   State<_WorkspaceSection> createState() => _WorkspaceSectionState();
@@ -742,6 +845,7 @@ class _WorkspaceSectionState extends State<_WorkspaceSection> {
               }
               return _ErrorCard(
                 message: UserErrorMessage.from(e, Localizations.localeOf(context)),
+                onRetry: widget.onRetry,
               );
             },
             data: (jobs) {
@@ -968,13 +1072,13 @@ class _PhaselessJobCard extends StatelessWidget {
                           Row(
                             children: [
                               const Icon(LucideIcons.mapPin,
-                                  size: 11, color: Colors.white38),
+                                  size: 11, color: Colors.white54),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
                                   job.location,
                                   style: const TextStyle(
-                                    color: Colors.white54,
+                                    color: Colors.white70,
                                     fontSize: 12,
                                     fontFamily: 'Inter',
                                   ),
@@ -1135,11 +1239,11 @@ class _PhaseCard extends StatelessWidget {
                     if (canTimer) ...[
                       const SizedBox(width: 8),
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
+                        constraints: const BoxConstraints(maxWidth: 158),
                         child: PhaseTimerCompact(
                           phaseId: phase.id,
                           variant: TimerCompactVariant.onGradient,
-                          startOnTapWhenIdle: true,
+                          tapToToggle: true,
                           canStart: canTimer,
                         ),
                       ),
@@ -1191,7 +1295,7 @@ class _PhaseCard extends StatelessWidget {
                                 child: Text(
                                   job.title,
                                   style: const TextStyle(
-                                    color: Colors.white54,
+                                    color: Colors.white70,
                                     fontSize: 12,
                                     fontFamily: 'Inter',
                                   ),
@@ -1294,25 +1398,61 @@ class _ProjectCardSkeleton extends StatelessWidget {
 }
 
 class _ErrorCard extends StatelessWidget {
-  const _ErrorCard({required this.message});
+  const _ErrorCard({required this.message, this.onRetry});
   final String message;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: AppColors.errorLight,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
       ),
-      child: Text(
-        message,
-        style: const TextStyle(
-          color: AppColors.error,
-          fontSize: 13,
-          fontFamily: 'Inter',
-        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(LucideIcons.circleAlert, color: AppColors.error, size: 15),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: AppColors.error,
+                fontSize: 13,
+                fontFamily: 'Inter',
+              ),
+            ),
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: onRetry,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                ),
+                child: const Text(
+                  'Tentar novamente',
+                  style: TextStyle(
+                    color: AppColors.error,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Inter',
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

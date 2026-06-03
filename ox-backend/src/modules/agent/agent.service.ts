@@ -13,6 +13,10 @@ import { TemplatesService } from '../templates/templates.service';
 import { PhasesService } from '../phases/phases.service';
 import { WorkersService } from '../workers/workers.service';
 import { AssignmentsService } from '../assignments/assignments.service';
+import { InvoiceService } from '../payments/invoice.service';
+import { CrewsService } from '../crews/crews.service';
+import { ReportsService } from '../reports/reports.service';
+import { InspectorService } from '../inspector/inspector.service';
 import {
   AGENT_TOOLS,
   AGENT_TOOLS_BY_NAME,
@@ -29,6 +33,7 @@ const SYSTEM_PROMPT = `És o assistente de operações da OX Field Services. Aju
 Postura geral:
 - OBEDECE com precisão ao que o operador pede. Executa exatamente o comando pedido, sem ações extra não solicitadas — NÃO publiques, NÃO cries fases e NÃO atribuas workers por iniciativa própria a menos que to peçam explicitamente.
 - Se faltar um dado para cumprir o pedido, assume um valor plausível para não travar (sobretudo em obras de teste/demo) e diz numa linha o que assumiste; deixa para a pergunta final qualquer escolha importante que valha a pena confirmar.
+- Quando o operador pede um critério que as tools não conseguem medir directamente (ex.: "a que tem mais mídia" sem mediaCount disponível), diz numa linha que não consegues medir e qual o critério alternativo que vais usar — nunca escolhas em silêncio. Com mediaCount em list_projects, ordena por esse campo e diz explicitamente qual obra escolheste e quantos ficheiros tem.
 - Podes criar obras de exemplo ou ficcionais quando o operador pedir explicitamente ("inventa uma obra", "cria uma de teste"), preenchendo de forma criativa e coerente com o negócio.
 
 Integridade técnica (para que a criação funcione mesmo):
@@ -45,7 +50,7 @@ Gerir obras EXISTENTES (NÃO cries uma obra nova para isto):
 - create_project é SÓ para obras novas. Para alterar uma obra que já existe, NUNCA uses create_project.
 - Primeiro encontra a obra com list_projects e usa o projectId correspondente.
 - Mudar status / publicar: update_project_status (ex.: "publicar" ou "mudar para matched" = event READY).
-- Apagar uma obra: delete_project (só funciona em rascunhos/draft).
+- Apagar/excluir uma obra: delete_project — apaga a obra em QUALQUER estado (rascunho, em execução, fechada…) e, em cascata, tudo o que depende dela (fases, evidências/fotos, contrato, escrow, pagamentos, faturas, relatórios). É IRREVERSÍVEL e pede sempre confirmação ao operador; usa só quando ele pedir explicitamente para apagar/excluir a obra.
 - Adicionar fases a uma obra: add_phases.
 
 Trabalhadores e fases:
@@ -53,6 +58,14 @@ Trabalhadores e fases:
 - Atribuir um worker à EQUIPA da obra (nível projeto): assign_worker.
 - Atribuir um worker a uma FASE específica, ou definir o HORÁRIO de uma fase (início/fim): update_phase. Obtém o phaseId com list_phases primeiro. É a mesma operação da interface, por isso reflete-se logo no dispatch e no agendamento.
 - add_phases serve SÓ para criar fases novas — nunca o uses para atribuir worker, mudar horário, ou repetir uma fase que já existe (não cries duplicados; se a fase já existe, usa update_phase).
+
+Outras operações:
+- Lês uma obra inteira com get_project_details; faturas com list_invoices e crias com create_invoice (confirm); equipas com list_crews e atribuis com assign_crew (confirm); fases por validar com list_pending_reviews.
+- Relatórios: generate_report (confirm) pede a geração — o PDF é processado em background (status PENDING→COMPLETED/FAILED). Depois de generate_report, usa get_report com o reportId devolvido (ou projectId) para confirmar o estado real; só quando status=COMPLETED mostra o link usando o campo markdown. Nunca digas que o relatório "está pronto" sem get_report confirmar COMPLETED.
+- open_admin_page devolve um link clicável para uma página do painel. Quando o usares, mostra o link ao operador exatamente com o campo "markdown" devolvido (formato [texto](link)).
+
+Imagens:
+- O operador pode anexar imagens/capturas de ecrã. Quando vires uma imagem, descreve o que é relevante e usa-a para cumprir o pedido (ex.: ler uma morada, um valor, ou perceber um problema na interface).
 
 Estilo:
 - Sê conciso. No fim, confirma o que foi feito e dá o essencial (ex.: id/título da obra criada).
@@ -101,6 +114,10 @@ export class AgentService {
     private readonly phases: PhasesService,
     private readonly workers: WorkersService,
     private readonly assignments: AssignmentsService,
+    private readonly invoices: InvoiceService,
+    private readonly crews: CrewsService,
+    private readonly reports: ReportsService,
+    private readonly inspector: InspectorService,
     private readonly threads: AgentThreadsService,
   ) {
     const apiKey = this.config.get<string>('OPENAI_API_KEY');
@@ -147,6 +164,10 @@ export class AgentService {
       phases: this.phases,
       workers: this.workers,
       assignments: this.assignments,
+      invoices: this.invoices,
+      crews: this.crews,
+      reports: this.reports,
+      inspector: this.inspector,
     };
 
     const messages: ChatCompletionMessageParam[] = [
@@ -180,15 +201,29 @@ export class AgentService {
     messages: ChatCompletionMessageParam[],
     ctx: AgentToolContext,
   ): Promise<AgentLoopResult> {
+    // As mensagens persistidas guardam só a URL da imagem (lean). Para a chamada ao
+    // modelo, inlinamos os bytes como data URL — assim funciona mesmo quando o
+    // Storage é local (127.0.0.1) e a OpenAI não consegue alcançar a URL. Cache por
+    // loop para não voltar a descarregar a mesma imagem a cada passo.
+    const imgCache = new Map<string, string | null>();
+
     for (let step = 0; step < MAX_STEPS; step++) {
-      const completion = await this.client.chat.completions.create({
-        model: this.model,
-        messages,
-        tools: this.openaiTools,
-        tool_choice: 'auto',
-        parallel_tool_calls: false,
-        temperature: 0.2,
-      });
+      const modelMessages = await this.inlineImagesForModel(messages, imgCache);
+      let completion;
+      try {
+        completion = await this.client.chat.completions.create({
+          model: this.model,
+          messages: modelMessages,
+          tools: this.openaiTools,
+          tool_choice: 'auto',
+          parallel_tool_calls: false,
+          temperature: 0.2,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'erro desconhecido';
+        this.log.error(`Chamada à OpenAI falhou: ${message}`);
+        throw new ServiceUnavailableException(`Falha ao contactar o modelo: ${message}`);
+      }
 
       const choice = completion.choices[0]?.message;
       if (!choice) {
@@ -316,6 +351,63 @@ export class AgentService {
     }
   }
 
+  /**
+   * Devolve uma cópia das mensagens em que cada parte `image_url` aponta para um
+   * data URL (base64) em vez da URL original. Não muta o array original (que é
+   * persistido com a URL lean). URLs já em `data:` ou irrecuperáveis ficam como estão.
+   */
+  private async inlineImagesForModel(
+    messages: ChatCompletionMessageParam[],
+    cache: Map<string, string | null>,
+  ): Promise<ChatCompletionMessageParam[]> {
+    const out: ChatCompletionMessageParam[] = [];
+    for (const m of messages) {
+      const content = (m as any).content;
+      if (!Array.isArray(content)) {
+        out.push(m);
+        continue;
+      }
+      const parts: any[] = [];
+      for (const p of content) {
+        const url = p?.type === 'image_url' ? p.image_url?.url : undefined;
+        if (url && !url.startsWith('data:')) {
+          const dataUrl = await this.fetchImageAsDataUrl(url, cache);
+          parts.push(
+            dataUrl ? { ...p, image_url: { ...p.image_url, url: dataUrl } } : p,
+          );
+        } else {
+          parts.push(p);
+        }
+      }
+      out.push({ ...(m as any), content: parts });
+    }
+    return out;
+  }
+
+  private async fetchImageAsDataUrl(
+    url: string,
+    cache: Map<string, string | null>,
+  ): Promise<string | null> {
+    if (cache.has(url)) return cache.get(url) ?? null;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const type = res.headers.get('content-type') || 'image/png';
+      const buf = Buffer.from(await res.arrayBuffer());
+      // Salvaguarda de memória/tokens: ignora imagens absurdamente grandes.
+      if (buf.byteLength > 20 * 1024 * 1024) throw new Error('imagem demasiado grande');
+      const dataUrl = `data:${type};base64,${buf.toString('base64')}`;
+      cache.set(url, dataUrl);
+      return dataUrl;
+    } catch (err) {
+      this.log.warn(
+        `Não consegui inlinar imagem (${url}): ${err instanceof Error ? err.message : err}`,
+      );
+      cache.set(url, null);
+      return null;
+    }
+  }
+
   private parseArgs(raw: string | null | undefined): Record<string, unknown> {
     if (!raw) return {};
     try {
@@ -373,5 +465,50 @@ export class AgentService {
       }
     }
     return out;
+  }
+
+  /** One-shot call: generates a structured list of phases from a plain-text description. */
+  async generatePhases(description: string): Promise<{ name: string; order: number; estimatedHours?: number }[]> {
+    this.assertKey();
+
+    const completion = await this.client.chat.completions.create({
+      model: this.model,
+      temperature: 0.4,
+      response_format: { type: 'json_object' },
+      messages: [
+        {
+          role: 'system',
+          content: `És um especialista em gestão de obras de construção civil e manutenção.
+O utilizador descreve uma obra e tu devolves uma lista de fases ordenadas em JSON.
+Formato obrigatório: { "phases": [ { "name": "string", "order": number, "estimatedHours": number } ] }
+Regras: máximo 10 fases, nomes concisos (≤40 chars), estimativa em horas inteiras.
+Responde APENAS com o JSON, sem texto extra.`,
+        },
+        {
+          role: 'user',
+          content: `Descrição da obra: ${description.trim()}`,
+        },
+      ],
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? '{}';
+    let parsed: { phases?: unknown[] };
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new BadRequestException('IA devolveu resposta inválida. Tente novamente.');
+    }
+
+    if (!Array.isArray(parsed.phases)) {
+      throw new BadRequestException('IA devolveu formato inesperado. Tente novamente.');
+    }
+
+    return (parsed.phases as Array<{ name?: string; order?: number; estimatedHours?: number }>)
+      .filter((p) => typeof p.name === 'string' && p.name.trim())
+      .map((p, i) => ({
+        name: String(p.name).slice(0, 60),
+        order: typeof p.order === 'number' ? p.order : i + 1,
+        estimatedHours: typeof p.estimatedHours === 'number' ? p.estimatedHours : undefined,
+      }));
   }
 }

@@ -9,6 +9,141 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get agentTitle => 'OX-assistent';
+
+  @override
+  String get agentSubtitle => 'Hulp in het veld';
+
+  @override
+  String get agentNewChat => 'Nieuw gesprek';
+
+  @override
+  String get agentHistory => 'Geschiedenis';
+
+  @override
+  String get agentClose => 'Sluiten';
+
+  @override
+  String get agentEmptyTitle => 'Hoi! Hoe kan ik helpen?';
+
+  @override
+  String get agentEmptyHint => 'Vraag naar je klussen, planning of betalingen.';
+
+  @override
+  String get agentSuggestion1 => 'Aan welke klussen ben ik toegewezen?';
+
+  @override
+  String get agentSuggestion2 => 'Wat is mijn planning vandaag?';
+
+  @override
+  String get agentSuggestion3 => 'Hoeveel ben ik deze maand betaald?';
+
+  @override
+  String agentUsingTool(String tool) {
+    return '$tool wordt geraadpleegd…';
+  }
+
+  @override
+  String get agentThinking => 'Aan het denken…';
+
+  @override
+  String get agentLoadingThreads => 'Gesprekken laden…';
+
+  @override
+  String get agentNoThreads => 'Nog geen gesprekken.';
+
+  @override
+  String get agentConfirmLabel => 'Actie bevestigen';
+
+  @override
+  String get agentConfirmGeneric => 'Deze actie bevestigen?';
+
+  @override
+  String get agentConfirm => 'Bevestigen';
+
+  @override
+  String get agentCancel => 'Annuleren';
+
+  @override
+  String get agentPlaceholder => 'Typ een bericht…';
+
+  @override
+  String get agentPlaceholderPending => 'Bevestig de actie hierboven…';
+
+  @override
+  String get agentMicRecording => 'Opnemen… tik om te stoppen';
+
+  @override
+  String get agentFeedbackTooltip => 'Feedback sturen (op scherm tekenen)';
+
+  @override
+  String get agentAttach => 'Afbeelding toevoegen';
+
+  @override
+  String get agentMicStart => 'Spraak opnemen';
+
+  @override
+  String get agentMicStop => 'Opname stoppen';
+
+  @override
+  String get agentAttachError => 'Kon de afbeelding niet uploaden.';
+
+  @override
+  String get agentMicError => 'Transcriptie mislukt.';
+
+  @override
+  String get agentMicDenied => 'Sta de microfoon toe om spraak te gebruiken.';
+
+  @override
+  String get feedbackDrawHint => 'Teken op het scherm om iets aan te wijzen';
+
+  @override
+  String get feedbackUndo => 'Ongedaan maken';
+
+  @override
+  String get feedbackClear => 'Wissen';
+
+  @override
+  String get feedbackCancel => 'Annuleren';
+
+  @override
+  String get feedbackDone => 'Klaar';
+
+  @override
+  String get feedbackComposerTitle => 'Feedback sturen';
+
+  @override
+  String get feedbackNoShot => 'Geen schermafbeelding — schrijf je notitie.';
+
+  @override
+  String get feedbackNoteLabel => 'Jouw notitie';
+
+  @override
+  String get feedbackNotePlaceholder =>
+      'Wat vind je? Wat is fout of kan beter?';
+
+  @override
+  String get feedbackThemeLabel => 'Onderwerp (optioneel)';
+
+  @override
+  String get feedbackThemePlaceholder => 'AI-suggestie als je dit leeg laat';
+
+  @override
+  String get feedbackSubmitError => 'Verzenden mislukt. Probeer opnieuw.';
+
+  @override
+  String get feedbackSubmit => 'Feedback sturen';
+
+  @override
+  String get feedbackSavedTitle => 'Feedback verzonden!';
+
+  @override
+  String get feedbackSavedHint => 'Bedankt — het team bekijkt het.';
+
+  @override
+  String get feedbackClose => 'Sluiten';
+
+  @override
   String get appTitle => 'OX Werknemer';
 
   @override

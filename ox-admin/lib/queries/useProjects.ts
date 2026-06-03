@@ -307,11 +307,13 @@ export function usePatchProjectPhase(projectId: string) {
   return useMutation({
     mutationFn: async (input: {
       phaseId: string
+      name?: string
       assignedWorkerId?: string | null
       scheduledStartAt?: string | null
       scheduledEndAt?: string | null
     }) => {
       const body: Record<string, unknown> = {}
+      if ('name' in input) body.name = input.name
       if ('assignedWorkerId' in input) body.assignedWorkerId = input.assignedWorkerId
       if ('scheduledStartAt' in input) body.scheduledStartAt = input.scheduledStartAt
       if ('scheduledEndAt' in input) body.scheduledEndAt = input.scheduledEndAt
@@ -373,12 +375,21 @@ export function useUpdateProject(projectId: string) {
   })
 }
 
-/** Apaga uma obra. O backend só permite remover obras em rascunho (draft). */
+/**
+ * Apaga uma obra.
+ *
+ * Sem `force` o backend só remove rascunhos (draft). Com `force: true` (apenas
+ * admin) remove a obra em QUALQUER estado, em cascata (fases, evidências,
+ * contrato, escrow, pagamentos, faturas, relatórios). Aceita um `id` solto
+ * (compatível com chamadas antigas) ou `{ id, force }`.
+ */
 export function useDeleteProject() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => {
-      await api.delete(`/projects/${id}`)
+    mutationFn: async (input: string | { id: string; force?: boolean }) => {
+      const id = typeof input === 'string' ? input : input.id
+      const force = typeof input === 'string' ? false : input.force === true
+      await api.delete(`/projects/${id}`, force ? { params: { force: 'true' } } : undefined)
       return id
     },
     onSettled: (id) => {

@@ -7,8 +7,13 @@ import { TemplatesModule } from '../templates/templates.module';
 import { PhasesModule } from '../phases/phases.module';
 import { WorkersModule } from '../workers/workers.module';
 import { AssignmentsModule } from '../assignments/assignments.module';
+import { PaymentsModule } from '../payments/payments.module';
+import { CrewsModule } from '../crews/crews.module';
+import { ReportsModule } from '../reports/reports.module';
+import { InspectorModule } from '../inspector/inspector.module';
 import { AgentController } from './agent.controller';
 import { AgentService } from './agent.service';
+import { AgentMediaService } from './agent-media.service';
 import { AgentThreadsService } from './agent-threads.service';
 
 @Module({
@@ -21,8 +26,14 @@ import { AgentThreadsService } from './agent-threads.service';
     PhasesModule,
     WorkersModule,
     AssignmentsModule,
+    PaymentsModule,
+    CrewsModule,
+    ReportsModule,
+    InspectorModule,
   ],
   controllers: [AgentController],
-  providers: [AgentService, AgentThreadsService],
+  providers: [AgentService, AgentMediaService, AgentThreadsService],
+  // Reaproveitados pelo assistente do trabalhador (worker-agent).
+  exports: [AgentMediaService, AgentThreadsService],
 })
 export class AgentModule {}

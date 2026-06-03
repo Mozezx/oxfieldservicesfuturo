@@ -118,6 +118,27 @@ class TimeApiClient {
       data: {'reason': reason.wire},
     );
   }
+
+  /// `GET /time-tracking/phases/:phaseId/time-summary` — lightweight server
+  /// poll used to detect external pauses (e.g. admin reassigning the worker
+  /// while the timer is running). Returns whether the server considers the
+  /// session running and the current accumulated milliseconds.
+  Future<TimeSummaryResult> getTimeSummary({required String phaseId}) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      ApiEndpoints.timeTrackingSummary(phaseId),
+    );
+    final data = res.data!;
+    return TimeSummaryResult(
+      isRunning: data['isRunning'] as bool? ?? false,
+      totalActiveMs: (data['totalActiveMs'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class TimeSummaryResult {
+  const TimeSummaryResult({required this.isRunning, required this.totalActiveMs});
+  final bool isRunning;
+  final int totalActiveMs;
 }
 
 /// Wire payload for a single location ping in the batch endpoint. Telemetry

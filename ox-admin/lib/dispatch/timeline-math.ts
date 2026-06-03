@@ -24,6 +24,35 @@ function snapHourFloat(hourFloat: number, snapMins: number): number {
   return h + Math.min(mins, 60 - snapMins) / 60
 }
 
+/** Exact scheduled times for rendering — unaffected by snap grid changes. */
+export function calcTimelineLayout(
+  startIso: string,
+  endIso: string | null,
+): { leftPct: number; widthPct: number } | null {
+  try {
+    const start = parseISO(startIso)
+    let startHour = start.getHours() + start.getMinutes() / 60 + start.getSeconds() / 3600
+    if (startHour < DAY_START_HOUR || startHour >= DAY_END_HOUR) return null
+    startHour = Math.max(DAY_START_HOUR, Math.min(startHour, DAY_END_HOUR - 1 / 60))
+
+    const end = endIso ? parseISO(endIso) : new Date(start.getTime() + 60 * 60 * 1000)
+    let endHour = end.getHours() + end.getMinutes() / 60 + end.getSeconds() / 3600
+    endHour = Math.max(startHour + 5 / 60, Math.min(endHour, DAY_END_HOUR))
+
+    let leftPct = ((startHour - DAY_START_HOUR) / TOTAL_HOURS) * 100
+    let widthPct = ((endHour - startHour) / TOTAL_HOURS) * 100
+    widthPct = Math.max(widthPct, MIN_SLOT_WIDTH_PCT)
+
+    if (leftPct >= 100) return null
+    if (leftPct + widthPct > 100) widthPct = 100 - leftPct
+
+    return { leftPct, widthPct }
+  } catch {
+    return null
+  }
+}
+
+/** Snapped layout for drag/resize previews and drop targets only. */
 export function calcSnappedTimelineLayout(
   startIso: string,
   endIso: string | null,
@@ -102,7 +131,7 @@ export function pctToScheduleTimes(
 }
 
 /** Pointer X → fraction along timeline row (uses row bounding rect). */
-export function pointerPctInRow(clientX: number, rowRect: DOMRect): number {
+export function pointerPctInRow(clientX: number, rowRect: DOMRect | { left: number; width: number }): number {
   return (clientX - rowRect.left) / rowRect.width
 }
 

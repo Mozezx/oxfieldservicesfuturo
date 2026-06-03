@@ -43,7 +43,9 @@ export function ToolsPageClient() {
   const [newToolOpen, setNewToolOpen] = useState(false)
 
   const { data: categories } = useToolCategories()
-  const { data: tools, isLoading } = useTools(categoryId || undefined)
+  const { data: tools, isLoading } = useTools(
+    categoryId ? { categoryId } : undefined,
+  )
   const { data: checkouts, isLoading: loadingCo } = useToolCheckouts()
   const confirmReturn = useConfirmReturnCheckout()
   const forceReturn = useForceReturnCheckout()

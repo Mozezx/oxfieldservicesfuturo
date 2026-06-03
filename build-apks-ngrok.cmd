@@ -36,7 +36,7 @@ echo.
 pushd "%~dp0ox-app-client"
 call flutter pub get
 if errorlevel 1 goto :err
-call flutter build apk --release --dart-define=API_BASE_URL=!API_BASE! --dart-define=SUPABASE_ANON_KEY=!SUPABASE_ANON_KEY!
+call flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons --dart-define=API_BASE_URL=!API_BASE! --dart-define=SUPABASE_ANON_KEY=!SUPABASE_ANON_KEY!
 if errorlevel 1 goto :err
 echo.
 echo [client] APK: %CD%\build\app\outputs\flutter-apk\app-release.apk
@@ -45,7 +45,7 @@ popd
 pushd "%~dp0ox-app-worker"
 call flutter pub get
 if errorlevel 1 goto :err
-call flutter build apk --release --dart-define=API_BASE_URL=!API_BASE! --dart-define=SUPABASE_ANON_KEY=!SUPABASE_ANON_KEY!
+call flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons --dart-define=API_BASE_URL=!API_BASE! --dart-define=SUPABASE_ANON_KEY=!SUPABASE_ANON_KEY!
 if errorlevel 1 goto :err
 echo.
 echo [worker] APK: %CD%\build\app\outputs\flutter-apk\app-release.apk

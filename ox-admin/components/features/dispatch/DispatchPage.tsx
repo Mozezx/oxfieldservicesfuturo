@@ -1,17 +1,19 @@
 'use client'
 
 import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  pointerWithin,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { AlertCircle, ArrowRight, Search, Users } from 'lucide-react'
+import { AlertCircle, ArrowRight, FolderX, Search, Users } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { Link } from '@/i18n/navigation'
 import { toast } from 'sonner'
@@ -29,19 +31,25 @@ import {
   useDispatch,
   useReassignPhase,
   useReschedulePhase,
-  useAssignProjectToWorker,
+  useAssignPhaselessProjectOnTimeline,
+  useAssignCrewToPhase,
   type DispatchPhase,
   type DispatchProjectWithoutPhases,
   type DispatchWorker,
   type DispatchQuery,
 } from '@/lib/queries/useDispatch'
 
-import { DispatchToolbar, type DispatchView } from './DispatchToolbar'
+import { DispatchToolbar, type DispatchView, type EntityFilter } from './DispatchToolbar'
 import { WorkersSidebar } from './WorkersSidebar'
 import { WorkerRow, TimelineHourAxis } from './WorkerRow'
+import { CrewRow } from './CrewRow'
 import { UnassignedPhasesPanel } from './UnassignedPhasesPanel'
 import { PhaseCard } from './PhaseCard'
 import { ReassignPhaseModal } from './ReassignPhaseModal'
+import { PhaseDetailModal } from './PhaseDetailModal'
+import { NewProjectModal } from './NewProjectModal'
+import { PhaselessProjectDetailModal } from './PhaselessProjectDetailModal'
+import { AssignPhaselessProjectModal } from './AssignPhaselessProjectModal'
 
 interface ScheduleModalState {
   phase: DispatchPhase
@@ -55,20 +63,63 @@ interface PendingDrop {
   scheduleTimes?: { scheduledStartAt: string; scheduledEndAt: string }
 }
 
-const ROW_HEIGHT_STORAGE_KEY = 'ox-admin-dispatch-row-height'
+interface PendingProjectDrop {
+  project: DispatchProjectWithoutPhases
+  toWorker: DispatchWorker
+  scheduleTimes?: { scheduledStartAt: string; scheduledEndAt: string }
+}
+
 const SNAP_MINUTES_STORAGE_KEY = 'ox-admin-dispatch-snap-minutes'
 
 function resolveTimelineDropPct(event: DragEndEvent): number | null {
   const over = event.over
-  if (!over?.data.current || over.data.current.type !== 'worker-row') return null
-  const workerId = over.data.current.workerId as string
-  const rowEl = document.getElementById(`timeline-row-${workerId}`)
+  if (!over?.data.current) return null
+  const overType = over.data.current.type as string | undefined
+  if (overType !== 'worker-row' && overType !== 'crew-row') return null
+
+  // Use event.over.rect (the droppable's measured rect) as the row bounds —
+  // it's always available regardless of which element the card came from.
+  const rowRect = over.rect
+  if (!rowRect || rowRect.width <= 0) return null
+
+  // Horizontal center of the dragged card in viewport coordinates.
+  // Prefer translated rect; fall back to initial + delta (covers drags from panels
+  // where the draggable element hasn't moved in the DOM, only the DragOverlay did).
   const translated = event.active.rect.current.translated
-  if (!rowEl || !translated) return null
-  const rowRect = rowEl.getBoundingClientRect()
-  if (rowRect.width <= 0) return null
-  const centerX = translated.left + translated.width / 2
+  const initial = event.active.rect.current.initial
+  let centerX: number
+  if (translated) {
+    centerX = translated.left + translated.width / 2
+  } else if (initial) {
+    centerX = initial.left + (event.delta?.x ?? 0) + initial.width / 2
+  } else {
+    return null
+  }
+
   return pointerPctInRow(centerX, rowRect)
+}
+
+/**
+ * Primeira fase da lane cujo intervalo agendado se sobrepõe a [startIso, endIso),
+ * ignorando a própria fase movida (`excludePhaseId`). Fases sem horário não contam.
+ * Regra: duas fases não podem ocupar o mesmo lugar (intervalo) na mesma lane.
+ */
+function findOverlappingPhase(
+  lanePhases: DispatchPhase[],
+  startIso: string,
+  endIso: string,
+  excludePhaseId: string,
+): DispatchPhase | null {
+  const cs = new Date(startIso).getTime()
+  const ce = new Date(endIso).getTime()
+  if (!(cs < ce)) return null
+  for (const p of lanePhases) {
+    if (p.id === excludePhaseId || !p.scheduledStartAt) continue
+    const es = new Date(p.scheduledStartAt).getTime()
+    const ee = p.scheduledEndAt ? new Date(p.scheduledEndAt).getTime() : es + 60 * 60 * 1000
+    if (cs < ee && es < ce) return p
+  }
+  return null
 }
 
 const ASSIGNABLE_PROJECT_STATUSES = new Set([
@@ -83,14 +134,19 @@ export function DispatchPage() {
   const [skillFilter, setSkillFilter] = useState('')
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null)
   const [workerSearch, setWorkerSearch] = useState('')
-  const [rowHeight, setRowHeight] = useState(DEFAULT_ROW_HEIGHT)
-  const [rowHeightHydrated, setRowHeightHydrated] = useState(false)
   const [snapMinutes, setSnapMinutes] = useState<SnapMinutes>(DEFAULT_SNAP_MINUTES)
 
+  const [entityFilter, setEntityFilter] = useState<EntityFilter>('all')
   const [activeDrag, setActiveDrag] = useState<DispatchPhase | null>(null)
   const [activeDragProject, setActiveDragProject] = useState<DispatchProjectWithoutPhases | null>(null)
   const [pendingDrop, setPendingDrop] = useState<PendingDrop | null>(null)
+  const [pendingProjectDrop, setPendingProjectDrop] = useState<PendingProjectDrop | null>(null)
   const [scheduleModal, setScheduleModal] = useState<ScheduleModalState | null>(null)
+  const [detailPhase, setDetailPhase] = useState<DispatchPhase | null>(null)
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
+  const [phaselessProject, setPhaselessProject] = useState<DispatchProjectWithoutPhases | null>(null)
+
+  const queryClient = useQueryClient()
 
   const query: DispatchQuery = useMemo(() => ({
     date,
@@ -102,32 +158,21 @@ export function DispatchPage() {
   const { data: board, isLoading, refetch, isError } = useDispatch(query)
   const reassign = useReassignPhase(query)
   const reschedule = useReschedulePhase(query)
-  const assignProject = useAssignProjectToWorker()
+  const assignPhaselessOnTimeline = useAssignPhaselessProjectOnTimeline()
+  const assignCrew = useAssignCrewToPhase()
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   )
 
   useEffect(() => {
-    setRowHeightHydrated(true)
     try {
-      const stored = localStorage.getItem(ROW_HEIGHT_STORAGE_KEY)
-      if (stored) setRowHeight(Number(stored))
       const storedSnap = localStorage.getItem(SNAP_MINUTES_STORAGE_KEY)
       if (storedSnap) setSnapMinutes(Number(storedSnap) as SnapMinutes)
     } catch {
       /* ignore */
     }
   }, [])
-
-  function handleRowHeightChange(height: number) {
-    setRowHeight(height)
-    try {
-      localStorage.setItem(ROW_HEIGHT_STORAGE_KEY, String(height))
-    } catch {
-      /* ignore */
-    }
-  }
 
   function handleSnapMinutesChange(snap: SnapMinutes) {
     setSnapMinutes(snap)
@@ -168,17 +213,33 @@ export function DispatchPage() {
       if (dragType === 'phaseless-project') {
         const project = active.data.current?.project as DispatchProjectWithoutPhases | undefined
         if (!project) return
+        if (!ASSIGNABLE_PROJECT_STATUSES.has(project.status)) return
+
         const overData = over.data.current as { workerId?: string; type?: string } | undefined
         if (overData?.type === 'worker-row' && overData.workerId) {
           const toWorker = board.workers.find((w) => w.id === overData.workerId) ?? null
-          assignProject.mutate(
-            { projectId: project.id, workerId: overData.workerId },
-            {
-              onSuccess: () =>
-                toast.success(`${project.title} atribuído a ${toWorker?.user.name ?? 'worker'}`),
-              onError: () => toast.error('Erro ao atribuir projeto'),
-            },
-          )
+          if (!toWorker) return
+
+          const timelinePct = view === 'day' ? resolveTimelineDropPct(event) : null
+          const scheduleTimes =
+            timelinePct !== null
+              ? pctToScheduleTimes(timelinePct, date, 60 * 60 * 1000, snapMinutes)
+              : undefined
+
+          if (scheduleTimes) {
+            const clash = findOverlappingPhase(
+              board.phasesByWorker[toWorker.id] ?? [],
+              scheduleTimes.scheduledStartAt,
+              scheduleTimes.scheduledEndAt,
+              '',
+            )
+            if (clash) {
+              toast.error(`Horário ocupado por "${clash.name}" na lane de ${toWorker.user.name}`)
+              return
+            }
+          }
+
+          setPendingProjectDrop({ project, toWorker, scheduleTimes })
         }
         return
       }
@@ -191,8 +252,85 @@ export function DispatchPage() {
       if (!ASSIGNABLE_PROJECT_STATUSES.has(phase.project.status)) return
 
       const overId = String(over.id)
-      const overData = over.data.current as { workerId?: string; type?: string } | undefined
+      const overData = over.data.current as { workerId?: string; crewId?: string; type?: string } | undefined
       const overType = overData?.type
+
+      // ── Handle drop on crew row → assign crew to phase ──────────────────────
+      if (overType === 'crew-row' && overData?.crewId) {
+        const crewId = overData.crewId
+        const timelinePct = view === 'day' ? resolveTimelineDropPct(event) : null
+        const times =
+          timelinePct !== null
+            ? pctToScheduleTimes(timelinePct, date, phaseDurationMs(phase), snapMinutes)
+            : undefined
+        if (times) {
+          const clash = findOverlappingPhase(
+            board.phasesByCrew?.[crewId] ?? [],
+            times.scheduledStartAt,
+            times.scheduledEndAt,
+            phase.id,
+          )
+          if (clash) {
+            toast.error(`Horário ocupado por "${clash.name}" na faixa da equipe`)
+            return
+          }
+        }
+        assignCrew.mutate(
+          {
+            projectId: phase.projectId,
+            phaseId: phase.id,
+            crewId,
+            ...(times ?? {}),
+          },
+          {
+            onSuccess: () => {
+              const crew = board.crews?.find((c) => c.id === crewId)
+              toast.success(`Fase atribuída à equipe ${crew?.name ?? crewId}`)
+            },
+            onError: () => toast.error('Erro ao atribuir equipe'),
+          },
+        )
+        return
+      }
+
+      // ── Crew-lane phase dropped on an individual worker lane → convert to solo ──
+      // Clears the team (crewId + other members) so the phase leaves the crew lane
+      // and becomes an individual assignment for the dropped-on worker (+ drop time).
+      if (overType === 'worker-row' && overData?.workerId && phase.crewId) {
+        const toWorkerId = overData.workerId
+        const toWorker = board.workers.find((w) => w.id === toWorkerId) ?? null
+        const timelinePct = view === 'day' ? resolveTimelineDropPct(event) : null
+        const times =
+          timelinePct !== null
+            ? pctToScheduleTimes(timelinePct, date, phaseDurationMs(phase), snapMinutes)
+            : undefined
+        if (times) {
+          const clash = findOverlappingPhase(
+            board.phasesByWorker[toWorkerId] ?? [],
+            times.scheduledStartAt,
+            times.scheduledEndAt,
+            phase.id,
+          )
+          if (clash) {
+            toast.error(`Horário ocupado por "${clash.name}" na lane de ${toWorker?.user.name ?? 'worker'}`)
+            return
+          }
+        }
+        reassign.mutate(
+          {
+            projectId: phase.projectId,
+            phaseId: phase.id,
+            assignedWorkerId: toWorkerId,
+            clearCrew: true,
+            ...(times ?? {}),
+          },
+          {
+            onSuccess: () => toast.success(`Fase movida da equipe para ${toWorker?.user.name ?? 'worker'}`),
+            onError: () => toast.error('Erro ao mover fase'),
+          },
+        )
+        return
+      }
 
       const targetWorkerId = overType === 'worker-row' ? overData?.workerId ?? null : null
       const targetUnassigned = overId === 'unassigned' || overType === 'unassigned'
@@ -202,6 +340,17 @@ export function DispatchPage() {
         const durationMs = phaseDurationMs(phase)
         const times = pctToScheduleTimes(timelinePct, date, durationMs, snapMinutes)
         const toWorker = board.workers.find((w) => w.id === targetWorkerId) ?? null
+
+        const clash = findOverlappingPhase(
+          board.phasesByWorker[targetWorkerId] ?? [],
+          times.scheduledStartAt,
+          times.scheduledEndAt,
+          phase.id,
+        )
+        if (clash) {
+          toast.error(`Horário ocupado por "${clash.name}" na lane de ${toWorker?.user.name ?? 'worker'}`)
+          return
+        }
 
         if (targetWorkerId === phase.assignedWorkerId) {
           const prevKey = phase.scheduledStartAt?.slice(0, 16) ?? ''
@@ -269,8 +418,32 @@ export function DispatchPage() {
         },
       )
     },
-    [board, reassign, reschedule, assignProject, date, view, snapMinutes],
+    [board, reassign, reschedule, assignCrew, date, view, snapMinutes],
   )
+
+  const confirmProjectDrop = useCallback(() => {
+    if (!pendingProjectDrop) return
+    const { project, toWorker, scheduleTimes } = pendingProjectDrop
+    assignPhaselessOnTimeline.mutate(
+      {
+        projectId: project.id,
+        projectTitle: project.title,
+        workerId: toWorker.id,
+        scheduledStartAt: scheduleTimes?.scheduledStartAt,
+        scheduledEndAt: scheduleTimes?.scheduledEndAt,
+      },
+      {
+        onSuccess: () => {
+          toast.success(`${project.title} atribuída a ${toWorker.user.name}`)
+          setPendingProjectDrop(null)
+        },
+        onError: () => {
+          toast.error('Erro ao atribuir obra')
+          setPendingProjectDrop(null)
+        },
+      },
+    )
+  }, [pendingProjectDrop, assignPhaselessOnTimeline])
 
   const confirmDrop = useCallback(() => {
     if (!pendingDrop) return
@@ -300,9 +473,9 @@ export function DispatchPage() {
     setScheduleModal({ phase })
   }, [])
 
-  // Workers shown in sidebar + timeline (selection + search)
+  // Workers shown in sidebar + timeline (selection + search + entity filter)
   const visibleWorkers = useMemo(() => {
-    if (!board) return []
+    if (!board || entityFilter === 'crews') return []
     let list = selectedWorkerId
       ? board.workers.filter((w) => w.id === selectedWorkerId)
       : board.workers
@@ -311,7 +484,13 @@ export function DispatchPage() {
       list = list.filter((w) => w.user.name.toLowerCase().includes(q))
     }
     return list
-  }, [board, selectedWorkerId, workerSearch])
+  }, [board, selectedWorkerId, workerSearch, entityFilter])
+
+  // Crews shown in sidebar + timeline (entity filter)
+  const visibleCrews = useMemo(() => {
+    if (!board || entityFilter === 'workers') return []
+    return board.crews ?? []
+  }, [board, entityFilter])
 
   const isTimeline = view === 'day'
 
@@ -344,10 +523,11 @@ export function DispatchPage() {
             onToggleCompleted={() => setIncludeCompleted((v) => !v)}
             onSkillFilterChange={setSkillFilter}
             onRefresh={() => refetch()}
-            rowHeight={rowHeightHydrated ? rowHeight : DEFAULT_ROW_HEIGHT}
-            onRowHeightChange={rowHeightHydrated ? handleRowHeightChange : undefined}
             snapMinutes={snapMinutes}
             onSnapMinutesChange={handleSnapMinutesChange}
+            onNewProject={() => setNewProjectOpen(true)}
+            entityFilter={entityFilter}
+            onEntityFilterChange={setEntityFilter}
           />
         }
       />
@@ -384,7 +564,7 @@ export function DispatchPage() {
 
       {/* Main board */}
       {!isError && (
-        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {/* Loading skeleton */}
               {isLoading && !board && (
@@ -405,9 +585,12 @@ export function DispatchPage() {
                         workers={visibleWorkers}
                         phasesByWorker={board.phasesByWorker}
                         selectedWorkerId={selectedWorkerId}
-                        rowHeight={rowHeight}
+                        rowHeight={DEFAULT_ROW_HEIGHT}
                         onSelect={setSelectedWorkerId}
                         stickyScroll
+                        crews={visibleCrews}
+                        phasesByCrew={board.phasesByCrew}
+                        hideWorkerLegend={entityFilter === 'crews'}
                       />
                       <div className="relative min-w-0 flex-1 bg-content-bg">
                         {isTimeline && <TimelineHourAxis snapMinutes={snapMinutes} />}
@@ -420,12 +603,25 @@ export function DispatchPage() {
                               worker={worker}
                               phases={board.phasesByWorker[worker.id] ?? []}
                               view={view}
-                              rowHeight={rowHeight}
+                              rowHeight={DEFAULT_ROW_HEIGHT}
                               snapMinutes={snapMinutes}
                               rangeStart={board.meta.rangeStart}
                               rangeEnd={board.meta.rangeEnd}
                               onScheduleClick={handleSchedulePhase}
+                              onPhaseClick={setDetailPhase}
                               onRescheduleEnd={(phase, newEndAt) => {
+                                if (phase.scheduledStartAt) {
+                                  const clash = findOverlappingPhase(
+                                    board.phasesByWorker[worker.id] ?? [],
+                                    phase.scheduledStartAt,
+                                    newEndAt,
+                                    phase.id,
+                                  )
+                                  if (clash) {
+                                    toast.error(`Não dá para estender: sobrepõe "${clash.name}"`)
+                                    return
+                                  }
+                                }
                                 reschedule.mutate({
                                   projectId: phase.projectId,
                                   phaseId: phase.id,
@@ -437,11 +633,55 @@ export function DispatchPage() {
                           </div>
                         ))}
 
-                        {visibleWorkers.length === 0 && !isLoading && (
+                        {visibleWorkers.length === 0 && visibleCrews.length === 0 && !isLoading && (
                           <div className="flex h-48 flex-col items-center justify-center">
                             <Users className="mb-2 h-8 w-8 text-text-disabled" />
-                            <p className="text-sm text-text-secondary">Nenhum worker disponível</p>
+                            <p className="text-sm text-text-secondary">
+                              {entityFilter === 'crews' ? 'Nenhuma equipe disponível' : 'Nenhum worker disponível'}
+                            </p>
                           </div>
+                        )}
+
+                        {/* Crew rows (team lanes) */}
+                        {visibleCrews.length > 0 && (
+                          <>
+                            {visibleCrews.map((crew, rowIndex) => (
+                              <div
+                                key={crew.id}
+                                className={cn('relative flex', rowIndex % 2 === 1 && 'bg-surface-hover/35')}
+                              >
+                                <CrewRow
+                                  crew={crew}
+                                  phases={board.phasesByCrew?.[crew.id] ?? []}
+                                  view={view}
+                                  rowHeight={DEFAULT_ROW_HEIGHT}
+                                  snapMinutes={snapMinutes}
+                                  rangeStart={board.meta.rangeStart}
+                                  onPhaseClick={setDetailPhase}
+                                  onRescheduleEnd={(phase, newEndAt) => {
+                                    if (phase.scheduledStartAt) {
+                                      const clash = findOverlappingPhase(
+                                        board.phasesByCrew?.[crew.id] ?? [],
+                                        phase.scheduledStartAt,
+                                        newEndAt,
+                                        phase.id,
+                                      )
+                                      if (clash) {
+                                        toast.error(`Não dá para estender: sobrepõe "${clash.name}"`)
+                                        return
+                                      }
+                                    }
+                                    reschedule.mutate({
+                                      projectId: phase.projectId,
+                                      phaseId: phase.id,
+                                      scheduledStartAt: phase.scheduledStartAt,
+                                      scheduledEndAt: newEndAt,
+                                    })
+                                  }}
+                                />
+                              </div>
+                            ))}
+                          </>
                         )}
                       </div>
                     </div>
@@ -451,6 +691,8 @@ export function DispatchPage() {
                   <UnassignedPhasesPanel
                     phases={board.unassignedPhases}
                     projectsWithoutPhases={board.projectsWithoutPhases ?? []}
+                    onPhaseClick={setDetailPhase}
+                    onPhaselessProjectClick={setPhaselessProject}
                   />
                 </div>
               )}
@@ -462,26 +704,68 @@ export function DispatchPage() {
               <PhaseCard
                 phase={activeDrag}
                 variant={view === 'day' ? 'timeline' : 'board'}
-                rowHeight={rowHeight}
+                rowHeight={DEFAULT_ROW_HEIGHT}
                 isOverlay
               />
             ) : activeDragProject ? (
-              <div className="flex flex-col gap-1.5 rounded-card border border-error/30 bg-error/5 p-2.5 w-36 shadow-lg rotate-2 opacity-95">
-                <div className="flex items-start justify-between gap-1">
-                  <span className="text-[11px] font-semibold text-text-primary leading-tight line-clamp-2">
-                    {activeDragProject.title}
-                  </span>
-                  <span className="shrink-0 rounded-full bg-error/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-error">
+              <div className="w-44 rotate-2 rounded-md border border-border border-l-[3px] border-l-error bg-surface p-3 opacity-95 shadow-xl ring-1 ring-accent/40">
+                <div className="mb-1.5 flex items-start justify-between gap-2">
+                  <span className="font-mono text-[10px] text-text-muted">Obra</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-error/15 px-1.5 py-0.5 text-[10px] font-medium text-error">
+                    <FolderX className="h-3 w-3" />
                     Sem fases
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[10px] text-text-disabled">
-                  <span className="truncate">{activeDragProject.client.name}</span>
-                </div>
+                <p className="mb-1 line-clamp-1 text-sm font-semibold leading-snug text-text-primary">
+                  {activeDragProject.title}
+                </p>
+                <p className="line-clamp-1 text-xs text-text-secondary">
+                  {activeDragProject.client.name}
+                </p>
               </div>
             ) : null}
           </DragOverlay>
         </DndContext>
+      )}
+
+      {/* New project modal — board stays mounted behind it */}
+      <NewProjectModal
+        open={newProjectOpen}
+        onClose={() => setNewProjectOpen(false)}
+        onCreated={() => {
+          setNewProjectOpen(false)
+          queryClient.invalidateQueries({ queryKey: ['dispatch'] })
+          toast.success('Obra criada')
+        }}
+      />
+
+      {pendingProjectDrop && (
+        <AssignPhaselessProjectModal
+          project={pendingProjectDrop.project}
+          toWorker={pendingProjectDrop.toWorker}
+          scheduleTimes={pendingProjectDrop.scheduleTimes}
+          onConfirm={confirmProjectDrop}
+          onCancel={() => setPendingProjectDrop(null)}
+          isPending={assignPhaselessOnTimeline.isPending}
+        />
+      )}
+
+      {phaselessProject && (
+        <PhaselessProjectDetailModal
+          project={phaselessProject}
+          onClose={() => setPhaselessProject(null)}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: ['dispatch'] })}
+        />
+      )}
+
+      {/* Phase detail / edit modal */}
+      {detailPhase && board && (
+        <PhaseDetailModal
+          phase={detailPhase}
+          workers={board.workers}
+          crews={board.crews ?? []}
+          onClose={() => setDetailPhase(null)}
+        />
       )}
 
       {/* Reassign confirmation modal */}

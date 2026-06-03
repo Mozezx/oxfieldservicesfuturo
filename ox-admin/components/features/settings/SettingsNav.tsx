@@ -7,8 +7,9 @@ import { cn } from '@/lib/utils/cn'
 const TABS = [
   { href: '/settings', exact: true, labelKey: 'tabAccount' as const },
   { href: '/settings/preferences', exact: false, labelKey: 'tabPreferences' as const },
-  { href: '/settings/notifications', exact: false, labelKey: 'tabNotifications' as const },
   { href: '/settings/webhooks', exact: false, labelKey: 'tabWebhooks' as const },
+  { href: '/templates', exact: false, labelKey: 'tabTemplates' as const },
+  { href: '/skills', exact: false, labelKey: 'tabSkills' as const },
 ]
 
 export function SettingsNav() {

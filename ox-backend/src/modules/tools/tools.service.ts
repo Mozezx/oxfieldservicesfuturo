@@ -86,8 +86,41 @@ export class ToolsService {
 
   // ─── Tools ──────────────────────────────────────────────
 
-  async findTools(categoryId?: string) {
-    const where = categoryId ? { categoryId } : {};
+  async findTools(options?: {
+    categoryId?: string;
+    search?: string;
+    active?: boolean;
+    catalogOnly?: boolean;
+    organizationId?: string;
+  }) {
+    const where: {
+      categoryId?: string;
+      organizationId?: string;
+      active?: boolean;
+      stock?: { gt: number };
+      OR?: Array<{
+        name?: { contains: string; mode: 'insensitive' };
+        brand?: { contains: string; mode: 'insensitive' };
+        productCode?: { contains: string; mode: 'insensitive' };
+      }>;
+    } = {};
+
+    if (options?.categoryId) where.categoryId = options.categoryId;
+    if (options?.organizationId) where.organizationId = options.organizationId;
+    if (options?.active !== undefined) where.active = options.active;
+    if (options?.catalogOnly) {
+      where.active = true;
+      where.stock = { gt: 0 };
+    }
+    if (options?.search?.trim()) {
+      const q = options.search.trim();
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { brand: { contains: q, mode: 'insensitive' } },
+        { productCode: { contains: q, mode: 'insensitive' } },
+      ];
+    }
+
     return this.prisma.tool.findMany({
       where,
       orderBy: { name: 'asc' },
@@ -112,6 +145,12 @@ export class ToolsService {
       data: {
         name: dto.name.trim(),
         categoryId: dto.categoryId,
+        description: dto.description?.trim() || null,
+        brand: dto.brand?.trim() || null,
+        productCode: dto.productCode?.trim() || null,
+        price: dto.price ?? null,
+        stock: dto.stock ?? 0,
+        active: dto.active ?? true,
       },
     });
 
@@ -138,7 +177,14 @@ export class ToolsService {
     if (file) this.assertToolImage(file);
 
     const hasMeta =
-      dto.name !== undefined || dto.categoryId !== undefined;
+      dto.name !== undefined ||
+      dto.categoryId !== undefined ||
+      dto.description !== undefined ||
+      dto.brand !== undefined ||
+      dto.productCode !== undefined ||
+      dto.price !== undefined ||
+      dto.stock !== undefined ||
+      dto.active !== undefined;
     if (!file && !hasMeta) {
       throw new BadRequestException('Informe campos ou imagem para atualizar.');
     }
@@ -154,6 +200,16 @@ export class ToolsService {
       data: {
         ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
         ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
+        ...(dto.description !== undefined
+          ? { description: dto.description.trim() || null }
+          : {}),
+        ...(dto.brand !== undefined ? { brand: dto.brand.trim() || null } : {}),
+        ...(dto.productCode !== undefined
+          ? { productCode: dto.productCode.trim() || null }
+          : {}),
+        ...(dto.price !== undefined ? { price: dto.price } : {}),
+        ...(dto.stock !== undefined ? { stock: dto.stock } : {}),
+        ...(dto.active !== undefined ? { active: dto.active } : {}),
         ...(file ? { imageUrl } : {}),
       },
       include: toolListInclude,

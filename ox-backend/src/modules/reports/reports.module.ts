@@ -17,5 +17,6 @@ import { ReportProcessor } from './report.processor';
   ],
   controllers: [ReportsController],
   providers: [ReportsService, ReportProcessor],
+  exports: [ReportsService],
 })
 export class ReportsModule {}

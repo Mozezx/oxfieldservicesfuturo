@@ -11,14 +11,18 @@ export function Table({ children, className }: { children: ReactNode; className?
 
 export function Thead({ children }: { children: ReactNode }) {
   return (
-    <thead className="border-b border-border bg-surface-hover text-text-secondary text-xs uppercase tracking-wide">
+    <thead className="border-b-2 border-accent/25 bg-surface text-text-secondary text-xs uppercase tracking-wide">
       {children}
     </thead>
   )
 }
 
 export function Tbody({ children }: { children: ReactNode }) {
-  return <tbody className="divide-y divide-border">{children}</tbody>
+  return (
+    <tbody className="divide-y divide-border [&>tr:nth-child(even)]:bg-surface-hover/50">
+      {children}
+    </tbody>
+  )
 }
 
 export function Th({ children, className }: { children: ReactNode; className?: string }) {

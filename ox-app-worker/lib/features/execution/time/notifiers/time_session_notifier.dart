@@ -107,6 +107,10 @@ class TimeSessionNotifier extends StateNotifier<TimeSessionState> {
     _restoreFromLocal();
     _sampleSub = _backgroundService.samples.listen(_onSample);
     _syncSub = _eventsSync.events.listen(_onSyncEvent);
+    _serverPollTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _pollServerRunningState(),
+    );
   }
 
   final TimeSessionRepository _repo;
@@ -121,6 +125,7 @@ class TimeSessionNotifier extends StateNotifier<TimeSessionState> {
   StreamSubscription<LocationSample>? _sampleSub;
   StreamSubscription<TimeEventsSyncEvent>? _syncSub;
   PingBuffer? _pingBuffer;
+  Timer? _serverPollTimer;
 
   /// Serialises mutators. A microtask queue rather than a real lock; good
   /// enough for the click-rate of pause/resume buttons.
@@ -700,12 +705,63 @@ class TimeSessionNotifier extends StateNotifier<TimeSessionState> {
 
   String? _activeSessionId() => state.session?.id;
 
+  /// Polls the server to detect external pauses (e.g. admin reassigning this
+  /// worker in dispatch while the timer is running). When the server reports
+  /// `isRunning: false` but the local state still has an open segment, we
+  /// clear the active segment and sync the accumulated time — the worker sees
+  /// their timer pause without any user action required.
+  Future<void> _pollServerRunningState() async {
+    final session = state.session;
+    if (session == null || !session.isActive || !state.isRunning) return;
+
+    try {
+      final summary = await _repo.api.getTimeSummary(phaseId: session.phaseId);
+      if (summary.isRunning) return;
+
+      // Server says paused but we think we're running — sync locally.
+      await _serialize(() async {
+        if (!state.isRunning) return; // already handled by another path
+        final active = state.activeSegment;
+        if (active == null) return;
+
+        final now = DateTime.now().toUtc();
+        final durationMs = now.difference(active.startedAt).inMilliseconds;
+        final closed = active.copyWith(
+          endedAt: now,
+          endReason: PhaseTimeSegmentReason.assignmentRemoved,
+          durationMs: durationMs,
+          clientEndEventId: 'server-sync-${active.id}',
+        );
+        await _repo.upsertSegment(closed);
+
+        final segments = [
+          for (final s in session.segments)
+            if (s.id == active.id) closed else s,
+        ];
+        final updated = session.copyWith(segments: segments);
+        await _repo.upsertSession(updated);
+
+        state = state.copyWith(
+          session: updated,
+          clearActiveSegment: true,
+          accumulatedMs: summary.totalActiveMs,
+          manualPause: true,
+          clearError: true,
+        );
+      });
+    } catch (_) {
+      // Network errors are normal (offline). Ignore.
+    }
+  }
+
   @override
   void dispose() {
     _sampleSub?.cancel();
     _syncSub?.cancel();
     _pingBuffer?.dispose();
     _pingBuffer = null;
+    _serverPollTimer?.cancel();
+    _serverPollTimer = null;
     super.dispose();
   }
 }

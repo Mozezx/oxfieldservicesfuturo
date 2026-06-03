@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme_colors.dart';
 import '../../core/router/main_shell.dart' show kMainShellBottomChrome;
 import 'tool_requisitions_provider.dart';
+import 'store_catalog_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  MODELS
@@ -27,10 +28,9 @@ class _Product {
     required this.status,
     this.imageUrl,
     this.code,
-    this.ean,
   });
 
-  final int id;
+  final String id;
   final String name;
   final String brand;
   final String category;
@@ -40,13 +40,28 @@ class _Product {
   final _ProductStatus status;
   final String? imageUrl;
   final String? code;
-  final String? ean;
 
   bool get isPromo => unitPrice == 0.0;
 
   String get displayPrice {
     if (isPromo) return 'PROMO';
     return '€${unitPrice.toStringAsFixed(2).replaceAll('.', ',')}';
+  }
+
+  factory _Product.fromStore(StoreProduct p) {
+    final price = p.unitPrice;
+    return _Product(
+      id: p.id,
+      name: p.name,
+      brand: p.brand ?? '',
+      category: p.categoryName,
+      subcategory: p.brand ?? p.categoryName,
+      description: p.description ?? '',
+      unitPrice: price,
+      status: price == 0 ? _ProductStatus.promo : _ProductStatus.available,
+      imageUrl: p.imageUrl,
+      code: p.productCode,
+    );
   }
 }
 
@@ -58,120 +73,28 @@ class _CartItem {
   _CartItem copyWith({int? qty}) => _CartItem(product: product, qty: qty ?? this.qty);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-//  CATALOG DATA
-// ═══════════════════════════════════════════════════════════════════════════
+List<_Product> _filterProducts(
+  List<_Product> products, {
+  required String activeCategory,
+  required String search,
+}) {
+  final q = search.toLowerCase().trim();
+  return products.where((p) {
+    final catOk = activeCategory == 'Todos' || p.category == activeCategory;
+    final srchOk = q.isEmpty ||
+        [p.name, p.brand, p.code ?? '', p.description]
+            .join(' ')
+            .toLowerCase()
+            .contains(q);
+    return catOk && srchOk;
+  }).toList();
+}
 
-const _kProducts = [
-  _Product(
-    id: 1, name: 'Rothenberger Romax 4000 18V Li-ion TH16-20-26',
-    brand: 'Rothenberger', category: 'Máquinas', subcategory: 'Press Tools',
-    description: 'Máquina de prensar tubos 18V, bateria 4.0Ah, mala de transporte.',
-    unitPrice: 1530.00, status: _ProductStatus.available, code: '1000001925', ean: '4004625427286',
-    imageUrl: 'https://www.toolnation.com/media/catalog/product//r/o/rothenberger_4004625427286_image_1.jpg',
-  ),
-  _Product(
-    id: 2, name: 'Rothenberger RO AG8000 Rebarbadora 18V',
-    brand: 'Rothenberger', category: 'Máquinas', subcategory: 'Rebarbadora',
-    description: 'Rebarbadora angular 18V, sem bateria.',
-    unitPrice: 0, status: _ProductStatus.promo, code: '1000002037',
-    imageUrl: 'https://www.toolnation.com/media/catalog/product//r/o/rothenberger_1000002037_image_1.jpg',
-  ),
-  _Product(
-    id: 3, name: 'Makita SG1251J Sleuvenfrees 1400W 125mm',
-    brand: 'Makita', category: 'Máquinas', subcategory: 'Corte de roços',
-    description: 'Máquina de abrir roços 1400W, disco 125mm, Mbox.',
-    unitPrice: 395.00, status: _ProductStatus.team, code: 'SG1251J', ean: '0088381682060',
-    imageUrl: 'https://www.toolnation.nl/media/catalog/product//m/a/makita_0088381682060_image_1_2.jpg',
-  ),
-  _Product(
-    id: 4, name: 'HiKOKI DH40MCWSZ SDS-MAX Boor-Breekhamer',
-    brand: 'HiKOKI', category: 'Máquinas', subcategory: 'Martelo SDS Max',
-    description: 'Martelo perfurador SDS-MAX 1.100W, mala plástica.',
-    unitPrice: 269.00, status: _ProductStatus.available, code: 'DH40MCWSZ', ean: '4966376284658',
-    imageUrl: 'https://www.toolnation.com/media/catalog/product//import/DH40MCWSZ.jpg',
-  ),
-  _Product(
-    id: 5, name: 'Makita B-45733 Disco INOX 125×0,8mm',
-    brand: 'Makita', category: 'Consumíveis', subcategory: 'Discos de corte',
-    description: 'Disco de corte inox 125 × 0,8mm.',
-    unitPrice: 0, status: _ProductStatus.promo, code: 'B-45733', ean: '088381451000',
-    imageUrl: 'https://www.toolnation.nl/media/catalog/product//m/a/makita_088381451000_image_1.jpg',
-  ),
-  _Product(
-    id: 6, name: 'Bosch PRO SDS max-4C Spadebeitel 400×50mm',
-    brand: 'Bosch', category: 'SDS Max', subcategory: 'Cinzéis',
-    description: 'Cinzel pá SDS Max, 50 × 400mm.',
-    unitPrice: 33.99, status: _ProductStatus.available, code: '2608690143', ean: '3165140506465',
-    imageUrl: 'https://www.toolnation.com/media/catalog/product//b/o/bosch_blauw_accessoires_3165140506465_image_1_4.jpg',
-  ),
-  _Product(
-    id: 7, name: 'Bosch PRO SDS max-5C Puntbeitel 400mm',
-    brand: 'Bosch', category: 'SDS Max', subcategory: 'Cinzéis',
-    description: 'Cinzel ponteiro SDS Max RTec Speed, 400mm.',
-    unitPrice: 24.37, status: _ProductStatus.available, code: '2608690167', ean: '3165140533621',
-    imageUrl: 'https://www.toolnation.com/media/catalog/product//b/o/bosch_blauw_accessoires_3165140533621_image_1_1_3.jpg',
-  ),
-  _Product(
-    id: 8, name: 'PIP PIP250-13 Safety Glasses EN166',
-    brand: 'PIP', category: 'EPI', subcategory: 'Óculos de proteção',
-    description: 'Óculos de proteção envolventes, 16g, anti-risco.',
-    unitPrice: 1.79, status: _ProductStatus.available, code: 'PIP250-13-0000-EN',
-  ),
-  _Product(
-    id: 9, name: 'BRENNUS Capacete Polietileno EN397 Branco',
-    brand: 'BRENNUS', category: 'EPI', subcategory: 'Capacete',
-    description: 'Capacete branco polietileno, EN397, ventilação.',
-    unitPrice: 15.00, status: _ProductStatus.team, code: 'BRENNUS-EN397-WH',
-  ),
-  _Product(
-    id: 10, name: 'Stanley 1-54-051 Vuist 1000g',
-    brand: 'Stanley', category: 'Ferramentas Manuais', subcategory: 'Martelo',
-    description: 'Marreta / martelo de 1000g.',
-    unitPrice: 13.50, status: _ProductStatus.available, code: '1-54-051', ean: '3253561540516',
-    imageUrl: 'https://www.toolnation.com/media/catalog/product//s/t/stanley_3253561540516_image_1.jpg',
-  ),
-  _Product(
-    id: 11, name: 'Blåkläder Werkbroek 1750 Stretch Azul C50',
-    brand: 'Blåkläder', category: 'Roupa de trabalho', subcategory: 'Calças',
-    description: 'Calça 2-way stretch azul-marinho, tamanho C50.',
-    unitPrice: 101.40, status: _ProductStatus.available, code: '1750-1845-8600-C50', ean: '7330509911891',
-    imageUrl: 'https://www.blaklader.com/globalassets/products/17501845/17501845_8600_f.jpg',
-  ),
-  _Product(
-    id: 12, name: 'Blåkläder Werkbroek 1750 Stretch Azul C46',
-    brand: 'Blåkläder', category: 'Roupa de trabalho', subcategory: 'Calças',
-    description: 'Calça 2-way stretch azul-marinho, tamanho C46.',
-    unitPrice: 101.40, status: _ProductStatus.available, code: '1750-1845-8600-C46', ean: '7330509911877',
-    imageUrl: 'https://www.blaklader.com/globalassets/products/17501845/17501845_8600_f.jpg',
-  ),
-  _Product(
-    id: 13, name: 'Blåkläder T-shirt HiVis Geel Tamanho L',
-    brand: 'Blåkläder', category: 'Roupa de trabalho', subcategory: 'T-shirt',
-    description: 'T-shirt bicolor preta/amarelo HiVis, tamanho L.',
-    unitPrice: 15.90, status: _ProductStatus.available, code: '3379-1042-9933-L', ean: '7330509604564',
-    imageUrl: 'https://www.blaklader.com/globalassets/products/33791042/33791042_9933_f.jpg',
-  ),
-  _Product(
-    id: 14, name: 'Blåkläder T-shirt HiVis Geel Tamanho S',
-    brand: 'Blåkläder', category: 'Roupa de trabalho', subcategory: 'T-shirt',
-    description: 'T-shirt bicolor preta/amarelo HiVis, tamanho S.',
-    unitPrice: 15.90, status: _ProductStatus.available, code: '3379-1042-9933-S', ean: '7330509604588',
-    imageUrl: 'https://www.blaklader.com/globalassets/products/33791042/33791042_9933_f.jpg',
-  ),
-  _Product(
-    id: 15, name: 'Blåkläder T-shirt HiVis Geel Tamanho M',
-    brand: 'Blåkläder', category: 'Roupa de trabalho', subcategory: 'T-shirt',
-    description: 'T-shirt bicolor preta/amarelo HiVis, tamanho M.',
-    unitPrice: 0, status: _ProductStatus.promo, code: '3379-1042-9933-M', ean: '7330509604571',
-    imageUrl: 'https://www.blaklader.com/globalassets/products/33791042/33791042_9933_f.jpg',
-  ),
-];
-
-const _kCategories = [
-  'Todos', 'Máquinas', 'Consumíveis', 'SDS Max',
-  'EPI', 'Ferramentas Manuais', 'Roupa de trabalho',
-];
+List<String> _categoryChips(List<_Product> products) {
+  final names = products.map((p) => p.category).where((c) => c.isNotEmpty).toSet().toList()
+    ..sort();
+  return ['Todos', ...names];
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  RIVERPOD STATE
@@ -186,29 +109,16 @@ class _ShopState {
   });
 
   final List<_CartItem> cart;
-  final Map<int, int> quantities;
+  final Map<String, int> quantities;
   final String activeCategory;
   final String search;
 
   int get cartCount => cart.fold(0, (s, i) => s + i.qty);
   double get cartTotal => cart.fold(0.0, (s, i) => s + i.lineTotal);
 
-  List<_Product> get filtered {
-    final q = search.toLowerCase().trim();
-    return _kProducts.where((p) {
-      final catOk = activeCategory == 'Todos' || p.category == activeCategory;
-      final srchOk = q.isEmpty ||
-          [p.name, p.brand, p.code ?? '', p.ean ?? '', p.description]
-              .join(' ')
-              .toLowerCase()
-              .contains(q);
-      return catOk && srchOk;
-    }).toList();
-  }
-
   _ShopState copyWith({
     List<_CartItem>? cart,
-    Map<int, int>? quantities,
+    Map<String, int>? quantities,
     String? activeCategory,
     String? search,
   }) =>
@@ -221,18 +131,17 @@ class _ShopState {
 }
 
 class _ShopNotifier extends StateNotifier<_ShopState> {
-  _ShopNotifier()
-      : super(_ShopState(quantities: {for (final p in _kProducts) p.id: 1}));
+  _ShopNotifier() : super(const _ShopState());
 
   void setCategory(String cat) => state = state.copyWith(activeCategory: cat);
   void setSearch(String q) => state = state.copyWith(search: q);
 
-  void increment(int id) {
+  void increment(String id) {
     final cur = state.quantities[id] ?? 1;
     state = state.copyWith(quantities: {...state.quantities, id: cur + 1});
   }
 
-  void decrement(int id) {
+  void decrement(String id) {
     final cur = state.quantities[id] ?? 1;
     if (cur <= 1) return;
     state = state.copyWith(quantities: {...state.quantities, id: cur - 1});
@@ -250,14 +159,11 @@ class _ShopNotifier extends StateNotifier<_ShopState> {
     state = state.copyWith(cart: newCart);
   }
 
-  void removeFromCart(int id) =>
+  void removeFromCart(String id) =>
       state = state.copyWith(cart: state.cart.where((i) => i.product.id != id).toList());
 
   void clearCart() {
-    state = state.copyWith(
-      cart: [],
-      quantities: {for (final p in _kProducts) p.id: 1},
-    );
+    state = state.copyWith(cart: [], quantities: {});
   }
 }
 
@@ -432,6 +338,7 @@ class _WorkersShoppingScreenState extends ConsumerState<WorkersShoppingScreen>
                   try {
                     await ref.read(toolRequisitionsProvider.notifier).placeOrder(
                       items: cart.map((i) => {
+                        'toolId': i.product.id,
                         'productCode': i.product.code,
                         'productName': i.product.name,
                         'quantity': i.qty,
@@ -588,134 +495,174 @@ class _CatalogTabState extends ConsumerState<_CatalogTab> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(_shopProvider);
+    final catalogAsync = ref.watch(storeCatalogProvider);
     final ox = context.ox;
-    final filtered = state.filtered;
 
-    return Column(
-      children: [
-        // ── Search + category chips ──────────────────────────────
-        Container(
-          color: ox.scaffold,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: Column(
-            children: [
-              // Search bar
-              TextField(
-                controller: widget.searchCtrl,
-                textInputAction: TextInputAction.search,
-                style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: ox.textStrong),
-                decoration: InputDecoration(
-                  hintText: 'Pesquisar nome, marca, EAN ou ref…',
-                  hintStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, color: ox.textMuted),
-                  prefixIcon: Icon(LucideIcons.search, size: 17, color: ox.textMuted),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  filled: true,
-                  fillColor: ox.surface2,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
+    return catalogAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      error: (_, __) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.cloudOff, size: 48, color: ox.textMuted),
+            const SizedBox(height: 12),
+            Text(
+              'Não foi possível carregar o catálogo',
+              style: TextStyle(fontFamily: 'Inter', color: ox.textMuted, fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () => ref.invalidate(storeCatalogProvider),
+              child: const Text('Tentar de novo'),
+            ),
+          ],
+        ),
+      ),
+      data: (storeProducts) {
+        final products = storeProducts.map(_Product.fromStore).toList();
+        final categories = _categoryChips(products);
+        final filtered = _filterProducts(
+          products,
+          activeCategory: state.activeCategory,
+          search: state.search,
+        );
+
+        return Column(
+          children: [
+            // ── Search + category chips ──────────────────────────────
+            Container(
+              color: ox.scaffold,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: widget.searchCtrl,
+                    textInputAction: TextInputAction.search,
+                    style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: ox.textStrong),
+                    decoration: InputDecoration(
+                      hintText: 'Pesquisar nome, marca ou ref…',
+                      hintStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, color: ox.textMuted),
+                      prefixIcon: Icon(LucideIcons.search, size: 17, color: ox.textMuted),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      filled: true,
+                      fillColor: ox.surface2,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+                      ),
+                    ),
+                    onChanged: (q) => ref.read(_shopProvider.notifier).setSearch(q),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-                  ),
-                ),
-                onChanged: (q) => ref.read(_shopProvider.notifier).setSearch(q),
-              ),
-              const SizedBox(height: 10),
-              // Category chips
-              SizedBox(
-                height: 34,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.zero,
-                  itemCount: _kCategories.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 6),
-                  itemBuilder: (ctx, i) {
-                    final cat = _kCategories[i];
-                    final active = state.activeCategory == cat;
-                    return Material(
-                      color: active ? AppColors.primary : ox.surface2,
-                      borderRadius: BorderRadius.circular(17),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(17),
-                        onTap: () => ref.read(_shopProvider.notifier).setCategory(cat),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: active
-                              ? null
-                              : BoxDecoration(
-                                  border: Border.all(color: ox.divider, width: 1),
-                                  borderRadius: BorderRadius.circular(17),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 34,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.zero,
+                      itemCount: categories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (ctx, i) {
+                        final cat = categories[i];
+                        final active = state.activeCategory == cat;
+                        return Material(
+                          color: active ? AppColors.primary : ox.surface2,
+                          borderRadius: BorderRadius.circular(17),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(17),
+                            onTap: () => ref.read(_shopProvider.notifier).setCategory(cat),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: active
+                                  ? null
+                                  : BoxDecoration(
+                                      border: Border.all(color: ox.divider, width: 1),
+                                      borderRadius: BorderRadius.circular(17),
+                                    ),
+                              child: Center(
+                                child: Text(
+                                  cat,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                                    color: active ? Colors.white : ox.textMuted,
+                                  ),
                                 ),
-                          child: Center(
-                            child: Text(
-                              cat,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                                color: active ? Colors.white : ox.textMuted,
                               ),
                             ),
                           ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+              child: Row(
+                children: [
+                  Text(
+                    '${filtered.length} produto${filtered.length != 1 ? 's' : ''}',
+                    style: TextStyle(
+                      fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600,
+                      color: ox.textMuted, letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () async => ref.invalidate(storeCatalogProvider),
+                child: filtered.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          const SizedBox(height: 80),
+                          Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(LucideIcons.packageSearch, size: 48, color: ox.textMuted),
+                                const SizedBox(height: 12),
+                                Text(
+                                  products.isEmpty
+                                      ? 'Catálogo vazio — contacta o admin'
+                                      : 'Nenhum produto encontrado',
+                                  style: TextStyle(fontFamily: 'Inter', color: ox.textMuted, fontSize: 14),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : GridView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(12, 0, 12, kMainShellBottomChrome + 12),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.60,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                        ),
+                        itemCount: filtered.length,
+                        itemBuilder: (_, i) => _ProductCard(
+                          product: filtered[i],
+                          onAdd: () => widget.onAdd(filtered[i]),
                         ),
                       ),
-                    );
-                  },
-                ),
               ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        ),
-        // ── Results bar ──────────────────────────────────────────
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-          child: Row(
-            children: [
-              Text(
-                '${filtered.length} produto${filtered.length != 1 ? 's' : ''}',
-                style: TextStyle(
-                  fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w600,
-                  color: ox.textMuted, letterSpacing: 0.3,
-                ),
-              ),
-            ],
-          ),
-        ),
-        // ── Grid ─────────────────────────────────────────────────
-        Expanded(
-          child: filtered.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.packageSearch, size: 48, color: ox.textMuted),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Nenhum produto encontrado',
-                        style: TextStyle(fontFamily: 'Inter', color: ox.textMuted, fontSize: 14),
-                      ),
-                    ],
-                  ),
-                )
-              : GridView.builder(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, kMainShellBottomChrome + 12),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.60,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) => _ProductCard(
-                    product: filtered[i],
-                    onAdd: () => widget.onAdd(filtered[i]),
-                  ),
-                ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1128,7 +1075,6 @@ class _OrderCard extends StatelessWidget {
           Divider(height: 1, color: ox.divider),
           // Items
           ...order.items.map((item) {
-            final catalogProduct = _kProducts.where((p) => p.code == item.productCode).firstOrNull;
             return Padding(
               padding: const EdgeInsets.fromLTRB(14, 9, 14, 0),
               child: Row(
@@ -1141,14 +1087,7 @@ class _OrderCard extends StatelessWidget {
                       border: Border.all(color: const Color(0xFFE5E5E5)),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: catalogProduct?.imageUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: catalogProduct!.imageUrl!,
-                            fit: BoxFit.contain,
-                            errorWidget: (_, __, ___) =>
-                                Icon(LucideIcons.wrench, size: 18, color: Colors.grey[400]),
-                          )
-                        : Icon(LucideIcons.wrench, size: 18, color: Colors.grey[400]),
+                    child: Icon(LucideIcons.wrench, size: 18, color: Colors.grey[400]),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

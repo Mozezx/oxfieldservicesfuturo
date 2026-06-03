@@ -1,5 +1,12 @@
-import { NotificationsSettingsPanel } from '@/components/features/settings/NotificationsSettingsPanel'
+import { redirect } from 'next/navigation'
 
-export default function SettingsNotificationsPage() {
-  return <NotificationsSettingsPanel />
+// A aba "Notificações" das Settings foi removida (redundante com o item da
+// sidebar). Mantemos a rota apenas para redirecionar links salvos ao inbox.
+export default async function SettingsNotificationsRedirect({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}) {
+  const { locale } = await params
+  redirect(`/${locale}/notifications`)
 }

@@ -352,6 +352,30 @@ class ProjectChecklistItemModel {
       );
 }
 
+/// A member of a phase team.
+class PhaseMember {
+  const PhaseMember({
+    required this.workerId,
+    required this.name,
+    this.avatarUrl,
+    required this.role,
+  });
+
+  final String workerId;
+  final String name;
+  final String? avatarUrl;
+
+  /// 'lead' | 'member'
+  final String role;
+
+  factory PhaseMember.fromJson(Map<String, dynamic> json) => PhaseMember(
+        workerId: json['workerId'] as String? ?? '',
+        name: json['name'] as String? ?? '',
+        avatarUrl: json['avatarUrl'] as String?,
+        role: json['role'] as String? ?? 'member',
+      );
+}
+
 class PhaseExecutionModel {
   const PhaseExecutionModel({
     required this.id,
@@ -364,6 +388,8 @@ class PhaseExecutionModel {
     this.rejectionComment,
     this.evidences = const [],
     this.checklistItems = const [],
+    this.myRole,
+    this.members = const [],
   });
 
   final String id;
@@ -376,6 +402,18 @@ class PhaseExecutionModel {
   final String? rejectionComment;
   final List<EvidenceModel> evidences;
   final List<PhaseChecklistItemModel> checklistItems;
+
+  /// Role of the currently logged-in worker on this phase.
+  /// 'lead' | 'member' | null (null = legacy single-worker phase).
+  final String? myRole;
+
+  /// All active members of this phase's team. Empty for legacy 1:1 phases.
+  final List<PhaseMember> members;
+
+  /// Returns true if the logged-in worker can perform leader actions:
+  /// submitting for inspection, uploading start/end evidence.
+  /// Legacy phases (myRole == null) treat the single assigned worker as lead.
+  bool get isLead => myRole == 'lead' || myRole == null;
 
   factory PhaseExecutionModel.fromJson(Map<String, dynamic> json) =>
       PhaseExecutionModel(
@@ -397,6 +435,10 @@ class PhaseExecutionModel {
             .take(5)
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order)),
+        myRole: json['myRole'] as String?,
+        members: (json['members'] as List<dynamic>? ?? [])
+            .map((e) => PhaseMember.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   int get imageEvidenceCount => evidences.where((e) => e.isImage).length;
@@ -522,6 +564,17 @@ final phaseExecutionProvider =
               'label': c.label,
               'requiresPhoto': c.requiresPhoto,
               'order': c.order,
+            },
+          )
+          .toList(),
+      'myRole': phase.myRole,
+      'members': phase.members
+          .map(
+            (m) => {
+              'workerId': m.workerId,
+              'name': m.name,
+              'avatarUrl': m.avatarUrl,
+              'role': m.role,
             },
           )
           .toList(),

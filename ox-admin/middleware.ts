@@ -102,6 +102,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  if (pathWithoutLocale === '/tools/requisitions') {
+    const url = request.nextUrl.clone()
+    const { locale } = stripLocale(pathname)
+    url.pathname = `/${locale}/store-worker/orders`
+    return NextResponse.redirect(url)
+  }
+
   return response
 }
 

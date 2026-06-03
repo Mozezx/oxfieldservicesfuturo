@@ -112,9 +112,28 @@ export class ToolsController {
 
   @Get()
   @Roles('admin', 'worker')
-  @ApiOperation({ summary: 'Listar ferramentas' })
-  findAll(@Query('categoryId') categoryId?: string) {
-    return this.toolsService.findTools(categoryId);
+  @ApiOperation({ summary: 'Listar ferramentas / catálogo store worker' })
+  findAll(
+    @Req() req: { user: { role: string } },
+    @Query('categoryId') categoryId?: string,
+    @Query('search') search?: string,
+    @Query('active') active?: string,
+    @Query('catalog') catalog?: string,
+    @Query('organizationId') organizationId?: string,
+  ) {
+    const isWorker = req.user.role === 'worker';
+    const catalogOnly = catalog === 'true' || catalog === '1' || isWorker;
+    let activeFilter: boolean | undefined;
+    if (active === 'true' || active === '1') activeFilter = true;
+    if (active === 'false' || active === '0') activeFilter = false;
+
+    return this.toolsService.findTools({
+      categoryId,
+      search,
+      active: isWorker ? true : activeFilter,
+      catalogOnly,
+      organizationId,
+    });
   }
 
   @Post()
@@ -128,6 +147,12 @@ export class ToolsController {
       properties: {
         name: { type: 'string' },
         categoryId: { type: 'string', format: 'uuid' },
+        description: { type: 'string' },
+        brand: { type: 'string' },
+        productCode: { type: 'string' },
+        price: { type: 'number' },
+        stock: { type: 'integer' },
+        active: { type: 'boolean' },
         image: { type: 'string', format: 'binary' },
       },
     },
@@ -166,6 +191,12 @@ export class ToolsController {
       properties: {
         name: { type: 'string' },
         categoryId: { type: 'string', format: 'uuid' },
+        description: { type: 'string' },
+        brand: { type: 'string' },
+        productCode: { type: 'string' },
+        price: { type: 'number' },
+        stock: { type: 'integer' },
+        active: { type: 'boolean' },
         image: { type: 'string', format: 'binary' },
       },
     },

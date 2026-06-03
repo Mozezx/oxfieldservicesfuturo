@@ -179,20 +179,21 @@ export function CrewsPageClient() {
         isOpen={!!confirmDelete}
         onClose={() => setConfirmDelete(null)}
         title={t('confirmDeleteTitle')}
-        className="max-w-md"
+        className="max-w-sm overflow-x-hidden"
       >
-        <p className="text-sm text-text-secondary">{t('confirmDeleteBody')}</p>
-        <div className="flex justify-end gap-2 mt-6">
+        <p className="text-sm text-text-secondary break-words">{t('confirmDeleteBody')}</p>
+        <div className="flex flex-wrap justify-end gap-2 mt-6">
           <Button variant="ghost" type="button" onClick={() => setConfirmDelete(null)}>
             {t('cancel')}
           </Button>
           <Button
-            variant="primary"
+            variant="danger"
             type="button"
-            className="bg-danger hover:bg-danger/90"
+            isLoading={deleteMut.isPending}
             disabled={deleteMut.isPending}
             onClick={() => void confirmDeleteCrew()}
           >
+            <Trash2 className="w-4 h-4" />
             {t('delete')}
           </Button>
         </div>

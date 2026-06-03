@@ -36,6 +36,9 @@ import { WorkhubModule } from './modules/workhub/workhub.module';
 import { TimeTrackingModule } from './modules/time-tracking/time-tracking.module';
 import { DispatchModule } from './modules/dispatch/dispatch.module';
 import { AgentModule } from './modules/agent/agent.module';
+import { WorkerAgentModule } from './modules/worker-agent/worker-agent.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
+import { PhaseAssignmentsModule } from './modules/phase-assignments/phase-assignments.module';
 
 @Module({
   imports: [
@@ -102,6 +105,9 @@ import { AgentModule } from './modules/agent/agent.module';
     TimeTrackingModule,
     DispatchModule,
     AgentModule,
+    WorkerAgentModule,
+    FeedbackModule,
+    PhaseAssignmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -3,32 +3,35 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils/cn'
 
+// Todas as classes usam tokens CSS do tema (globals.css) para funcionar
+// corretamente no dark mode. Evitar classes Tailwind com cores fixas (bg-slate-*,
+// bg-blue-50, etc.) — essas são valores absolutos e ficam "estouradas" no dark.
 const statusConfig: Record<string, { className: string }> = {
-  draft:           { className: 'bg-slate-100 text-slate-600' },
-  sent:            { className: 'bg-blue-50 text-blue-700' },
+  draft:           { className: 'bg-surface-hover text-text-secondary' },
+  sent:            { className: 'bg-info-muted text-info' },
   paid:            { className: 'bg-success-muted text-success font-semibold' },
   overdue:         { className: 'bg-error-muted text-error' },
-  cancelled:       { className: 'bg-slate-100 text-slate-500' },
-  matched:         { className: 'bg-blue-50 text-blue-700' },
-  contract_signed: { className: 'bg-blue-50 text-blue-700' },
+  cancelled:       { className: 'bg-surface-hover text-text-muted' },
+  matched:         { className: 'bg-info-muted text-info' },
+  contract_signed: { className: 'bg-info-muted text-info' },
   active_escrow:   { className: 'bg-info-muted text-info' },
   in_execution:    { className: 'bg-success-muted text-success font-semibold' },
   closing:         { className: 'bg-warning-muted text-warning' },
-  closed:          { className: 'bg-slate-100 text-slate-600' },
+  closed:          { className: 'bg-surface-hover text-text-secondary' },
   rejected:        { className: 'bg-error-muted text-error' },
-  pending:         { className: 'bg-slate-100 text-slate-500' },
-  in_progress:     { className: 'bg-blue-50 text-blue-700' },
+  pending:         { className: 'bg-surface-hover text-text-muted' },
+  in_progress:     { className: 'bg-info-muted text-info' },
   completed:       { className: 'bg-success-muted text-success font-semibold' },
   available:       { className: 'bg-success-muted text-success' },
   occupied:        { className: 'bg-warning-muted text-warning' },
-  inactive:        { className: 'bg-slate-100 text-slate-500' },
+  inactive:        { className: 'bg-surface-hover text-text-muted' },
   held:            { className: 'bg-info-muted text-info' },
   released:        { className: 'bg-success-muted text-success' },
   refunded:        { className: 'bg-error-muted text-error' },
-  report_full: { className: 'bg-blue-50 text-blue-700' },
-  report_daily_log: { className: 'bg-green-50 text-green-700' },
-  report_phase_summary: { className: 'bg-purple-50 text-purple-700' },
-  report_payment_summary: { className: 'bg-emerald-50 text-emerald-700' },
+  report_full:            { className: 'bg-info-muted text-info' },
+  report_daily_log:       { className: 'bg-success-muted text-success' },
+  report_phase_summary:   { className: 'bg-info-muted text-info' },
+  report_payment_summary: { className: 'bg-success-muted text-success' },
 }
 
 const BADGE_KEYS = [

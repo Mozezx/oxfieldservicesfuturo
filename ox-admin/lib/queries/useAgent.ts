@@ -4,10 +4,15 @@ import { useCallback, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../api'
 
+/** Parte de conteúdo multimodal (formato OpenAI). Texto ou imagem por URL (nunca base64). */
+export type AgentContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string; detail?: 'auto' | 'low' | 'high' } }
+
 /** Mensagem no formato OpenAI Chat — tratada como opaca pelo cliente (reenviada tal como recebida). */
 export interface AgentRawMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
-  content?: string | null
+  content?: string | AgentContentPart[] | null
   tool_calls?: Array<{
     id: string
     type?: string
@@ -44,17 +49,39 @@ export interface AgentViewMessage {
   id: string
   role: 'user' | 'assistant'
   text: string
+  /** URLs de imagens anexadas (mensagens multimodais do operador). */
+  images?: string[]
   /** Nome da ferramenta em curso, quando a mensagem do assistant é só um tool_call. */
   toolName?: string
+}
+
+/** Separa o conteúdo (string ou partes multimodais) em texto + URLs de imagem. */
+function splitContent(content: AgentRawMessage['content']): { text: string; images: string[] } {
+  if (typeof content === 'string') return { text: content, images: [] }
+  if (Array.isArray(content)) {
+    const text = content
+      .filter((p): p is Extract<AgentContentPart, { type: 'text' }> => p?.type === 'text')
+      .map((p) => p.text)
+      .join('\n')
+    const images = content
+      .filter((p): p is Extract<AgentContentPart, { type: 'image_url' }> => p?.type === 'image_url')
+      .map((p) => p.image_url?.url)
+      .filter((u): u is string => Boolean(u))
+    return { text, images }
+  }
+  return { text: '', images: [] }
 }
 
 function toView(messages: AgentRawMessage[]): AgentViewMessage[] {
   const out: AgentViewMessage[] = []
   messages.forEach((m, i) => {
     if (m.role === 'user' && m.content) {
-      out.push({ id: `u-${i}`, role: 'user', text: m.content })
+      const { text, images } = splitContent(m.content)
+      if (text || images.length) {
+        out.push({ id: `u-${i}`, role: 'user', text, ...(images.length ? { images } : {}) })
+      }
     } else if (m.role === 'assistant') {
-      const text = (m.content ?? '').trim()
+      const text = splitContent(m.content).text.trim()
       if (text) {
         out.push({ id: `a-${i}`, role: 'assistant', text })
       } else if (m.tool_calls?.length) {
@@ -131,15 +158,46 @@ export function useAgent() {
   )
 
   const send = useCallback(
-    (text: string) => {
+    (text: string, images: string[] = []) => {
       const trimmed = text.trim()
-      if (!trimmed || loading) return
-      const next: AgentRawMessage[] = [...convo, { role: 'user', content: trimmed }]
+      if ((!trimmed && images.length === 0) || loading) return
+      // Com imagens, o conteúdo vira partes multimodais (texto + image_url); sem
+      // imagens mantém-se uma string simples (compatível com o histórico antigo).
+      let content: AgentRawMessage['content']
+      if (images.length) {
+        const parts: AgentContentPart[] = []
+        if (trimmed) parts.push({ type: 'text', text: trimmed })
+        for (const url of images) parts.push({ type: 'image_url', image_url: { url } })
+        content = parts
+      } else {
+        content = trimmed
+      }
+      const next: AgentRawMessage[] = [...convo, { role: 'user', content }]
       setConvo(next) // otimista
       void post({ threadId, messages: next })
     },
     [convo, loading, post, threadId],
   )
+
+  /** Sobe uma imagem ao Storage (via backend) e devolve a URL pública para anexar. */
+  const uploadImage = useCallback(async (file: File): Promise<string> => {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await api.post<{ url: string }>('/admin/agent/upload', form, {
+      timeout: 60_000,
+    })
+    return data.url
+  }, [])
+
+  /** Transcreve um clip de áudio (voz → texto) via backend (OpenAI). */
+  const transcribe = useCallback(async (blob: Blob, filename = 'audio.webm'): Promise<string> => {
+    const form = new FormData()
+    form.append('file', new File([blob], filename, { type: blob.type || 'audio/webm' }))
+    const { data } = await api.post<{ text: string }>('/admin/agent/transcribe', form, {
+      timeout: 120_000,
+    })
+    return data.text
+  }, [])
 
   const confirm = useCallback(() => {
     if (!pending || loading) return
@@ -209,6 +267,8 @@ export function useAgent() {
     threads: threadsQuery.data ?? [],
     threadsLoading: threadsQuery.isLoading,
     send,
+    uploadImage,
+    transcribe,
     confirm,
     cancel,
     newThread,

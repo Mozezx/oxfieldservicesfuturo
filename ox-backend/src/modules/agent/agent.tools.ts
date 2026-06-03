@@ -4,6 +4,10 @@ import { TemplatesService } from '../templates/templates.service';
 import { PhasesService } from '../phases/phases.service';
 import { WorkersService } from '../workers/workers.service';
 import { AssignmentsService } from '../assignments/assignments.service';
+import { InvoiceService } from '../payments/invoice.service';
+import { CrewsService } from '../crews/crews.service';
+import { ReportsService } from '../reports/reports.service';
+import { InspectorService } from '../inspector/inspector.service';
 import { EVENT_LABELS } from '../../common/state-machine/project.machine';
 
 /**
@@ -19,6 +23,10 @@ export interface AgentToolContext {
   phases: PhasesService;
   workers: WorkersService;
   assignments: AssignmentsService;
+  invoices: InvoiceService;
+  crews: CrewsService;
+  reports: ReportsService;
+  inspector: InspectorService;
 }
 
 export interface AgentTool {
@@ -176,7 +184,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'list_projects',
     description:
-      'Lista as obras (projetos) existentes. Usa SEMPRE isto para encontrar uma obra antes de mudar o status, apagar ou adicionar fases — nunca cries uma obra nova quando o operador se refere a uma já existente.',
+      'Lista as obras (projetos) existentes. Cada obra inclui mediaCount (total de ficheiros de evidência: fotos/vídeos por fase + evidências directas ao projeto) — usa para ordenar ou escolher "a obra com mais mídia". Usa SEMPRE isto para encontrar uma obra antes de mudar o status, apagar ou adicionar fases — nunca cries uma obra nova quando o operador se refere a uma já existente.',
     requiresConfirmation: false,
     parameters: {
       type: 'object',
@@ -202,6 +210,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         budget: Number(p.budget),
         location: p.location,
         phases: Array.isArray(p.phases) ? p.phases.length : undefined,
+        mediaCount: typeof p.mediaCount === 'number' ? p.mediaCount : 0,
       }));
     },
   },
@@ -235,9 +244,14 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     name: 'delete_project',
     description:
-      'Apaga uma obra EXISTENTE. Só funciona em obras em rascunho (draft). Obtém o projectId com list_projects. NÃO uses create_project para isto.',
+      'Apaga uma obra EXISTENTE, em QUALQUER estado (rascunho, em execução, fechada…). Remove em cascata tudo o que depende dela: fases, evidências/fotos, contrato, escrow, pagamentos, faturas, relatórios e atribuições. É IRREVERSÍVEL — usa apenas quando o operador pedir explicitamente para apagar/excluir a obra. Obtém o projectId com list_projects. NÃO uses create_project para isto.',
     requiresConfirmation: true,
-    summarize: (a) => `**Apagar obra:** ${a.title ?? a.projectId}`,
+    summarize: (a) =>
+      [
+        `**⚠️ Apagar obra:** ${a.title ?? a.projectId}`,
+        'Ação **irreversível**: remove a obra e TODOS os dados associados (fases,',
+        'evidências/fotos, contrato, escrow, pagamentos, faturas e relatórios).',
+      ].join('\n'),
     parameters: {
       type: 'object',
       properties: {
@@ -250,7 +264,8 @@ export const AGENT_TOOLS: AgentTool[] = [
       required: ['projectId'],
       additionalProperties: false,
     },
-    handler: (args, ctx) => ctx.projects.remove(args.projectId, ctx.userKey),
+    handler: (args, ctx) =>
+      ctx.projects.remove(args.projectId, ctx.userKey, { force: true }),
   },
   {
     name: 'add_phases',
@@ -446,6 +461,263 @@ export const AGENT_TOOLS: AgentTool[] = [
       if (args.scheduledStartAt !== undefined) dto.scheduledStartAt = args.scheduledStartAt;
       if (args.scheduledEndAt !== undefined) dto.scheduledEndAt = args.scheduledEndAt;
       return ctx.phases.updatePhaseForProject(args.projectId, args.phaseId, dto, ctx.userKey);
+    },
+  },
+  {
+    name: 'get_project_details',
+    description:
+      'Lê uma obra inteira (detalhes, fases, equipa, estado). Obtém o projectId com list_projects. Usa quando o operador pergunta "como está a obra X" ou pede pormenores.',
+    requiresConfirmation: false,
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'UUID da obra' },
+      },
+      required: ['projectId'],
+      additionalProperties: false,
+    },
+    handler: (args, ctx) => ctx.projects.findOne(args.projectId, ctx.userKey),
+  },
+  {
+    name: 'list_invoices',
+    description:
+      'Lista cobranças (faturas). Sem projectId, lista todas as do admin; com projectId, só as dessa obra. Usa para encontrar uma fatura antes de agir.',
+    requiresConfirmation: false,
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: {
+          type: 'string',
+          description: 'UUID da obra (opcional) para filtrar as faturas',
+        },
+      },
+      additionalProperties: false,
+    },
+    handler: async (args, ctx) => {
+      const rows: any[] = args.projectId
+        ? await ctx.invoices.listByProject(args.projectId)
+        : await ctx.invoices.listAllAdmin();
+      return rows.map((inv) => ({
+        id: inv.id,
+        number: inv.number,
+        status: inv.status,
+        total: Number(inv.totalAmount ?? inv.total ?? 0),
+        clientName: inv.clientName,
+        projectId: inv.projectId,
+      }));
+    },
+  },
+  {
+    name: 'create_invoice',
+    description:
+      'Cria uma cobrança (fatura) para uma obra. Fornece projectId (de list_projects), clientName, clientEmail e as linhas (items: descrição, quantidade, preço unitário). NÃO inventes o projectId.',
+    requiresConfirmation: true,
+    summarize: (a) => {
+      const items = Array.isArray(a.items) ? a.items : [];
+      const total = items.reduce(
+        (s: number, it: any) => s + Number(it.quantity || 0) * Number(it.unitPrice || 0),
+        0,
+      );
+      const lines = [
+        `**Obra:** ${a.title ?? a.projectId}`,
+        `**Cliente:** ${a.clientName} (${a.clientEmail})`,
+        `**Linhas:** ${items.length}`,
+        `**Total (s/ taxas):** ${fmtEUR(total)}`,
+      ];
+      return lines.join('\n');
+    },
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'UUID da obra' },
+        clientName: { type: 'string', description: 'Nome do cliente final (pagador)' },
+        clientEmail: { type: 'string', description: 'E-mail do cliente (para o link de pagamento)' },
+        phaseId: { type: 'string', description: 'UUID da fase (opcional)' },
+        title: { type: 'string', description: 'Título da obra (só para a confirmação)' },
+        items: {
+          type: 'array',
+          description: 'Linhas da fatura',
+          items: {
+            type: 'object',
+            properties: {
+              description: { type: 'string' },
+              quantity: { type: 'number' },
+              unitPrice: { type: 'number', description: 'Preço unitário em euros' },
+            },
+            required: ['description', 'quantity', 'unitPrice'],
+          },
+        },
+      },
+      required: ['projectId', 'clientName', 'clientEmail', 'items'],
+      additionalProperties: false,
+    },
+    handler: (args, ctx) =>
+      ctx.invoices.createInvoice({
+        projectId: args.projectId,
+        phaseId: args.phaseId,
+        clientName: args.clientName,
+        clientEmail: args.clientEmail,
+        items: args.items,
+      } as any),
+  },
+  {
+    name: 'list_crews',
+    description:
+      'Lista as equipas (crews) da organização, com os seus membros. Usa para encontrar a crewId antes de assign_crew — mostra as opções ao operador, não peças o ID.',
+    requiresConfirmation: false,
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    handler: async (_args, ctx) => {
+      const rows: any[] = (await ctx.crews.list(ctx.userKey)) as any[];
+      return rows.map((c) => ({
+        crewId: c.id,
+        name: c.name,
+        members: Array.isArray(c.members)
+          ? c.members.map((m: any) => m.worker?.user?.name ?? m.worker?.id).filter(Boolean)
+          : undefined,
+      }));
+    },
+  },
+  {
+    name: 'assign_crew',
+    description:
+      'Atribui uma equipa (crew) inteira a uma obra. Obtém a crewId com list_crews e o projectId com list_projects. A obra precisa estar num estado que aceite atribuições (ex.: matched).',
+    requiresConfirmation: true,
+    summarize: (a) =>
+      `**Atribuir equipa:** ${a.crewName ?? a.crewId}\n**À obra:** ${a.title ?? a.projectId}`,
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'UUID da obra' },
+        crewId: { type: 'string', description: 'UUID da equipa (de list_crews)' },
+        title: { type: 'string', description: 'Título da obra (só para a confirmação)' },
+        crewName: { type: 'string', description: 'Nome da equipa (só para a confirmação)' },
+      },
+      required: ['projectId', 'crewId'],
+      additionalProperties: false,
+    },
+    handler: (args, ctx) =>
+      ctx.crews.assignCrewToProject(ctx.userKey, args.projectId, { crewId: args.crewId }),
+  },
+  {
+    name: 'list_pending_reviews',
+    description:
+      'Lista as fases à espera de revisão/inspeção (status under_review), com a obra, o worker e as evidências. Usa quando o operador pergunta o que está por validar.',
+    requiresConfirmation: false,
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    handler: async (_args, ctx) => {
+      const rows: any[] = (await ctx.inspector.getPendingReviews()) as any[];
+      return rows.map((p) => ({
+        phaseId: p.id,
+        phase: p.name,
+        projectId: p.project?.id,
+        project: p.project?.title,
+        worker: p.assignedWorker?.user?.name,
+        evidences: Array.isArray(p.evidences) ? p.evidences.length : 0,
+      }));
+    },
+  },
+  {
+    name: 'generate_report',
+    description:
+      'Gera um relatório de uma obra (FULL = completo, DAILY_LOG = diário, PHASE_SUMMARY = resumo de fases, PAYMENT_SUMMARY = resumo de pagamentos). Obtém o projectId com list_projects. O relatório é processado em background — após confirmar, usa get_report com o reportId devolvido para obter o link quando estiver pronto.',
+    requiresConfirmation: true,
+    summarize: (a) =>
+      `**Relatório:** ${a.type ?? 'FULL'}\n**Obra:** ${a.title ?? a.projectId}`,
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string', description: 'UUID da obra' },
+        type: {
+          type: 'string',
+          enum: ['FULL', 'DAILY_LOG', 'PHASE_SUMMARY', 'PAYMENT_SUMMARY'],
+          description: 'Tipo de relatório',
+        },
+        title: { type: 'string', description: 'Título da obra (só para a confirmação)' },
+      },
+      required: ['projectId', 'type'],
+      additionalProperties: false,
+    },
+    handler: (args, ctx) =>
+      ctx.reports.create(args.projectId, ctx.userKey, { type: args.type } as any),
+  },
+  {
+    name: 'get_report',
+    description:
+      'Consulta o estado de um relatório gerado (processamento assíncrono). Usa SEMPRE após generate_report para confirmar se está pronto e obter o link. Aceita reportId (devolvido por generate_report) ou projectId (último relatório da obra). Quando status=COMPLETED, mostra o campo markdown ao operador tal como vem.',
+    requiresConfirmation: false,
+    parameters: {
+      type: 'object',
+      properties: {
+        reportId: {
+          type: 'string',
+          description: 'UUID do relatório (campo reportId devolvido por generate_report)',
+        },
+        projectId: {
+          type: 'string',
+          description:
+            'UUID da obra — devolve o relatório mais recente (alternativa a reportId)',
+        },
+      },
+      additionalProperties: false,
+    },
+    handler: (args, ctx) =>
+      ctx.reports.getReportForAgent(ctx.userKey, {
+        reportId: args.reportId,
+        projectId: args.projectId,
+      }),
+  },
+  {
+    name: 'open_admin_page',
+    description:
+      'Devolve um link clicável para uma página do painel admin. Usa quando for mais útil o operador abrir a página do que receber os dados em texto. Apresenta SEMPRE o resultado ao operador usando o campo "markdown" tal como vem (formato [texto](link)).',
+    requiresConfirmation: false,
+    parameters: {
+      type: 'object',
+      properties: {
+        page: {
+          type: 'string',
+          enum: [
+            'dashboard',
+            'projects',
+            'project',
+            'invoices',
+            'invoice',
+            'dispatch',
+            'map',
+            'workers',
+            'clients',
+            'crews',
+            'feedback',
+            'reviews',
+          ],
+          description: 'Página a abrir. "project"/"invoice" requerem o id correspondente.',
+        },
+        id: { type: 'string', description: 'UUID do recurso (para "project" ou "invoice")' },
+        label: { type: 'string', description: 'Texto a mostrar no link (opcional)' },
+      },
+      required: ['page'],
+      additionalProperties: false,
+    },
+    handler: async (args) => {
+      const MAP: Record<string, { path: string; label: string; needsId?: boolean }> = {
+        dashboard: { path: '/', label: 'Painel' },
+        projects: { path: '/projects', label: 'Obras' },
+        project: { path: '/projects', label: 'Obra', needsId: true },
+        invoices: { path: '/invoices', label: 'Cobranças' },
+        invoice: { path: '/invoices', label: 'Cobrança', needsId: true },
+        dispatch: { path: '/matching', label: 'Dispatch' },
+        map: { path: '/map', label: 'Mapa' },
+        workers: { path: '/workers', label: 'Workers' },
+        clients: { path: '/clients', label: 'Clientes' },
+        crews: { path: '/crews', label: 'Equipas' },
+        feedback: { path: '/feedback', label: 'Feedback' },
+        reviews: { path: '/inspectors', label: 'Inspeções' },
+      };
+      const entry = MAP[String(args.page)];
+      if (!entry) return { error: `página desconhecida: ${args.page}` };
+      const path = entry.needsId && args.id ? `${entry.path}/${args.id}` : entry.path;
+      const label = args.label || entry.label;
+      return { path, label, markdown: `[${label}](${path})` };
     },
   },
 ];

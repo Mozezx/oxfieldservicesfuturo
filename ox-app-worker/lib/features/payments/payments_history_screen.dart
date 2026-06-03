@@ -4,11 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/ox_app_bar.dart';
-import '../../core/widgets/ox_button.dart';
 import '../../core/widgets/ox_empty_state.dart';
 import '../../core/widgets/ox_loading.dart';
 import '../../l10n/app_localizations.dart';
-import '../profile/stripe_connect_launch.dart';
+import '../profile/bank_account_section.dart';
 import '../profile/stripe_connect_provider.dart';
 import 'payments_provider.dart';
 
@@ -46,64 +45,14 @@ class _PaymentsHistoryScreenState extends ConsumerState<PaymentsHistoryScreen>
     final t = AppLocalizations.of(context)!;
     final paymentsAsync = ref.watch(paymentsProvider);
     final totalAsync = ref.watch(totalReceivedProvider);
-    final connectAsync = ref.watch(connectStatusProvider);
-    final actionState = ref.watch(connectActionProvider);
-    final connectActionLoading = actionState is AsyncLoading;
 
     return Scaffold(
       appBar: OxAppBar(title: t.paymentsTitle),
       body: Column(
         children: [
-          connectAsync.when(
-            loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
-            data: (status) {
-              if (status.isReady) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.warning.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        t.paymentsConnectSetupMessage,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 14,
-                          height: 1.35,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      OxButton(
-                        label: status.notStarted
-                            ? t.bankConfigureButton
-                            : t.bankResolveButton,
-                        icon: LucideIcons.externalLink,
-                        isLoading: connectActionLoading,
-                        onPressed: () async {
-                          if (!context.mounted) return;
-                          await launchWorkerStripeOnboarding(
-                            context,
-                            ref,
-                            status,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
+            child: BankAccountSection(),
           ),
           Container(
             width: double.infinity,

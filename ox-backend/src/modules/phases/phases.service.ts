@@ -73,17 +73,76 @@ export class PhasesService {
       amount: Number(phase.amount),
     }));
 
+    let worker: { id: string } | null = null;
     if (options?.assignedToMe && options.appUserId) {
-      const worker = await this.prisma.worker.findUnique({
+      worker = await this.prisma.worker.findUnique({
         where: { userId: options.appUserId },
         select: { id: true },
       });
       if (worker) {
+        // Include phases where the worker is an active PhaseAssignment member
+        const myPhaseIds = new Set(
+          (
+            await this.prisma.phaseAssignment.findMany({
+              where: { workerId: worker.id, removedAt: null },
+              select: { phaseId: true },
+            })
+          ).map((a) => a.phaseId),
+        );
+
         const anyAssigned = mapped.some((p) => p.assignedWorkerId != null);
-        if (anyAssigned) {
-          mapped = mapped.filter((p) => p.assignedWorkerId === worker.id);
+        if (anyAssigned || myPhaseIds.size > 0) {
+          mapped = mapped.filter(
+            (p) =>
+              p.assignedWorkerId === worker!.id || myPhaseIds.has(p.id),
+          );
         }
       }
+    }
+
+    // Enrich each phase with myRole and members from PhaseAssignment
+    if (mapped.length > 0) {
+      const phaseIds = mapped.map((p) => p.id);
+      const assignments = await this.prisma.phaseAssignment.findMany({
+        where: { phaseId: { in: phaseIds }, removedAt: null },
+        select: {
+          phaseId: true,
+          workerId: true,
+          role: true,
+          worker: {
+            select: {
+              user: { select: { id: true, name: true, avatarUrl: true } },
+            },
+          },
+        },
+      });
+
+      const assignmentsByPhase = new Map<string, typeof assignments>();
+      for (const a of assignments) {
+        if (!assignmentsByPhase.has(a.phaseId)) {
+          assignmentsByPhase.set(a.phaseId, []);
+        }
+        assignmentsByPhase.get(a.phaseId)!.push(a);
+      }
+
+      const enriched = mapped.map((p) => {
+        const phaseAssignments = assignmentsByPhase.get(p.id) ?? [];
+        const myAssignment = worker
+          ? phaseAssignments.find((a) => a.workerId === worker!.id)
+          : null;
+        return {
+          ...p,
+          myRole: myAssignment?.role ?? null,
+          members: phaseAssignments.map((a) => ({
+            workerId: a.workerId,
+            name: a.worker?.user?.name ?? '',
+            avatarUrl: a.worker?.user?.avatarUrl ?? null,
+            role: a.role,
+          })),
+        };
+      });
+
+      return enriched;
     }
 
     return mapped;
@@ -206,19 +265,35 @@ export class PhasesService {
       throw new ForbiddenException('Usuário não encontrado');
     }
 
-    // Worker pode mover in_progress → under_review
     if (newStatus === 'in_progress' || newStatus === 'under_review') {
       if (user.role !== 'admin' && user.role !== 'inspector') {
         const worker = await this.prisma.worker.findUnique({ where: { userId } });
-        const isContractWorker = worker != null && phase.project.contract?.workerId === worker.id;
-        const isAssignedWorker = worker != null && phase.assignedWorkerId != null && phase.assignedWorkerId === worker.id;
-        const isProjectAssigned = worker != null && await this.prisma.projectAssignment.findFirst({
+        if (!worker) throw new ForbiddenException('Worker não encontrado.');
+
+        const isActiveMember = await this.prisma.phaseAssignment.findFirst({
+          where: { phaseId: id, workerId: worker.id, removedAt: null },
+        });
+
+        // Fallback legado: contrato ou ProjectAssignment (fases sem PhaseAssignment ainda)
+        const isContractWorker = phase.project.contract?.workerId === worker.id;
+        const isProjectAssigned = await this.prisma.projectAssignment.findFirst({
           where: { projectId: phase.projectId, workerId: worker.id, removedAt: null },
-        }) !== null;
-        if (!worker || (!isContractWorker && !isAssignedWorker && !isProjectAssigned)) {
-          throw new ForbiddenException(
-            'Apenas o worker atribuído ou admin pode alterar o status da fase',
-          );
+        });
+
+        if (!isActiveMember && !isContractWorker && !isProjectAssigned) {
+          throw new ForbiddenException('Apenas membros da fase ou admin podem alterar o status.');
+        }
+
+        // Para under_review: apenas o líder (ou admin/inspector já tratado acima)
+        if (newStatus === 'under_review') {
+          const isLead = await this.prisma.phaseAssignment.findFirst({
+            where: { phaseId: id, workerId: worker.id, role: 'lead', removedAt: null },
+          });
+          // Fallback legado: assignedWorkerId == worker.id
+          const isAssignedWorker = phase.assignedWorkerId === worker.id;
+          if (!isLead && !isAssignedWorker) {
+            throw new ForbiddenException('Apenas o líder da fase pode submeter para revisão.');
+          }
         }
       }
     }
@@ -468,7 +543,104 @@ export class PhasesService {
       },
     });
 
+    // Sincronizar PhaseAssignment quando assignedWorkerId é setado via PATCH (caminho 1:1 legado)
     const oldWorkerId = phase.assignedWorkerId;
+    if (hasAssigned) {
+      if (workerId) {
+        // Upsert do lead (soft-restore se existia removido)
+        await this.prisma.phaseAssignment.upsert({
+          where: { phaseId_workerId: { phaseId, workerId } },
+          create: {
+            phaseId,
+            workerId,
+            role: 'lead',
+            assignedBy: adminUserId,
+          },
+          update: { role: 'lead', removedAt: null, removedBy: null },
+        });
+        // Rebaixar outros leads ativos
+        await this.prisma.phaseAssignment.updateMany({
+          where: { phaseId, role: 'lead', removedAt: null, workerId: { not: workerId } },
+          data: { role: 'member' },
+        });
+      } else if (workerId === null) {
+        // Desatribuir = tirar TODOS os membros ativos (não só o líder). Caso contrário
+        // uma fase de equipe "volta" para a faixa da equipe porque ainda tem membros
+        // ativos — virando um card fantasma que não sai da lane. Quem registrou tempo
+        // real (> 5 min) vira "registro" (soft-remove, preserva o tempo); quem não
+        // trabalhou é apagado de vez, sem deixar fantasma nem lixo acumulado.
+        const RECORD_MIN_TRACKED_MS = 5 * 60 * 1000;
+        const active = await this.prisma.phaseAssignment.findMany({
+          where: { phaseId, removedAt: null },
+          select: { workerId: true },
+        });
+        if (active.length > 0) {
+          const workerIds = active.map((a) => a.workerId);
+          const tracked = await this.prisma.phaseTimeSession.findMany({
+            where: { phaseId, workerId: { in: workerIds }, totalActiveMs: { gt: RECORD_MIN_TRACKED_MS } },
+            select: { workerId: true },
+          });
+          const worked = new Set(tracked.map((s) => s.workerId));
+          const toRecord = workerIds.filter((id) => worked.has(id));
+          const toDelete = workerIds.filter((id) => !worked.has(id));
+          if (toRecord.length > 0) {
+            await this.prisma.phaseAssignment.updateMany({
+              where: { phaseId, workerId: { in: toRecord }, removedAt: null },
+              data: { removedAt: new Date(), removedBy: adminUserId },
+            });
+          }
+          if (toDelete.length > 0) {
+            await this.prisma.phaseAssignment.deleteMany({
+              where: { phaseId, workerId: { in: toDelete }, removedAt: null },
+            });
+          }
+        }
+      }
+    }
+
+    // Converter fase de equipe → atribuição individual quando solicitado pelo
+    // arrasto "faixa da equipe → worker" (BUG2): remover os demais membros e
+    // limpar o vínculo de crew, para a fase sair da faixa da equipe e virar uma
+    // atribuição individual do worker que recebeu o drop. Quem registrou tempo
+    // real (> 5 min) vira "registro" (soft-remove); quem não trabalhou é apagado.
+    if (hasAssigned && workerId && dto.clearCrew) {
+      const RECORD_MIN_TRACKED_MS = 5 * 60 * 1000;
+      const others = await this.prisma.phaseAssignment.findMany({
+        where: { phaseId, removedAt: null, workerId: { not: workerId } },
+        select: { workerId: true },
+      });
+      if (others.length > 0) {
+        const otherIds = others.map((o) => o.workerId);
+        await Promise.all(
+          otherIds.map((id) =>
+            this.timeTracking.pauseWorkerSessionsForPhase(phaseId, id).catch(() => undefined),
+          ),
+        );
+        const tracked = await this.prisma.phaseTimeSession.findMany({
+          where: { phaseId, workerId: { in: otherIds }, totalActiveMs: { gt: RECORD_MIN_TRACKED_MS } },
+          select: { workerId: true },
+        });
+        const worked = new Set(tracked.map((s) => s.workerId));
+        const toRecord = otherIds.filter((id) => worked.has(id));
+        const toDelete = otherIds.filter((id) => !worked.has(id));
+        if (toRecord.length > 0) {
+          await this.prisma.phaseAssignment.updateMany({
+            where: { phaseId, workerId: { in: toRecord }, removedAt: null },
+            data: { removedAt: new Date(), removedBy: adminUserId },
+          });
+        }
+        if (toDelete.length > 0) {
+          await this.prisma.phaseAssignment.deleteMany({
+            where: { phaseId, workerId: { in: toDelete }, removedAt: null },
+          });
+        }
+      }
+      // O worker que fica deixa de pertencer à equipe nesta fase.
+      await this.prisma.phaseAssignment.updateMany({
+        where: { phaseId, workerId, removedAt: null },
+        data: { crewId: null, role: 'lead' },
+      });
+    }
 
     // Quando o admin troca (ou remove) o worker da fase, qualquer segmento de
     // tempo que o worker anterior ainda tenha aberto precisa ser fechado —

@@ -49,7 +49,9 @@ html[data-theme='dark'] {
   --color-sidebar-border: 45 70 90;
   --color-sidebar-fg-strong: 226 232 240;
   --color-surface: 13 24 41;
-  --color-surface-hover: 10 21 34;
+  /* surface-hover deve ser MAIS CLARO que surface para que hovers e zebra-stripe
+     sejam visíveis no dark. Valor anterior (10 21 34) era mais escuro → monotonia. */
+  --color-surface-hover: 22 38 62;
   --color-accent: 16 185 129;
   --color-accent-hover: 5 150 105;
   --color-accent-muted: rgba(16, 185, 129, 0.14);

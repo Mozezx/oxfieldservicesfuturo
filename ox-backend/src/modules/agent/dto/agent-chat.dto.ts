@@ -9,6 +9,15 @@ import {
 } from 'class-validator';
 
 /**
+ * Parte de conteúdo multimodal (formato OpenAI). Texto OU referência a uma imagem
+ * por URL. **Nunca base64**: a imagem é subida primeiro via `POST /admin/agent/upload`
+ * e só a URL viaja nas mensagens (senão o JSON da thread incha e estoura tokens).
+ */
+export type AgentContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string; detail?: 'auto' | 'low' | 'high' } };
+
+/**
  * Mensagem no formato OpenAI Chat. O cliente devolve o array completo a cada turno
  * (conversa efémera, sem persistência em DB). O servidor injeta o `system` próprio.
  */
@@ -17,9 +26,12 @@ export class AgentMessageDto {
   @IsIn(['user', 'assistant', 'tool'])
   role: 'user' | 'assistant' | 'tool';
 
-  @ApiPropertyOptional({ description: 'Conteúdo de texto (null em mensagens só com tool_calls)' })
+  @ApiPropertyOptional({
+    description:
+      'Conteúdo: string de texto, OU array de partes multimodais ({type:"text"} / {type:"image_url"}), OU null em mensagens só com tool_calls.',
+  })
   @IsOptional()
-  content?: string | null;
+  content?: string | AgentContentPart[] | null;
 
   @ApiPropertyOptional({ description: 'tool_calls emitidos pelo assistant (opaco; reenviar tal como recebido)' })
   @IsOptional()

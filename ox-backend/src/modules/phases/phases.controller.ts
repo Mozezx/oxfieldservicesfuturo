@@ -81,6 +81,9 @@ export class PhasesController {
     @Body() dto: UpdatePhaseDto,
     @Req() req: any,
   ) {
+    // #region agent log
+    fetch('http://127.0.0.1:7725/ingest/3b09de20-251c-4dd9-ade7-5218f5ac11e2',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'3db21a'},body:JSON.stringify({sessionId:'3db21a',location:'phases.controller.ts:patchPhase',message:'controller body after validation',data:{projectId,phaseId,body:JSON.parse(JSON.stringify(dto))},timestamp:Date.now(),hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
     return this.phasesService.updatePhaseForProject(projectId, phaseId, dto, req.user.id);
   }
 

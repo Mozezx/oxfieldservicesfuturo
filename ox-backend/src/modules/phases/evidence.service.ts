@@ -416,7 +416,18 @@ export class EvidenceService {
     const isPhaseAssignedWorker =
       appUser.role === 'worker' && evidence.phase.assignedWorker?.userId === appUser.id;
     const isUploader = evidence.uploadedBy === appUser.id;
-    const isProjectParticipant = isOwnerClient || isAssignedWorker || isPhaseAssignedWorker || isUploader;
+    // Membro ativo via PhaseAssignment (suporte a equipes)
+    const isPhaseMember =
+      appUser.role === 'worker' &&
+      (await this.prisma.phaseAssignment.findFirst({
+        where: {
+          phaseId: evidence.phase.id,
+          worker: { userId: appUser.id },
+          removedAt: null,
+        },
+      })) != null;
+    const isProjectParticipant =
+      isOwnerClient || isAssignedWorker || isPhaseAssignedWorker || isUploader || isPhaseMember;
 
     if (!orgId) {
       // Compatibilidade com dados legados sem organizationId.

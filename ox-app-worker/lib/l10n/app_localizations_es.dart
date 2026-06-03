@@ -9,6 +9,141 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get agentTitle => 'Asistente OX';
+
+  @override
+  String get agentSubtitle => 'Ayuda de campo';
+
+  @override
+  String get agentNewChat => 'Nueva conversación';
+
+  @override
+  String get agentHistory => 'Historial';
+
+  @override
+  String get agentClose => 'Cerrar';
+
+  @override
+  String get agentEmptyTitle => '¡Hola! ¿En qué te ayudo?';
+
+  @override
+  String get agentEmptyHint => 'Pregunta por tus trabajos, horario o pagos.';
+
+  @override
+  String get agentSuggestion1 => '¿Qué trabajos tengo asignados?';
+
+  @override
+  String get agentSuggestion2 => '¿Cuál es mi horario de hoy?';
+
+  @override
+  String get agentSuggestion3 => '¿Cuánto cobré este mes?';
+
+  @override
+  String agentUsingTool(String tool) {
+    return 'Consultando $tool…';
+  }
+
+  @override
+  String get agentThinking => 'Pensando…';
+
+  @override
+  String get agentLoadingThreads => 'Cargando conversaciones…';
+
+  @override
+  String get agentNoThreads => 'Aún no tienes conversaciones.';
+
+  @override
+  String get agentConfirmLabel => 'Confirmar acción';
+
+  @override
+  String get agentConfirmGeneric => '¿Confirmas esta acción?';
+
+  @override
+  String get agentConfirm => 'Confirmar';
+
+  @override
+  String get agentCancel => 'Cancelar';
+
+  @override
+  String get agentPlaceholder => 'Escribe un mensaje…';
+
+  @override
+  String get agentPlaceholderPending => 'Confirma la acción de arriba…';
+
+  @override
+  String get agentMicRecording => 'Grabando… toca para parar';
+
+  @override
+  String get agentFeedbackTooltip => 'Enviar feedback (dibujar en pantalla)';
+
+  @override
+  String get agentAttach => 'Adjuntar imagen';
+
+  @override
+  String get agentMicStart => 'Grabar voz';
+
+  @override
+  String get agentMicStop => 'Detener grabación';
+
+  @override
+  String get agentAttachError => 'No se pudo subir la imagen.';
+
+  @override
+  String get agentMicError => 'Falló la transcripción.';
+
+  @override
+  String get agentMicDenied => 'Permite el micrófono para usar la voz.';
+
+  @override
+  String get feedbackDrawHint => 'Dibuja en la pantalla para señalar';
+
+  @override
+  String get feedbackUndo => 'Deshacer';
+
+  @override
+  String get feedbackClear => 'Limpiar';
+
+  @override
+  String get feedbackCancel => 'Cancelar';
+
+  @override
+  String get feedbackDone => 'Listo';
+
+  @override
+  String get feedbackComposerTitle => 'Enviar feedback';
+
+  @override
+  String get feedbackNoShot => 'Sin captura — escribe tu nota.';
+
+  @override
+  String get feedbackNoteLabel => 'Tu nota';
+
+  @override
+  String get feedbackNotePlaceholder =>
+      '¿Qué opinas? ¿Qué está mal o se puede mejorar?';
+
+  @override
+  String get feedbackThemeLabel => 'Tema (opcional)';
+
+  @override
+  String get feedbackThemePlaceholder => 'Sugerido por IA si lo dejas vacío';
+
+  @override
+  String get feedbackSubmitError => 'No se pudo enviar. Inténtalo de nuevo.';
+
+  @override
+  String get feedbackSubmit => 'Enviar feedback';
+
+  @override
+  String get feedbackSavedTitle => '¡Feedback enviado!';
+
+  @override
+  String get feedbackSavedHint => 'Gracias — el equipo lo revisará.';
+
+  @override
+  String get feedbackClose => 'Cerrar';
+
+  @override
   String get appTitle => 'OX Trabajador';
 
   @override

@@ -238,16 +238,20 @@ class _ToolsGrid extends ConsumerWidget {
     return toolsAsync.when(
       data: (tools) {
         if (tools.isEmpty) {
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              const SizedBox(height: 80),
-              OxEmptyState(
-                icon: LucideIcons.wrench,
-                title: t.toolsEmpty,
-                subtitle: t.toolsEmptySubtitle,
-              ),
-            ],
+          return RefreshIndicator(
+            color: AppColors.accent,
+            onRefresh: () async => ref.invalidate(toolsListProvider(categoryKey)),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                const SizedBox(height: 80),
+                OxEmptyState(
+                  icon: LucideIcons.wrench,
+                  title: t.toolsEmpty,
+                  subtitle: t.toolsEmptySubtitle,
+                ),
+              ],
+            ),
           );
         }
 
@@ -259,16 +263,20 @@ class _ToolsGrid extends ConsumerWidget {
                 .toList();
 
         if (filtered.isEmpty) {
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              const SizedBox(height: 80),
-              OxEmptyState(
-                icon: LucideIcons.search,
-                title: t.toolsEmptySearch,
-                subtitle: t.toolsSearchHint,
-              ),
-            ],
+          return RefreshIndicator(
+            color: AppColors.accent,
+            onRefresh: () async => ref.invalidate(toolsListProvider(categoryKey)),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                const SizedBox(height: 80),
+                OxEmptyState(
+                  icon: LucideIcons.search,
+                  title: t.toolsEmptySearch,
+                  subtitle: t.toolsSearchHint,
+                ),
+              ],
+            ),
           );
         }
 

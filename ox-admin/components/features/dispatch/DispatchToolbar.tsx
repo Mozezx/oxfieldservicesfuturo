@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { format, addDays, subDays, addWeeks, subWeeks, addMonths, subMonths, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
@@ -13,12 +14,15 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
-  Rows3,
   Magnet,
+  Plus,
+  Users,
+  UsersRound,
 } from 'lucide-react'
-import { MAX_ROW_HEIGHT, MIN_ROW_HEIGHT, SNAP_OPTIONS, type SnapMinutes } from '@/lib/dispatch/timeline-math'
+import { SNAP_OPTIONS, type SnapMinutes } from '@/lib/dispatch/timeline-math'
 
 export type DispatchView = 'day' | 'week' | 'month'
+export type EntityFilter = 'all' | 'workers' | 'crews'
 
 interface DispatchToolbarProps {
   date: string
@@ -32,12 +36,15 @@ interface DispatchToolbarProps {
   onToggleCompleted: () => void
   onSkillFilterChange: (skill: string) => void
   onRefresh: () => void
-  rowHeight?: number
-  onRowHeightChange?: (height: number) => void
   snapMinutes?: SnapMinutes
   onSnapMinutesChange?: (snap: SnapMinutes) => void
+  /** Opens the "Nova Obra" modal. When omitted the button is hidden. */
+  onNewProject?: () => void
   /** Renders inline in the page header (no extra bar). */
   embedded?: boolean
+  /** Filter which entity rows to show in the grid */
+  entityFilter?: EntityFilter
+  onEntityFilterChange?: (f: EntityFilter) => void
 }
 
 const VIEW_ICONS = {
@@ -94,14 +101,32 @@ export function DispatchToolbar({
   onToggleCompleted,
   onSkillFilterChange,
   onRefresh,
-  rowHeight,
-  onRowHeightChange,
   snapMinutes,
   onSnapMinutesChange,
+  onNewProject,
   embedded = false,
+  entityFilter = 'all',
+  onEntityFilterChange,
 }: DispatchToolbarProps) {
   const today = format(new Date(), 'yyyy-MM-dd')
   const isToday = date === today
+  const dateInputRef = useRef<HTMLInputElement>(null)
+
+  function openDatePicker() {
+    const el = dateInputRef.current
+    if (!el) return
+    // showPicker() abre o calendário nativo em qualquer ponto do bloco; fallback
+    // para focus() em browsers que ainda não o suportam.
+    if (typeof el.showPicker === 'function') {
+      try {
+        el.showPicker()
+        return
+      } catch {
+        /* alguns browsers exigem gesto direto no input — cai no focus */
+      }
+    }
+    el.focus()
+  }
 
   return (
     <div
@@ -135,11 +160,25 @@ export function DispatchToolbar({
           <ChevronLeft className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center gap-1.5 px-1 sm:px-2">
+        <div
+          onClick={openDatePicker}
+          title="Escolher data"
+          className="relative flex items-center gap-1.5 rounded-md border border-transparent px-1.5 py-1 transition-colors hover:border-border hover:bg-surface-hover focus-within:ring-1 focus-within:ring-accent sm:px-2"
+        >
           <Calendar className="hidden h-3.5 w-3.5 text-text-disabled sm:block" />
           <span className="max-w-[140px] truncate text-xs font-medium capitalize text-text-primary sm:max-w-none sm:whitespace-nowrap">
             {formatDateLabel(date, view)}
           </span>
+          {/* Input nativo sobreposto e transparente: foco/teclado acessível e
+              garante abertura do calendário ao clicar em qualquer ponto do bloco. */}
+          <input
+            ref={dateInputRef}
+            type="date"
+            value={date}
+            onChange={(e) => { if (e.target.value) onDateChange(e.target.value) }}
+            aria-label="Selecionar data"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
         </div>
 
         <button
@@ -183,7 +222,7 @@ export function DispatchToolbar({
 
       {/* Skill filter */}
       {availableSkills.length > 0 && (
-        <div className="flex items-center gap-1.5">
+        <div className="hidden items-center gap-1.5 sm:flex">
           <Filter className="w-3.5 h-3.5 text-text-disabled" />
           <select
             value={skillFilter}
@@ -201,6 +240,7 @@ export function DispatchToolbar({
       {/* Toggle completed */}
       <button
         onClick={onToggleCompleted}
+        title={includeCompleted ? 'Ocultar concluídas' : 'Mostrar concluídas'}
         className={`
           flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-btn border transition-colors
           ${includeCompleted
@@ -210,23 +250,30 @@ export function DispatchToolbar({
         `}
       >
         {includeCompleted ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-        Concluídas
+        <span className="hidden sm:inline">Concluídas</span>
       </button>
 
-      {/* Row height (day view) */}
-      {onRowHeightChange && rowHeight !== undefined && view === 'day' && (
-        <div className="hidden items-center gap-1.5 lg:flex" title="Altura das linhas">
-          <Rows3 className="h-3.5 w-3.5 text-text-disabled" aria-hidden />
-          <input
-            type="range"
-            min={MIN_ROW_HEIGHT}
-            max={MAX_ROW_HEIGHT}
-            step={4}
-            value={rowHeight}
-            onChange={(e) => onRowHeightChange(Number(e.target.value))}
-            className="h-1 w-16 cursor-pointer accent-accent"
-            aria-label="Altura das linhas do worker"
-          />
+      {/* Entity filter: All | Workers | Crews */}
+      {onEntityFilterChange && (
+        <div className="flex items-center gap-0.5 rounded-btn border border-border bg-surface-hover p-0.5">
+          {([
+            { id: 'all' as EntityFilter, label: 'Todos', icon: null },
+            { id: 'workers' as EntityFilter, label: 'Workers', icon: Users },
+            { id: 'crews' as EntityFilter, label: 'Equipes', icon: UsersRound },
+          ] as const).map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => onEntityFilterChange(id)}
+              className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                entityFilter === id
+                  ? 'bg-surface text-text-primary shadow-sm'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              {Icon && <Icon className="h-3 w-3" />}
+              <span className="hidden sm:inline">{label}</span>
+            </button>
+          ))}
         </div>
       )}
 
@@ -263,6 +310,17 @@ export function DispatchToolbar({
       >
         <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
       </button>
+
+      {/* New project — last in embedded header (top-right) */}
+      {onNewProject && (
+        <button
+          onClick={onNewProject}
+          className="flex items-center gap-1.5 rounded-btn bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Nova Obra</span>
+        </button>
+      )}
     </div>
   )
 }

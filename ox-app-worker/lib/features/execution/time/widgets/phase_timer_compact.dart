@@ -50,6 +50,7 @@ class PhaseTimerCompact extends ConsumerStatefulWidget {
     required this.phaseId,
     this.variant = TimerCompactVariant.onGradient,
     this.startOnTapWhenIdle = false,
+    this.tapToToggle = false,
     this.canStart = true,
   });
 
@@ -58,6 +59,11 @@ class PhaseTimerCompact extends ConsumerStatefulWidget {
 
   /// Cartão da home: toque no relógio inicia quando ainda está idle.
   final bool startOnTapWhenIdle;
+
+  /// Toque no relógio (os números) alterna iniciar → pausar → retomar a sessão.
+  /// Substitui o botão dedicado de iniciar/pausar no cartão da home.
+  final bool tapToToggle;
+
   final bool canStart;
 
   @override
@@ -133,18 +139,13 @@ class _PhaseTimerCompactState extends ConsumerState<PhaseTimerCompact> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withValues(alpha: running ? 1.0 : 0.5),
-              ),
-            ),
+            _leadingStatusIndicator(visualState, accent, running),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
-                _statusLabelFor(t, visualState),
+                widget.tapToToggle
+                    ? _toggleHintFor(t, visualState)
+                    : _statusLabelFor(t, visualState),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -178,6 +179,18 @@ class _PhaseTimerCompactState extends ConsumerState<PhaseTimerCompact> {
       ],
     );
 
+    if (widget.tapToToggle) {
+      final busy = visualState == TimerCompactUiState.starting ||
+          visualState == TimerCompactUiState.closing;
+      // Toque nos números alterna play/pause/retomar. Quando idle exige canStart.
+      final enabled = !idle || widget.canStart;
+      return GestureDetector(
+        onTap: (busy || !enabled) ? null : _handleToggleTap,
+        behavior: HitTestBehavior.opaque,
+        child: display,
+      );
+    }
+
     if (!canTapStart) return display;
 
     return GestureDetector(
@@ -185,6 +198,75 @@ class _PhaseTimerCompactState extends ConsumerState<PhaseTimerCompact> {
       behavior: HitTestBehavior.opaque,
       child: display,
     );
+  }
+
+  void _handleToggleTap() {
+    final state = ref.read(timeSessionNotifierProvider);
+    final notifier = ref.read(timeSessionNotifierProvider.notifier);
+    final ui = resolveTimerCompactUi(state, widget.phaseId);
+    switch (ui) {
+      case TimerCompactUiState.idle:
+        if (widget.canStart) notifier.startPhase(widget.phaseId);
+        break;
+      case TimerCompactUiState.running:
+        notifier.manualPause();
+        break;
+      case TimerCompactUiState.pausedManual:
+      case TimerCompactUiState.pausedGeofence:
+        notifier.manualResume();
+        break;
+      case TimerCompactUiState.starting:
+      case TimerCompactUiState.closing:
+        break;
+    }
+  }
+
+  /// Dot estático (modo leitura) ou ícone play/pause/spinner (modo toggle), que
+  /// sinaliza que tocar nos números controla o cronômetro.
+  Widget _leadingStatusIndicator(
+    TimerCompactUiState s,
+    Color accent,
+    bool running,
+  ) {
+    if (!widget.tapToToggle) {
+      return Container(
+        width: 5,
+        height: 5,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: accent.withValues(alpha: running ? 1.0 : 0.5),
+        ),
+      );
+    }
+    if (s == TimerCompactUiState.starting || s == TimerCompactUiState.closing) {
+      return SizedBox(
+        width: 12,
+        height: 12,
+        child: CircularProgressIndicator(strokeWidth: 1.6, color: accent),
+      );
+    }
+    return Icon(
+      s == TimerCompactUiState.running ? LucideIcons.pause : LucideIcons.play,
+      size: 12,
+      color: accent,
+    );
+  }
+
+  /// Rótulo de ação ao lado do ícone (reaproveita as chaves dos botões).
+  String _toggleHintFor(AppLocalizations t, TimerCompactUiState s) {
+    switch (s) {
+      case TimerCompactUiState.idle:
+        return t.timerStart;
+      case TimerCompactUiState.starting:
+        return t.timerStatusStarting;
+      case TimerCompactUiState.running:
+        return t.timerPause;
+      case TimerCompactUiState.pausedManual:
+      case TimerCompactUiState.pausedGeofence:
+        return t.timerResume;
+      case TimerCompactUiState.closing:
+        return t.timerStatusClosing;
+    }
   }
 
   Duration _accumulatedFor(TimeSessionState state) {
@@ -305,35 +387,24 @@ class _PhaseTimerCompactActionsState
     final phaseLocked = !widget.canStart;
     final blocked = phaseLocked || permissionDenied;
 
+    // Cartão da home: um único botão "Concluir fase". Iniciar/pausar/retomar
+    // passou para o toque nos números do cronômetro (PhaseTimerCompact.tapToToggle).
+    if (widget.homeProjectCard) {
+      final canComplete = ui == TimerCompactUiState.running ||
+          ui == TimerCompactUiState.pausedManual ||
+          ui == TimerCompactUiState.pausedGeofence;
+      return PauseResumeButton(
+        action: TimerAction.complete,
+        label: t.timerComplete,
+        busy: state.isClosing,
+        variant: buttonVariant,
+        height: 44,
+        onPressed:
+            canComplete ? () => confirmAndStopPhase(context, notifier) : null,
+      );
+    }
+
     if (ui == TimerCompactUiState.idle || ui == TimerCompactUiState.starting) {
-      if (widget.homeProjectCard) {
-        return Row(
-          children: [
-            Expanded(
-              child: PauseResumeButton(
-                action: TimerAction.start,
-                label: t.timerStart,
-                variant: buttonVariant,
-                height: 44,
-                onPressed: blocked
-                    ? null
-                    : () => notifier.startPhase(widget.phaseId),
-                busy: state.isStarting,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: PauseResumeButton(
-                action: TimerAction.complete,
-                label: t.timerComplete,
-                variant: buttonVariant,
-                height: 44,
-                onPressed: null,
-              ),
-            ),
-          ],
-        );
-      }
       return PauseResumeButton(
         action: TimerAction.start,
         label: t.timerStart,

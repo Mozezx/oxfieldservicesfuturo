@@ -8,6 +8,19 @@ export interface DispatchWorker {
   user: { id: string; name: string; avatarUrl?: string | null }
 }
 
+export interface DispatchPhaseMember {
+  workerId: string
+  name: string
+  avatarUrl?: string | null
+  role: 'lead' | 'member'
+}
+
+export interface DispatchCrew {
+  id: string
+  name: string
+  members: { workerId: string; name: string; avatarUrl?: string | null }[]
+}
+
 export interface DispatchPhase {
   id: string
   projectId: string
@@ -30,6 +43,14 @@ export interface DispatchPhase {
     id: string
     user: { id: string; name: string; avatarUrl?: string | null }
   } | null
+  /** Members of a team-assigned phase (when isTeam is true) */
+  members?: DispatchPhaseMember[]
+  /** The crew this phase was assigned from */
+  crewId?: string | null
+  /** True when phase has multiple active members (team lane) */
+  isTeam?: boolean
+  /** True when worker was soft-removed from team; shown read-only in individual lane */
+  record?: boolean
 }
 
 export interface DispatchProjectWithoutPhases {
@@ -53,6 +74,10 @@ export interface DispatchBoard {
     rangeStart: string
     rangeEnd: string
   }
+  /** Crews defined in the organisation (may be absent on older backends) */
+  crews?: DispatchCrew[]
+  /** Phases grouped by crew id for team lanes */
+  phasesByCrew?: Record<string, DispatchPhase[]>
 }
 
 export interface AssignProjectToWorkerInput {
@@ -73,6 +98,43 @@ export function useAssignProjectToWorker() {
   })
 }
 
+export interface AssignPhaselessOnTimelineInput {
+  projectId: string
+  projectTitle: string
+  workerId: string
+  scheduledStartAt?: string
+  scheduledEndAt?: string
+}
+
+/** Atribui obra sem fases: matching + fase inicial + worker/horário na timeline. */
+export function useAssignPhaselessProjectOnTimeline() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: AssignPhaselessOnTimelineInput) => {
+      await api.post(`/matching/${input.projectId}/assign`, { workerId: input.workerId })
+      const { data: phase } = await api.post<{ id: string }>(
+        `/projects/${input.projectId}/phases`,
+        {
+          name: input.projectTitle.trim() || 'Fase 1',
+          amount: 0.01,
+        },
+      )
+      const patch: Record<string, unknown> = { assignedWorkerId: input.workerId }
+      if (input.scheduledStartAt) {
+        patch.scheduledStartAt = input.scheduledStartAt
+        patch.scheduledEndAt = input.scheduledEndAt ?? null
+      }
+      await api.patch(`/projects/${input.projectId}/phases/${phase.id}`, patch)
+      return phase
+    },
+    onSettled: (_d, _e, input) => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+      qc.invalidateQueries({ queryKey: ['projects', input.projectId] })
+      qc.invalidateQueries({ queryKey: ['assignments', 'project', input.projectId] })
+    },
+  })
+}
+
 export interface DispatchQuery {
   date?: string
   view?: 'day' | 'week' | 'month'
@@ -86,6 +148,10 @@ export function useDispatch(query: DispatchQuery = {}) {
   if (query.view) params.view = query.view
   if (query.includeCompleted) params.includeCompleted = 'true'
   if (query.skills) params.skills = query.skills
+  // Alinha a janela do board ao dia local do operador (corrige fases que
+  // "voltavam para a bandeja sozinhas" perto da borda do dia / em fusos ≠ UTC).
+  // Não entra no queryKey para manter o cache estável entre SSR (UTC) e cliente.
+  params.tzOffset = String(new Date().getTimezoneOffset())
 
   return useQuery({
     queryKey: ['dispatch', query],
@@ -103,6 +169,8 @@ export interface ReassignPhaseInput {
   assignedWorkerId: string | null
   scheduledStartAt?: string | null
   scheduledEndAt?: string | null
+  /** Disband the crew on this phase (clear crewId + other members) so it becomes a solo assignment. */
+  clearCrew?: boolean
 }
 
 export function useReassignPhase(query: DispatchQuery = {}) {
@@ -114,7 +182,7 @@ export function useReassignPhase(query: DispatchQuery = {}) {
       if ('assignedWorkerId' in input) body.assignedWorkerId = input.assignedWorkerId
       if ('scheduledStartAt' in input) body.scheduledStartAt = input.scheduledStartAt
       if ('scheduledEndAt' in input) body.scheduledEndAt = input.scheduledEndAt
-
+      if (input.clearCrew) body.clearCrew = true
       const { data } = await api.patch(
         `/projects/${input.projectId}/phases/${input.phaseId}`,
         body,
@@ -186,10 +254,162 @@ export function useReschedulePhase(query: DispatchQuery = {}) {
   })
 }
 
+export interface UpdatePhaseDetailsInput {
+  /** Current project the phase belongs to (used in the request path). */
+  projectId: string
+  phaseId: string
+  /** Only the fields the user actually changed. `projectId` here = move target. */
+  changes: {
+    name?: string
+    assignedWorkerId?: string | null
+    scheduledStartAt?: string | null
+    scheduledEndAt?: string | null
+    projectId?: string
+  }
+}
+
+/** Full edit of a phase from the detail modal (name, worker, schedule, move to another project). */
+export function useUpdatePhaseDetails() {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: UpdatePhaseDetailsInput) => {
+      const { data } = await api.patch(
+        `/projects/${input.projectId}/phases/${input.phaseId}`,
+        input.changes,
+      )
+      return data
+    },
+    onSettled: (_d, _e, input) => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+      qc.invalidateQueries({ queryKey: ['projects'] })
+      qc.invalidateQueries({ queryKey: ['projects', input.projectId] })
+      if (input.changes.projectId) {
+        qc.invalidateQueries({ queryKey: ['projects', input.changes.projectId] })
+      }
+    },
+  })
+}
+
+/** Phase status follows a strict state machine on the backend; uses the dedicated endpoint. */
+export function useUpdatePhaseStatus() {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ phaseId, status }: { phaseId: string; status: DispatchPhase['status'] }) => {
+      const { data } = await api.patch(`/phases/${phaseId}/status`, { status })
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+      qc.invalidateQueries({ queryKey: ['projects'] })
+    },
+  })
+}
+
+// ─── Team / phase-member mutations ────────────────────────────────────────────
+
+export interface AssignCrewToPhaseInput {
+  projectId: string
+  phaseId: string
+  crewId: string
+  leadWorkerId?: string
+  scheduledStartAt?: string | null
+  scheduledEndAt?: string | null
+}
+
+export function useAssignCrewToPhase() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: AssignCrewToPhaseInput) => {
+      const { data } = await api.post(
+        `/projects/${input.projectId}/phases/${input.phaseId}/assign-crew`,
+        {
+          crewId: input.crewId,
+          ...(input.leadWorkerId ? { leadWorkerId: input.leadWorkerId } : {}),
+          ...(input.scheduledStartAt !== undefined ? { scheduledStartAt: input.scheduledStartAt } : {}),
+          ...(input.scheduledEndAt !== undefined ? { scheduledEndAt: input.scheduledEndAt } : {}),
+        },
+      )
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+  })
+}
+
+export interface AddPhaseMemberInput {
+  projectId: string
+  phaseId: string
+  workerId: string
+  role?: 'lead' | 'member'
+}
+
+export function useAddPhaseMember() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: AddPhaseMemberInput) => {
+      const { data } = await api.post(
+        `/projects/${input.projectId}/phases/${input.phaseId}/members`,
+        { workerId: input.workerId, ...(input.role ? { role: input.role } : {}) },
+      )
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+  })
+}
+
+export interface RemovePhaseMemberInput {
+  projectId: string
+  phaseId: string
+  workerId: string
+}
+
+export function useRemovePhaseMember() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: RemovePhaseMemberInput) => {
+      const { data } = await api.delete(
+        `/projects/${input.projectId}/phases/${input.phaseId}/members/${input.workerId}`,
+      )
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+  })
+}
+
+export interface SetPhaseLeadInput {
+  projectId: string
+  phaseId: string
+  workerId: string
+}
+
+export function useSetPhaseLead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: SetPhaseLeadInput) => {
+      const { data } = await api.patch(
+        `/projects/${input.projectId}/phases/${input.phaseId}/lead`,
+        { workerId: input.workerId },
+      )
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['dispatch'] })
+    },
+  })
+}
+
 function applyOptimisticMove(board: DispatchBoard, input: ReassignPhaseInput): DispatchBoard {
   const allPhases = [
     ...board.unassignedPhases,
     ...Object.values(board.phasesByWorker).flat(),
+    ...Object.values(board.phasesByCrew ?? {}).flat(),
   ]
   const phase = allPhases.find((p) => p.id === input.phaseId)
   if (!phase) return board
@@ -199,6 +419,8 @@ function applyOptimisticMove(board: DispatchBoard, input: ReassignPhaseInput): D
     assignedWorkerId: input.assignedWorkerId,
     scheduledStartAt: input.scheduledStartAt !== undefined ? input.scheduledStartAt : phase.scheduledStartAt,
     scheduledEndAt: input.scheduledEndAt !== undefined ? input.scheduledEndAt : phase.scheduledEndAt,
+    // Disbanding the crew turns the phase into a solo assignment.
+    ...(input.clearCrew ? { crewId: null, isTeam: false, members: [] } : {}),
     assignedWorker: input.assignedWorkerId
       ? board.workers.find((w) => w.id === input.assignedWorkerId)
         ? {
@@ -212,6 +434,13 @@ function applyOptimisticMove(board: DispatchBoard, input: ReassignPhaseInput): D
   const newPhasesByWorker: Record<string, DispatchPhase[]> = {}
   for (const [wId, phases] of Object.entries(board.phasesByWorker)) {
     newPhasesByWorker[wId] = phases.filter((p) => p.id !== input.phaseId)
+  }
+
+  // Always drop the phase from every crew lane it might currently sit in —
+  // covers crew → worker moves so the card doesn't ghost in both lanes.
+  const newPhasesByCrew: Record<string, DispatchPhase[]> = {}
+  for (const [cId, phases] of Object.entries(board.phasesByCrew ?? {})) {
+    newPhasesByCrew[cId] = phases.filter((p) => p.id !== input.phaseId)
   }
 
   let newUnassigned = board.unassignedPhases.filter((p) => p.id !== input.phaseId)
@@ -228,7 +457,7 @@ function applyOptimisticMove(board: DispatchBoard, input: ReassignPhaseInput): D
     newUnassigned = [...newUnassigned, updatedPhase]
   }
 
-  return { ...board, phasesByWorker: newPhasesByWorker, unassignedPhases: newUnassigned }
+  return { ...board, phasesByWorker: newPhasesByWorker, phasesByCrew: newPhasesByCrew, unassignedPhases: newUnassigned }
 }
 
 function applyOptimisticReschedule(board: DispatchBoard, input: ReschedulePhaseInput): DispatchBoard {
@@ -244,9 +473,17 @@ function applyOptimisticReschedule(board: DispatchBoard, input: ReschedulePhaseI
     newPhasesByWorker[wId] = updateInList(phases)
   }
 
+  // Crew lanes need the same optimistic reschedule (resize) so a crew phase
+  // updates its width immediately instead of waiting for the refetch.
+  const newPhasesByCrew: Record<string, DispatchPhase[]> = {}
+  for (const [cId, phases] of Object.entries(board.phasesByCrew ?? {})) {
+    newPhasesByCrew[cId] = updateInList(phases)
+  }
+
   return {
     ...board,
     phasesByWorker: newPhasesByWorker,
+    phasesByCrew: newPhasesByCrew,
     unassignedPhases: updateInList(board.unassignedPhases),
   }
 }

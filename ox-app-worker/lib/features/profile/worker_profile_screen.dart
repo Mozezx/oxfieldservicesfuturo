@@ -19,8 +19,8 @@ import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../execution/native_camera_helpers.dart';
 import 'avatar_upload.dart';
-import 'bank_account_section.dart';
 import 'profile_provider.dart';
+import 'stripe_connect_provider.dart';
 
 class WorkerProfileScreen extends ConsumerStatefulWidget {
   const WorkerProfileScreen({super.key});
@@ -359,7 +359,7 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                 const SizedBox(height: 16),
               ],
 
-              const BankAccountSection(),
+              const _RecebimentosShortcut(),
               const SizedBox(height: 16),
 
               const LanguageSelectorWidget(),
@@ -617,6 +617,77 @@ class _ThemeToggleCard extends ConsumerWidget {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecebimentosShortcut extends ConsumerWidget {
+  const _RecebimentosShortcut();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statusAsync = ref.watch(connectStatusProvider);
+
+    final (statusLabel, statusColor) = statusAsync.when(
+      loading: () => ('…', AppColors.textDisabled),
+      error: (_, __) => ('Erro', AppColors.error),
+      data: (s) => switch (s.status) {
+        'active' => ('Conta ativa', AppColors.accent),
+        'pending' => ('Pendente', AppColors.warning),
+        'restricted' => ('Restrita', AppColors.error),
+        _ => ('Não configurada', AppColors.textDisabled),
+      },
+    );
+
+    return GestureDetector(
+      onTap: () => context.push('/payments'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: context.ox.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.ox.divider),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(LucideIcons.landmark, size: 18, color: AppColors.primary),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Recebimentos',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: context.ox.textStrong,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                  Text(
+                    statusLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: statusColor,
+                      fontFamily: 'Inter',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(LucideIcons.chevronRight, size: 18, color: context.ox.textMuted),
           ],
         ),
       ),

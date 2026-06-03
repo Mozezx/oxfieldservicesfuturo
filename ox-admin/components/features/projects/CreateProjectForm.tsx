@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
 import toast from 'react-hot-toast'
-import { PlusCircle, Trash2, ChevronRight, ChevronLeft, ChevronDown, Check } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { PlusCircle, Trash2, ChevronRight, ChevronLeft, ChevronDown, Check, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Modal } from '@/components/ui/Modal'
@@ -17,6 +18,9 @@ import {
 import { useLookupOrCreateClient, useClients, ClientLookup } from '@/lib/queries/useClients'
 import { useCreateProject, type Project } from '@/lib/queries/useProjects'
 import { useTemplatesList } from '@/lib/queries/useTemplates'
+import api from '@/lib/api'
+
+interface AiPhase { name: string; order: number; estimatedHours?: number }
 
 interface PhaseInput {
   name: string
@@ -28,7 +32,14 @@ interface PhaseInput {
 const STEPS = ['client', 'project', 'phases', 'review'] as const
 type Step = (typeof STEPS)[number]
 
-export function CreateProjectForm() {
+interface CreateProjectFormProps {
+  /** When provided, the form calls this instead of navigating to the new project page. */
+  onSuccess?: (project: Project) => void
+  /** Optional cancel affordance (e.g. when hosted inside a modal). */
+  onCancel?: () => void
+}
+
+export function CreateProjectForm({ onSuccess, onCancel }: CreateProjectFormProps = {}) {
   const t = useTranslations('createProject')
   const router = useRouter()
 
@@ -55,6 +66,16 @@ export function CreateProjectForm() {
   const { data: clients, isLoading: clientsLoading } = useClients()
   const { data: activeTemplates, isLoading: templatesLoading } = useTemplatesList()
   const selectedTemplate = activeTemplates?.find((x) => x.id === selectedTemplateId)
+
+  const [aiModalOpen, setAiModalOpen] = useState(false)
+  const [aiDescription, setAiDescription] = useState('')
+  const [aiPreview, setAiPreview] = useState<AiPhase[] | null>(null)
+  const generatePhasesMut = useMutation({
+    mutationFn: async (description: string) => {
+      const { data } = await api.post<{ phases: AiPhase[] }>('/admin/agent/generate-phases', { description })
+      return data.phases
+    },
+  })
 
   const stepIndex = STEPS.indexOf(step)
 
@@ -184,9 +205,13 @@ export function CreateProjectForm() {
 
   function closeSuccessModal() {
     if (!createdProject) return
-    const pid = createdProject.id
+    const project = createdProject
     setCreatedProject(null)
-    router.push(`/projects/${pid}`)
+    if (onSuccess) {
+      onSuccess(project)
+      return
+    }
+    router.push(`/projects/${project.id}`)
   }
 
   const phasesTotal = phases.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0)
@@ -200,6 +225,29 @@ export function CreateProjectForm() {
 
   return (
     <div className={`w-full ${wrapperMax} mx-auto space-y-6`}>
+      <AiPhasesModal
+        open={aiModalOpen}
+        description={aiDescription}
+        onDescriptionChange={setAiDescription}
+        preview={aiPreview}
+        isGenerating={generatePhasesMut.isPending}
+        onGenerate={() => {
+          generatePhasesMut.mutate(aiDescription, {
+            onSuccess: (result) => setAiPreview(result),
+            onError: () => toast.error('Erro ao gerar fases. Verifique a configuração de IA.'),
+          })
+        }}
+        onAccept={(aiPhases) => {
+          setPhases(aiPhases.map((p) => ({
+            name: p.name,
+            order: p.order,
+            amount: '',
+            checklist: [],
+          })))
+          setAiModalOpen(false)
+        }}
+        onClose={() => setAiModalOpen(false)}
+      />
       <Modal
         isOpen={!!createdProject}
         onClose={closeSuccessModal}
@@ -218,7 +266,7 @@ export function CreateProjectForm() {
               organizationName={createdProject.organization?.name}
             />
             <Button variant="primary" className="w-full mt-2" onClick={closeSuccessModal}>
-              {t('successGoProject')}
+              {onSuccess ? t('successClose') : t('successGoProject')}
             </Button>
           </div>
         )}
@@ -332,7 +380,14 @@ export function CreateProjectForm() {
               </span>
             </div>
           )}
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex justify-between">
+            {onCancel ? (
+              <Button variant="secondary" onClick={onCancel}>
+                {t('cancel')}
+              </Button>
+            ) : (
+              <span />
+            )}
             <Button
               variant="primary"
               onClick={handleLookup}
@@ -515,6 +570,16 @@ export function CreateProjectForm() {
 
           {!selectedTemplateId && (
             <>
+              {/* AI phase generation button */}
+              <button
+                type="button"
+                onClick={() => { setAiPreview(null); setAiDescription(title || ''); setAiModalOpen(true) }}
+                className="mb-4 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-accent/40 bg-accent/5 px-4 py-3 text-sm font-medium text-accent transition-colors hover:bg-accent/10"
+              >
+                <Sparkles className="h-4 w-4" />
+                Gerar fases com IA
+              </button>
+
               {phases.length === 0 && (
                 <div className="border border-dashed border-border rounded-lg p-6 text-center mb-3">
                   <p className="text-text-secondary text-sm mb-1">{t('phasesEmptyTitle')}</p>
@@ -681,6 +746,85 @@ export function CreateProjectForm() {
           </div>
         </Card>
       )}
+    </div>
+  )
+}
+
+function AiPhasesModal({
+  open,
+  description,
+  onDescriptionChange,
+  preview,
+  onGenerate,
+  isGenerating,
+  onAccept,
+  onClose,
+}: {
+  open: boolean
+  description: string
+  onDescriptionChange: (v: string) => void
+  preview: AiPhase[] | null
+  onGenerate: () => void
+  isGenerating: boolean
+  onAccept: (phases: AiPhase[]) => void
+  onClose: () => void
+}) {
+  if (!open) return null
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl overflow-hidden">
+        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <Sparkles className="h-4 w-4 text-accent" />
+          <h3 className="flex-1 text-sm font-semibold text-text-primary">Gerar fases com IA</h3>
+          <button type="button" onClick={onClose} className="text-text-disabled hover:text-text-secondary">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div>
+            <label className="block text-xs text-text-secondary mb-1.5">Descreva a obra e o que precisa ser feito</label>
+            <textarea
+              rows={4}
+              value={description}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+              placeholder="Ex: Renovação de apartamento T3 — pintura, electricidade, canalização e pavimento em madeira"
+              className="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder-text-disabled focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+            />
+          </div>
+
+          {preview && preview.length > 0 && (
+            <div className="rounded-lg border border-border bg-surface-hover/50 p-3 space-y-1.5">
+              <p className="text-xs font-medium text-text-secondary mb-2">Fases geradas — revise e confirme:</p>
+              {preview.map((p, i) => (
+                <div key={i} className="flex items-center gap-2 text-sm">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/10 text-[10px] font-bold text-accent">
+                    {p.order}
+                  </span>
+                  <span className="flex-1 text-text-primary">{p.name}</span>
+                  {p.estimatedHours && (
+                    <span className="text-xs text-text-muted">~{p.estimatedHours}h</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-2 border-t border-border px-5 pb-5 pt-3">
+          <Button variant="secondary" onClick={onGenerate} disabled={isGenerating || !description.trim()} className="flex-1">
+            {isGenerating ? 'Gerando…' : preview ? 'Regerar' : 'Gerar fases'}
+          </Button>
+          {preview && (
+            <Button variant="primary" onClick={() => onAccept(preview)} className="flex-1">
+              <Check className="h-4 w-4 mr-1" /> Usar estas fases
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

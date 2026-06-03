@@ -1,9 +1,10 @@
 'use client'
 
 import { MarkerClusterer } from '@googlemaps/markerclusterer'
-import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, ChevronUp, SlidersHorizontal, X, Check, Circle } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Input } from '@/components/ui/Input'
 import { useMapProjects } from '@/lib/queries/useProjects'
 import { useWorkerLocations } from '@/lib/queries/useWorkerLocations'
@@ -12,9 +13,31 @@ import { buildProjectMapMarkerIcon } from '@/lib/utils/projectMapMarkerIcon'
 import { spreadMapMarkerPositions } from '@/lib/utils/spreadMapMarkerPositions'
 import { buildWorkerClusterIcon } from '@/lib/utils/workerMapClusterIcon'
 import { buildWorkerMapMarkerIcon } from '@/lib/utils/workerMapMarkerIcon'
+import api from '@/lib/api'
 
 type WorkerFilter = 'all' | 'available' | 'occupied' | 'in_execution'
 type ProjectFilter = 'all' | 'in_execution'
+
+interface SelectedProjectGeofence {
+  id: string
+  title: string
+  lat: number
+  lng: number
+  radius: number
+}
+
+function useUpdateGeofence() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, geofenceRadiusM }: { id: string; geofenceRadiusM: number }) => {
+      const { data } = await api.patch(`/projects/${id}`, { geofenceRadiusM })
+      return data
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['projects'] })
+    },
+  })
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -35,13 +58,18 @@ export default function MapPageClient() {
   const [showProjects, setShowProjects] = useState(true)
   const [workerFilter, setWorkerFilter] = useState<WorkerFilter>('all')
   const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all')
-  const [filtersOpen, setFiltersOpen] = useState(true)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const mapNodeRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<google.maps.Map | null>(null)
   const markersRef = useRef<google.maps.Marker[]>([])
   const clustererRef = useRef<MarkerClusterer | null>(null)
   const activeInfoRef = useRef<google.maps.InfoWindow | null>(null)
+  const geofenceCircleRef = useRef<google.maps.Circle | null>(null)
+
+  const [selectedGeofence, setSelectedGeofence] = useState<SelectedProjectGeofence | null>(null)
+  const [geofenceDraft, setGeofenceDraft] = useState(200)
+  const updateGeofence = useUpdateGeofence()
 
   const {
     data: workerData,
@@ -102,6 +130,32 @@ export default function MapPageClient() {
   const isLoading = workersLoading || projectsLoading
   const isError = workersError || projectsError
 
+  const openGeofencePanel = useCallback((proj: { id: string; title: string; latitude: number; longitude: number; geofenceRadiusM?: number | null }) => {
+    const radius = proj.geofenceRadiusM ?? 200
+    setSelectedGeofence({ id: proj.id, title: proj.title, lat: proj.latitude, lng: proj.longitude, radius })
+    setGeofenceDraft(radius)
+    if (mapRef.current && window.google?.maps) {
+      geofenceCircleRef.current?.setMap(null)
+      geofenceCircleRef.current = new window.google.maps.Circle({
+        map: mapRef.current,
+        center: { lat: proj.latitude, lng: proj.longitude },
+        radius,
+        fillColor: '#4f46e5',
+        fillOpacity: 0.12,
+        strokeColor: '#4f46e5',
+        strokeWeight: 2,
+        strokeOpacity: 0.6,
+        clickable: false,
+      })
+    }
+  }, [])
+
+  const closeGeofencePanel = useCallback(() => {
+    geofenceCircleRef.current?.setMap(null)
+    geofenceCircleRef.current = null
+    setSelectedGeofence(null)
+  }, [])
+
   useEffect(() => {
     if (!apiKey || !mapNodeRef.current) return
     loadGoogleMapsApi(apiKey, ['places'])
@@ -150,7 +204,11 @@ export default function MapPageClient() {
     const placed: google.maps.Marker[] = []
     const clusterIconCache = new Map<number, string>()
 
-    const attachMarker = (marker: google.maps.Marker, info: google.maps.InfoWindow) => {
+    const attachMarker = (
+      marker: google.maps.Marker,
+      info: google.maps.InfoWindow,
+      projGeo?: { id: string; title: string; latitude: number; longitude: number; geofenceRadiusM?: number | null },
+    ) => {
       const bringToFront = () => {
         placed.forEach((m) => m.setZIndex(undefined))
         marker.setZIndex(window.google!.maps.Marker.MAX_ZINDEX + 1)
@@ -162,6 +220,7 @@ export default function MapPageClient() {
         activeInfoRef.current?.close()
         activeInfoRef.current = info
         info.open(map, marker)
+        if (projGeo) openGeofencePanel(projGeo)
       })
 
       placed.push(marker)
@@ -205,7 +264,7 @@ export default function MapPageClient() {
             `,
           })
 
-          attachMarker(marker, info)
+          attachMarker(marker, info, { id: project.id, title: project.title, latitude: project.latitude!, longitude: project.longitude!, geofenceRadiusM: project.geofenceRadiusM ?? null })
           bounds.extend(marker.getPosition()!)
         }
       }
@@ -322,8 +381,15 @@ export default function MapPageClient() {
       markersRef.current = []
       activeInfoRef.current?.close()
       activeInfoRef.current = null
+      geofenceCircleRef.current?.setMap(null)
+      geofenceCircleRef.current = null
     }
-  }, [locale, projects, showProjects, showWorkers, t, tStatus, workers])
+  }, [locale, projects, showProjects, showWorkers, t, tStatus, workers, openGeofencePanel])
+
+  // Keep the circle radius in sync with the draft slider value
+  useEffect(() => {
+    geofenceCircleRef.current?.setRadius(geofenceDraft)
+  }, [geofenceDraft])
 
   const statusMessage = !apiKey
     ? t('missingApiKey')
@@ -447,6 +513,65 @@ export default function MapPageClient() {
           ) : null}
         </div>
       </div>
+
+      {/* Geofence radius panel — appears when a project marker is clicked */}
+      {selectedGeofence && (
+        <div className="pointer-events-auto absolute bottom-6 left-1/2 z-20 w-full max-w-xs -translate-x-1/2 rounded-xl border border-border bg-surface/97 p-4 shadow-xl backdrop-blur-sm">
+          <div className="mb-3 flex items-start gap-2">
+            <Circle className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-text-primary">{selectedGeofence.title}</p>
+              <p className="text-xs text-text-secondary">Raio do geofence</p>
+            </div>
+            <button
+              type="button"
+              onClick={closeGeofencePanel}
+              className="shrink-0 rounded-md p-1 text-text-disabled transition-colors hover:text-text-secondary"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={50}
+              max={1000}
+              step={25}
+              value={geofenceDraft}
+              onChange={(e) => setGeofenceDraft(Number(e.target.value))}
+              className="flex-1 accent-accent"
+            />
+            <span className="w-16 text-right text-sm font-medium tabular-nums text-text-primary">
+              {geofenceDraft} m
+            </span>
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={closeGeofencePanel}
+              className="flex-1 rounded-btn border border-border py-1.5 text-xs text-text-secondary transition-colors hover:bg-surface-hover"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={updateGeofence.isPending}
+              onClick={() => {
+                updateGeofence.mutate(
+                  { id: selectedGeofence.id, geofenceRadiusM: geofenceDraft },
+                  { onSuccess: () => closeGeofencePanel() },
+                )
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-btn bg-accent py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+            >
+              <Check className="h-3.5 w-3.5" />
+              {updateGeofence.isPending ? 'Salvando…' : 'Salvar raio'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {statusMessage ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-content-bg/80 p-6">

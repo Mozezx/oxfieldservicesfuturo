@@ -16,11 +16,16 @@ import {
   Wrench,
   AlertCircle,
   SquareDashedMousePointer,
+  ImagePlus,
+  Mic,
+  Square,
 } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
+import { Link, usePathname } from '@/i18n/navigation'
 import { Button } from '@/components/ui/Button'
 import { useAgent } from '@/lib/queries/useAgent'
-import { FeedbackPicker, type FeedbackTarget } from './FeedbackPicker'
+import { FeedbackPicker, type FeedbackDraft } from './FeedbackPicker'
+import { FeedbackComposer } from './FeedbackComposer'
 
 /** Data relativa curta e localizada (ex.: "há 2 horas"). */
 function relativeTime(iso: string, locale: string): string {
@@ -35,23 +40,43 @@ function relativeTime(iso: string, locale: string): string {
   return rtf.format(Math.round(diff / DAY), 'day')
 }
 
-/** Render mínimo: **negrito** + quebras de linha. Sem dependência de markdown. */
-function RichText({ text }: { text: string }) {
+/** Render mínimo: **negrito**, links [texto](href) e quebras de linha. Sem dependência de markdown. */
+const TOKEN_RE = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g
+const LINK_RE = /^\[([^\]]+)\]\(([^)]+)\)$/
+
+function RichText({ text, onNavigate }: { text: string; onNavigate?: () => void }) {
   return (
     <>
       {text.split('\n').map((line, i) => {
-        const parts = line.split(/(\*\*[^*]+\*\*)/g)
+        const parts = line.split(TOKEN_RE)
         return (
           <span key={i} className="block">
-            {parts.map((p, j) =>
-              p.startsWith('**') && p.endsWith('**') ? (
-                <strong key={j} className="font-semibold text-text-primary">
-                  {p.slice(2, -2)}
-                </strong>
-              ) : (
-                <span key={j}>{p}</span>
-              ),
-            )}
+            {parts.map((p, j) => {
+              if (p.startsWith('**') && p.endsWith('**')) {
+                return (
+                  <strong key={j} className="font-semibold text-text-primary">
+                    {p.slice(2, -2)}
+                  </strong>
+                )
+              }
+              const link = p.match(LINK_RE)
+              if (link) {
+                const [, label, href] = link
+                const internal = href.startsWith('/')
+                const cls =
+                  'font-medium underline decoration-current/40 underline-offset-2 transition-colors hover:decoration-current'
+                return internal ? (
+                  <Link key={j} href={href} onClick={onNavigate} className={cls}>
+                    {label}
+                  </Link>
+                ) : (
+                  <a key={j} href={href} target="_blank" rel="noreferrer" className={cls}>
+                    {label}
+                  </a>
+                )
+              }
+              return <span key={j}>{p}</span>
+            })}
           </span>
         )
       })}
@@ -59,20 +84,36 @@ function RichText({ text }: { text: string }) {
   )
 }
 
+/** Imagem anexada ao input: preview local imediato + URL pública após upload. */
+interface Attachment {
+  id: string
+  previewUrl: string
+  url: string | null
+  status: 'uploading' | 'done' | 'error'
+}
+
+const MAX_ATTACHMENTS = 4
+
 export function AgentChat() {
   const t = useTranslations('agent')
   const locale = useLocale()
+  const pathname = usePathname()
+  // No Dispatch (/matching) a bandeja inferior tem controles (dropdown de obras +
+  // chevron de recolher) no canto inferior direito; sobe o launcher para não os cobrir.
+  const onDispatch = pathname === '/matching' || pathname.startsWith('/matching/')
   const [open, setOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [input, setInput] = useState('')
   const [feedbackMode, setFeedbackMode] = useState(false)
-  const [target, setTarget] = useState<FeedbackTarget | null>(null)
+  const [feedbackDraft, setFeedbackDraft] = useState<FeedbackDraft | null>(null)
   const {
     messages,
     pending,
     loading,
     error,
     send,
+    uploadImage,
+    transcribe,
     confirm,
     cancel,
     hasConversation,
@@ -84,8 +125,18 @@ export function AgentChat() {
     deleteThread,
   } = useAgent()
 
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [dragging, setDragging] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const [mediaError, setMediaError] = useState<string | null>(null)
+
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const dragDepth = useRef(0)
 
   const TEXTAREA_MAX_PX = 128 // max-h-32
 
@@ -115,34 +166,119 @@ export function AgentChat() {
     if (open) setTimeout(() => inputRef.current?.focus(), 280)
   }, [open])
 
-  // Após escolher um elemento, o painel reabre — foca o campo para escrever a opinião.
-  useEffect(() => {
-    if (target && open) setTimeout(() => inputRef.current?.focus(), 320)
-  }, [target, open])
-
   useEffect(() => {
     syncTextareaHeight()
   }, [input, open, syncTextareaHeight])
 
-  /** Prefixa a mensagem com o contexto do elemento escolhido no modo feedback. */
-  function withFeedbackContext(text: string, el: FeedbackTarget): string {
-    const page = typeof window !== 'undefined' ? window.location.pathname : ''
-    const lines = [
-      `[${t('feedbackContextTitle')}]`,
-      `${t('feedbackLabelElement')}: <${el.tag}>${el.label ? ` “${el.label}”` : ''}`,
-      `${t('feedbackLabelSelector')}: ${el.selector}`,
-      ...(page ? [`${t('feedbackLabelPage')}: ${page}`] : []),
-    ]
-    return `${lines.join('\n')}\n\n${text}`.trim()
-  }
+  const uploading = attachments.some((a) => a.status === 'uploading')
+
+  /** Aceita ficheiros de imagem (botão, colar ou arrastar), faz upload e mostra thumbnail. */
+  const addFiles = useCallback(
+    (files: File[]) => {
+      const images = files.filter((f) => f.type.startsWith('image/'))
+      if (images.length === 0) return
+      setMediaError(null)
+      setAttachments((prev) => {
+        const room = MAX_ATTACHMENTS - prev.length
+        if (room <= 0) {
+          setMediaError(t('attachLimit', { max: MAX_ATTACHMENTS }))
+          return prev
+        }
+        const accepted = images.slice(0, room)
+        const next = accepted.map<Attachment>((file) => {
+          const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+          const previewUrl = URL.createObjectURL(file)
+          // Upload assíncrono; atualiza o estado do anexo quando terminar.
+          uploadImage(file)
+            .then((url) =>
+              setAttachments((cur) =>
+                cur.map((a) => (a.id === id ? { ...a, url, status: 'done' } : a)),
+              ),
+            )
+            .catch(() => {
+              setAttachments((cur) =>
+                cur.map((a) => (a.id === id ? { ...a, status: 'error' } : a)),
+              )
+              setMediaError(t('attachError'))
+            })
+          return { id, previewUrl, url: null, status: 'uploading' }
+        })
+        return [...prev, ...next]
+      })
+    },
+    [t, uploadImage],
+  )
+
+  const removeAttachment = useCallback((id: string) => {
+    setAttachments((prev) => {
+      const found = prev.find((a) => a.id === id)
+      if (found) URL.revokeObjectURL(found.previewUrl)
+      return prev.filter((a) => a.id !== id)
+    })
+  }, [])
+
+  // Liberta os object URLs ao desmontar.
+  useEffect(() => {
+    return () => attachments.forEach((a) => URL.revokeObjectURL(a.previewUrl))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /** Grava voz com o MediaRecorder e transcreve no fim, pousando o texto no input. */
+  const toggleRecording = useCallback(async () => {
+    if (transcribing) return
+    if (recording) {
+      recorderRef.current?.stop()
+      return
+    }
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setMediaError(t('micUnsupported'))
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : ''
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+      chunksRef.current = []
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data)
+      }
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop())
+        setRecording(false)
+        const blob = new Blob(chunksRef.current, { type: mime || 'audio/webm' })
+        if (blob.size === 0) return
+        setTranscribing(true)
+        setMediaError(null)
+        try {
+          const text = await transcribe(blob)
+          if (text) {
+            setInput((prev) => (prev ? `${prev} ${text}` : text))
+            setTimeout(() => inputRef.current?.focus(), 0)
+          }
+        } catch {
+          setMediaError(t('micError'))
+        } finally {
+          setTranscribing(false)
+        }
+      }
+      recorderRef.current = recorder
+      recorder.start()
+      setRecording(true)
+      setMediaError(null)
+    } catch {
+      setMediaError(t('micDenied'))
+    }
+  }, [recording, transcribing, transcribe, t])
 
   function handleSend() {
-    if (loading || pending) return
+    if (loading || pending || uploading) return
     const text = input.trim()
-    if (!text && !target) return
-    send(target ? withFeedbackContext(text, target) : text)
+    const images = attachments.filter((a) => a.status === 'done' && a.url).map((a) => a.url as string)
+    if (!text && images.length === 0) return
+    send(text, images)
     setInput('')
-    setTarget(null)
+    attachments.forEach((a) => URL.revokeObjectURL(a.previewUrl))
+    setAttachments([])
   }
 
   const suggestions = (t.raw('suggestions') as string[]) ?? []
@@ -162,7 +298,10 @@ export function AgentChat() {
             whileHover={{ scale: 1.06 }}
             whileTap={{ scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            className="fixed bottom-6 right-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 ring-1 ring-white/20"
+            className={cn(
+              'fixed right-6 z-[200] grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 ring-1 ring-white/20',
+              onDispatch ? 'bottom-24' : 'bottom-6',
+            )}
           >
             <span className="absolute inset-0 animate-ping rounded-full bg-accent/40 [animation-duration:2.5s]" />
             <Sparkles className="relative h-6 w-6" />
@@ -179,7 +318,7 @@ export function AgentChat() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm"
+              className="fixed inset-0 z-[200] bg-black/30 backdrop-blur-sm"
             />
             <motion.aside
               data-ox-agent-panel
@@ -189,8 +328,42 @@ export function AgentChat() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-              className="fixed bottom-0 right-0 top-0 z-50 flex w-full flex-col border-l border-border bg-content-bg sm:w-[420px]"
+              onDragEnter={(e) => {
+                e.preventDefault()
+                dragDepth.current += 1
+                if (e.dataTransfer?.types?.includes('Files')) setDragging(true)
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDragLeave={(e) => {
+                e.preventDefault()
+                dragDepth.current -= 1
+                if (dragDepth.current <= 0) setDragging(false)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                dragDepth.current = 0
+                setDragging(false)
+                const files = Array.from(e.dataTransfer?.files ?? [])
+                if (files.length) addFiles(files)
+              }}
+              className="fixed bottom-0 right-0 top-0 z-[201] flex w-full flex-col border-l border-border bg-content-bg sm:w-[420px]"
             >
+              {/* Overlay de arrastar imagem para o chat */}
+              <AnimatePresence>
+                {dragging && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="pointer-events-none absolute inset-2.5 z-[202] grid place-items-center rounded-card border-2 border-dashed border-accent bg-content-bg/80 backdrop-blur-sm"
+                  >
+                    <div className="flex flex-col items-center gap-2 text-accent">
+                      <ImagePlus className="h-8 w-8" />
+                      <span className="text-sm font-medium">{t('dropHere')}</span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
               {/* Cabeçalho com atmosfera de gradiente */}
               <header className="relative overflow-hidden border-b border-border px-5 py-4">
                 <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
@@ -366,13 +539,39 @@ export function AgentChat() {
                     >
                       <div
                         className={cn(
-                          'max-w-[85%] rounded-card px-3.5 py-2.5 text-sm leading-relaxed',
+                          'max-w-[85%] overflow-hidden rounded-card text-sm leading-relaxed',
                           m.role === 'user'
                             ? 'bg-accent text-white'
                             : 'border border-border bg-surface text-text-secondary',
+                          m.images?.length ? 'p-1.5' : 'px-3.5 py-2.5',
                         )}
                       >
-                        <RichText text={m.text} />
+                        {m.images?.length ? (
+                          <div
+                            className={cn(
+                              'grid gap-1',
+                              m.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1',
+                            )}
+                          >
+                            {m.images.map((src, k) => (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                key={k}
+                                src={src}
+                                alt=""
+                                className="max-h-44 w-full rounded-[10px] object-cover ring-1 ring-white/15"
+                              />
+                            ))}
+                          </div>
+                        ) : null}
+                        {m.text ? (
+                          <div className={cn(m.images?.length && 'px-2 pb-1 pt-2')}>
+                            <RichText
+                              text={m.text}
+                              onNavigate={m.role === 'assistant' ? () => setOpen(false) : undefined}
+                            />
+                          </div>
+                        ) : null}
                       </div>
                     </motion.div>
                   ),
@@ -389,10 +588,10 @@ export function AgentChat() {
               </div>
 
               {/* Erro */}
-              {error && (
+              {(error || mediaError) && (
                 <div className="mx-5 mb-2 flex items-start gap-2 rounded-btn border border-error/30 bg-error-muted px-3 py-2 text-xs text-error">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
+                  <span>{error || mediaError}</span>
                 </div>
               )}
 
@@ -439,38 +638,60 @@ export function AgentChat() {
 
               {/* Input */}
               <div className="border-t border-border bg-content-bg p-3">
-                {/* Chip do elemento escolhido no modo feedback */}
+                {/* Thumbnails das imagens anexadas */}
                 <AnimatePresence>
-                  {target && (
+                  {attachments.length > 0 && (
                     <motion.div
-                      initial={{ opacity: 0, y: 6, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, y: 6, height: 0 }}
-                      className="mb-2 flex items-center gap-2 overflow-hidden rounded-btn border border-accent/30 bg-accent/5 px-2.5 py-1.5"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mb-2 flex flex-wrap gap-2 overflow-hidden"
                     >
-                      <SquareDashedMousePointer className="h-3.5 w-3.5 shrink-0 text-accent" />
-                      <span className="min-w-0 flex-1 truncate text-xs">
-                        <span className="mr-1.5 font-mono text-[10px] uppercase tracking-wider text-accent/80">
-                          {t('feedbackOn')}
-                        </span>
-                        <span className="font-mono text-text-primary">{`<${target.tag}>`}</span>
-                        {target.label ? (
-                          <span className="text-text-secondary"> {target.label}</span>
-                        ) : null}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTarget(null)}
-                        aria-label={t('feedbackRemove')}
-                        className="grid h-6 w-6 shrink-0 place-items-center rounded text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                      {attachments.map((a) => (
+                        <div
+                          key={a.id}
+                          className="group relative h-16 w-16 overflow-hidden rounded-btn border border-border bg-surface"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={a.previewUrl} alt="" className="h-full w-full object-cover" />
+                          {a.status === 'uploading' && (
+                            <div className="absolute inset-0 grid place-items-center bg-content-bg/60">
+                              <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                            </div>
+                          )}
+                          {a.status === 'error' && (
+                            <div className="absolute inset-0 grid place-items-center bg-error-muted/80">
+                              <AlertCircle className="h-4 w-4 text-error" />
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeAttachment(a.id)}
+                            aria-label={t('attachRemove')}
+                            className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-content-bg/90 text-text-secondary opacity-0 shadow-sm transition-opacity hover:text-text-primary group-hover:opacity-100"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                <div className="flex items-end gap-2 rounded-card border border-border bg-surface px-3 py-2 focus-within:border-accent/50">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? [])
+                    if (files.length) addFiles(files)
+                    e.target.value = ''
+                  }}
+                />
+
+                <div className="flex items-end gap-1.5 rounded-card border border-border bg-surface px-2.5 py-2 focus-within:border-accent/50">
                   <button
                     type="button"
                     onClick={() => setFeedbackMode(true)}
@@ -478,14 +699,50 @@ export function AgentChat() {
                     aria-label={t('feedbackTooltip')}
                     title={t('feedbackTooltip')}
                     className={cn(
-                      'grid h-8 w-8 shrink-0 place-items-center rounded-btn transition-colors',
-                      target
-                        ? 'bg-accent/15 text-accent'
-                        : 'text-text-muted hover:bg-surface-hover hover:text-text-primary',
+                      'grid h-8 w-8 shrink-0 place-items-center rounded-btn text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary',
                       pending && 'cursor-not-allowed opacity-40',
                     )}
                   >
                     <SquareDashedMousePointer className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!!pending || attachments.length >= MAX_ATTACHMENTS}
+                    aria-label={t('attach')}
+                    title={t('attach')}
+                    className={cn(
+                      'grid h-8 w-8 shrink-0 place-items-center rounded-btn text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary',
+                      (!!pending || attachments.length >= MAX_ATTACHMENTS) &&
+                        'cursor-not-allowed opacity-40',
+                    )}
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleRecording}
+                    disabled={!!pending || transcribing}
+                    aria-label={recording ? t('micStop') : t('micStart')}
+                    title={recording ? t('micStop') : t('micStart')}
+                    className={cn(
+                      'grid h-8 w-8 shrink-0 place-items-center rounded-btn transition-colors',
+                      recording
+                        ? 'bg-error/15 text-error'
+                        : 'text-text-muted hover:bg-surface-hover hover:text-text-primary',
+                      (!!pending || transcribing) && 'cursor-not-allowed opacity-40',
+                    )}
+                  >
+                    {transcribing ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : recording ? (
+                      <span className="relative grid place-items-center">
+                        <span className="absolute h-7 w-7 animate-ping rounded-full bg-error/30" />
+                        <Square className="relative h-3.5 w-3.5 fill-current" />
+                      </span>
+                    ) : (
+                      <Mic className="h-4 w-4" />
+                    )}
                   </button>
                   <textarea
                     ref={inputRef}
@@ -493,6 +750,15 @@ export function AgentChat() {
                     onChange={(e) => {
                       setInput(e.target.value)
                       requestAnimationFrame(syncTextareaHeight)
+                    }}
+                    onPaste={(e) => {
+                      const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
+                        f.type.startsWith('image/'),
+                      )
+                      if (files.length) {
+                        e.preventDefault()
+                        addFiles(files)
+                      }
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
@@ -504,8 +770,8 @@ export function AgentChat() {
                     placeholder={
                       pending
                         ? t('placeholderPending')
-                        : target
-                          ? t('feedbackPlaceholder')
+                        : recording
+                          ? t('micRecording')
                           : t('placeholder')
                     }
                     disabled={!!pending}
@@ -514,7 +780,12 @@ export function AgentChat() {
                   <button
                     type="button"
                     onClick={handleSend}
-                    disabled={(!input.trim() && !target) || loading || !!pending}
+                    disabled={
+                      (!input.trim() && !attachments.some((a) => a.status === 'done')) ||
+                      loading ||
+                      !!pending ||
+                      uploading
+                    }
                     aria-label={t('send')}
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-btn bg-accent text-white transition-opacity hover:bg-accent-hover disabled:opacity-40"
                   >
@@ -529,20 +800,32 @@ export function AgentChat() {
         )}
       </AnimatePresence>
 
-      {/* Modo feedback: seletor de elementos da tela */}
+      {/* Modo feedback: desenhar + apontar + capturar print da página */}
       <FeedbackPicker
         active={feedbackMode}
-        onPick={(t) => {
-          setTarget(t)
+        onComplete={(draft) => {
+          setFeedbackDraft(draft)
           setFeedbackMode(false)
         }}
         onCancel={() => setFeedbackMode(false)}
         labels={{
-          picking: t('feedbackPicking'),
-          esc: t('feedbackEsc'),
+          title: t('feedbackPicking'),
+          drawHint: t('feedbackDrawHint'),
+          pointHint: t('feedbackPointHint'),
+          modeDraw: t('feedbackModeDraw'),
+          modePoint: t('feedbackModePoint'),
+          undo: t('feedbackUndo'),
+          clear: t('feedbackClear'),
+          done: t('feedbackDone'),
           cancel: t('feedbackCancel'),
+          esc: t('feedbackEsc'),
+          capturing: t('feedbackCapturing'),
+          on: t('feedbackOn'),
         }}
       />
+
+      {/* Composer: revê o print + escreve a nota → guarda em /feedback (não vai ao chat) */}
+      <FeedbackComposer draft={feedbackDraft} onClose={() => setFeedbackDraft(null)} />
     </>
   )
 }

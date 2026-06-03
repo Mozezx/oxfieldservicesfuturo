@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/l10n/locale_provider.dart';
+import 'features/agent/agent_overlay.dart';
 import 'core/location/worker_location_tracker.dart';
 import 'core/notifications/push_notifications_service.dart';
 import 'core/notifications/upload_progress_notification.dart';
@@ -37,6 +38,23 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
 
   static const _stripeConnectScheme = 'io.oxapp.worker';
   static const _stripeConnectHost = 'connect-return';
+
+  /// RepaintBoundary que envolve o Navigator raiz, usado pelo modo feedback do
+  /// AgentHost para capturar um print da rota visível no topo (inclui rotas
+  /// full-screen empurradas acima do shell, como a Execução da Fase).
+  static final _pageBoundaryKey = GlobalKey();
+
+  /// Overlay dedicado do AgentHost (acima do Navigator). A GlobalKey garante que
+  /// o elemento seja reaproveitado/reparentado em vez de recriado quando a árvore
+  /// do builder muda (ex.: banner offline aparecendo/sumindo), evitando o erro
+  /// "OverlayEntry already present in a different Overlay".
+  final _agentOverlayKey = GlobalKey<OverlayState>();
+
+  /// Entrada única e estável do AgentHost. Criada uma só vez (não no build) para
+  /// nunca ser duplicada nem reinserida em outro Overlay.
+  late final OverlayEntry _agentOverlayEntry = OverlayEntry(
+    builder: (_) => AgentHost(pageBoundaryKey: _pageBoundaryKey),
+  );
 
   @override
   void initState() {
@@ -162,10 +180,33 @@ class _OxWorkerAppState extends ConsumerState<OxWorkerApp>
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: supportedLocales,
-        builder: (context, child) => OxOfflineBanner(
-          child: ProfilePhotoGate(
-            child: child ?? const SizedBox.shrink(),
-          ),
+        // O Stack é a raiz ESTÁVEL do builder: o Overlay do AgentHost fica num
+        // índice fixo e nunca é recriado. O OxOfflineBanner vive dentro do 1.º
+        // filho — quando ele aparece/some, só a subárvore de conteúdo muda de
+        // estrutura, sem reparentar o Overlay (que é o que causava o erro
+        // "OverlayEntry already present in a different Overlay").
+        builder: (context, child) => Stack(
+          children: [
+            // Banner offline + boundary de captura. O banner fica FORA do
+            // RepaintBoundary para não aparecer no print do feedback; o boundary
+            // envolve o Navigator raiz inteiro para apanhar a rota visível no
+            // topo (ex.: Execução da Fase), não só as tabs do shell.
+            OxOfflineBanner(
+              child: RepaintBoundary(
+                key: _pageBoundaryKey,
+                child: ProfilePhotoGate(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            // Overlay wrapper é necessário porque o AgentHost está acima do
+            // Navigator (que normalmente provê o Overlay para Tooltip/Material).
+            // Sem ele, IconButton → RawTooltip lança "No Overlay widget found".
+            Overlay(
+              key: _agentOverlayKey,
+              initialEntries: [_agentOverlayEntry],
+            ),
+          ],
         ),
       ),
     );

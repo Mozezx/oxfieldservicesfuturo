@@ -2,8 +2,8 @@
 
 import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { MapPin, Clock, AlertTriangle, CheckCircle2, Loader2, Eye } from 'lucide-react'
-import type { DispatchPhase } from '@/lib/queries/useDispatch'
+import { MapPin, Clock, AlertTriangle, CheckCircle2, Loader2, Eye, Crown } from 'lucide-react'
+import type { DispatchPhase, DispatchPhaseMember } from '@/lib/queries/useDispatch'
 import { format, parseISO } from 'date-fns'
 import { cn } from '@/lib/utils/cn'
 
@@ -22,6 +22,8 @@ interface PhaseCardProps {
   isOverlay?: boolean
   /** Called when user starts dragging the right-edge resize handle (timeline variant only) */
   onResizeStart?: (phase: DispatchPhase, e: React.PointerEvent) => void
+  /** Opens the phase detail/edit modal. Fired only on a genuine click (not a drag). */
+  onClick?: (phase: DispatchPhase) => void
 }
 
 const STATUS_CONFIG = {
@@ -64,6 +66,42 @@ function formatTime(iso: string | null) {
   }
 }
 
+/** Stacked member avatars with crown on the lead */
+function MemberAvatarStack({ members, max = 3 }: { members: DispatchPhaseMember[]; max?: number }) {
+  const visible = members.slice(0, max)
+  const overflow = members.length - max
+
+  function initials(name: string) {
+    return name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+  }
+
+  return (
+    <div className="flex items-center -space-x-1">
+      {visible.map((m) => (
+        <div key={m.workerId} title={`${m.name}${m.role === 'lead' ? ' (Líder)' : ''}`} className="relative shrink-0">
+          <div className="h-4 w-4 rounded-full ring-1 ring-surface overflow-hidden">
+            {m.avatarUrl ? (
+              <img src={m.avatarUrl} alt={m.name} className="w-full h-full object-cover rounded-full" />
+            ) : (
+              <div className="flex items-center justify-center w-full h-full bg-accent/20 text-[6px] font-bold text-accent rounded-full">
+                {initials(m.name)}
+              </div>
+            )}
+          </div>
+          {m.role === 'lead' && (
+            <Crown className="absolute -top-1 -right-0.5 h-2 w-2 text-amber-400 drop-shadow-sm" />
+          )}
+        </div>
+      ))}
+      {overflow > 0 && (
+        <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface-hover ring-1 ring-surface text-[6px] font-semibold text-text-muted">
+          +{overflow}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function PhaseCard({
   phase,
   variant = 'board',
@@ -72,11 +110,13 @@ export function PhaseCard({
   style,
   isOverlay,
   onResizeStart,
+  onClick,
 }: PhaseCardProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: phase.id,
     data: { phase, type: 'phase' },
-    disabled: phase.status === 'completed',
+    // Record phases and completed phases are not draggable
+    disabled: phase.status === 'completed' || phase.record === true,
   })
 
   const cfg = STATUS_CONFIG[phase.status] ?? STATUS_CONFIG.pending
@@ -115,14 +155,17 @@ export function PhaseCard({
         }}
         {...listeners}
         {...attributes}
+        onClick={onClick && !isOverlay ? () => onClick(phase) : undefined}
         className={cn(
-          'box-border cursor-grab select-none overflow-hidden border-y border-r border-border bg-surface',
+          'box-border select-none overflow-hidden border-y border-r border-border bg-surface',
           'border-l-[4px] transition-shadow group hover:z-10',
+          onClick && 'hover:ring-1 hover:ring-accent/40',
           !isOverlay && 'absolute z-[1]',
           timelineCfg.border,
           unscheduled && 'border-dashed bg-warning/5',
           (isDragging || isOverlay) && 'z-20 shadow-lg ring-2 ring-accent/30',
           phase.status === 'completed' && 'cursor-default opacity-60',
+          phase.record ? 'cursor-default border-dashed opacity-50' : 'cursor-grab',
         )}
       >
         <div className="flex h-full flex-col justify-center gap-0.5 overflow-hidden px-1.5 py-1">
@@ -136,7 +179,13 @@ export function PhaseCard({
               <TimelineIcon className="h-2 w-2 shrink-0" />
               <span className="truncate">{timelineCfg.label}</span>
             </span>
-            {startTime && !unscheduled && (
+            {/* record badge */}
+            {phase.record && (
+              <span className="shrink-0 rounded bg-text-disabled/20 px-1 py-px text-[7px] font-semibold uppercase tracking-wide text-text-disabled">
+                Reg.
+              </span>
+            )}
+            {startTime && !unscheduled && !phase.record && (
               <span className="shrink-0 font-mono text-[8px] font-medium leading-none text-text-secondary">
                 {startTime}
                 {endTime ? `-${endTime}` : ''}
@@ -146,10 +195,18 @@ export function PhaseCard({
           <p className="truncate text-[10px] font-semibold leading-tight text-text-primary">
             F{phase.order} - {phase.name}
           </p>
-          <p className="truncate text-[9px] leading-tight text-text-secondary">{phase.project.title}</p>
+          {/* team member avatars */}
+          {phase.isTeam && phase.members && phase.members.length > 0 && (
+            <div className="mt-0.5">
+              <MemberAvatarStack members={phase.members} max={3} />
+            </div>
+          )}
+          {!phase.isTeam && (
+            <p className="truncate text-[9px] leading-tight text-text-secondary">{phase.project.title}</p>
+          )}
         </div>
 
-        {onResizeStart && !unscheduled && phase.status !== 'completed' && (
+        {onResizeStart && !unscheduled && phase.status !== 'completed' && !phase.record && (
           <div
             className="absolute bottom-0 right-0 top-0 z-10 w-2 cursor-col-resize opacity-0 transition-opacity group-hover:opacity-100"
             style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.35))' }}
@@ -170,23 +227,31 @@ export function PhaseCard({
       style={dragStyle}
       {...listeners}
       {...attributes}
-      className={`
-        rounded-md border-l-[3px] border border-border bg-surface p-3
-        cursor-grab select-none group hover:border-border/80
-        hover:shadow-md transition-all
-        ${cfg.border}
-        ${isDragging || isOverlay ? 'shadow-xl ring-1 ring-accent/40 opacity-90' : ''}
-        ${phase.status === 'completed' ? 'opacity-60 cursor-default' : ''}
-      `}
+      onClick={onClick && !isOverlay ? () => onClick(phase) : undefined}
+      className={cn(
+        'rounded-md border-l-[3px] border border-border bg-surface p-3 select-none group transition-all',
+        onClick ? 'hover:ring-1 hover:ring-accent/40' : '',
+        cfg.border,
+        isDragging || isOverlay ? 'shadow-xl ring-1 ring-accent/40 opacity-90' : 'hover:border-border/80 hover:shadow-md',
+        phase.status === 'completed' ? 'opacity-60 cursor-default' : '',
+        phase.record ? 'cursor-default border-dashed opacity-50' : 'cursor-grab',
+      )}
     >
       <div className="flex items-start justify-between gap-2 mb-1.5">
         <span className="text-[10px] font-mono text-text-muted">
           #{shortProjectId(phase.projectId)} · Fase {phase.order}
         </span>
-        <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${cfg.badge}`}>
-          <StatusIcon className="w-3 h-3" />
-          {cfg.label}
-        </span>
+        <div className="flex items-center gap-1">
+          {phase.record && (
+            <span className="rounded bg-text-disabled/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-text-disabled">
+              Registro
+            </span>
+          )}
+          <span className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${cfg.badge}`}>
+            <StatusIcon className="w-3 h-3" />
+            {cfg.label}
+          </span>
+        </div>
       </div>
 
       <p className="text-sm font-semibold text-text-primary leading-snug line-clamp-1 mb-1">
@@ -195,6 +260,13 @@ export function PhaseCard({
       <p className="text-xs text-text-secondary line-clamp-1 mb-2">
         {phase.project.title}
       </p>
+
+      {/* Team member avatars */}
+      {phase.isTeam && phase.members && phase.members.length > 0 && (
+        <div className="mb-2">
+          <MemberAvatarStack members={phase.members} max={3} />
+        </div>
+      )}
 
       <div className="flex items-center gap-3 text-xs text-text-secondary">
         {phase.project.location && (

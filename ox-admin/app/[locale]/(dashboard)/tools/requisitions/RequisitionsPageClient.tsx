@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { format } from 'date-fns'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   ShoppingBag,
   Clock,
@@ -67,9 +68,10 @@ const FILTER_TABS: { label: string; value: string }[] = [
 // ── Fallback ─────────────────────────────────────────────────────────────────
 
 export function RequisitionsPageFallback() {
+  const t = useTranslations('storeWorkerPage')
   return (
     <>
-      <Header title="Pedidos de Compra" />
+      <Header title={t('ordersTitle')} />
       <div className="px-4 py-6 sm:px-6 lg:px-8 space-y-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-24 w-full rounded-xl" />
@@ -82,6 +84,7 @@ export function RequisitionsPageFallback() {
 // ── Main page ────────────────────────────────────────────────────────────────
 
 export function RequisitionsPageClient() {
+  const t = useTranslations('storeWorkerPage')
   const [activeStatus, setActiveStatus] = useState('')
   const { data, isLoading } = useToolRequisitions(activeStatus || undefined)
   const review = useReviewRequisition()
@@ -94,7 +97,7 @@ export function RequisitionsPageClient() {
 
   return (
     <>
-      <Header title="Pedidos de Compra" />
+      <Header title={t('ordersTitle')} />
 
       <div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {/* Hero bar */}
@@ -104,10 +107,8 @@ export function RequisitionsPageClient() {
               <ShoppingBag className="w-5 h-5 text-accent" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white">Pedidos de Compra</h1>
-              <p className="text-sidebar-text text-sm mt-0.5">
-                Requisições de ferramentas e materiais enviadas pelos workers
-              </p>
+              <h1 className="text-xl font-bold text-white">{t('ordersTitle')}</h1>
+              <p className="text-sidebar-text text-sm mt-0.5">{t('ordersSubtitle')}</p>
             </div>
           </div>
           {pendingCount > 0 && (
@@ -218,6 +219,8 @@ function RequisitionRow({
   onDeliver: () => void
   isPending: boolean
 }) {
+  const t = useTranslations('storeWorkerPage')
+  const locale = useLocale()
   const [expanded, setExpanded] = useState(false)
   const cfg = STATUS_CONFIG[req.status]
   const Icon = cfg.icon
@@ -345,9 +348,9 @@ function RequisitionRow({
             </div>
           ))}
           <div className="flex justify-between items-center pt-2 border-t border-border">
-            <span className="text-xs text-text-secondary">Total do pedido</span>
+            <span className="text-xs text-text-secondary">{t('orderTotal')}</span>
             <span className="text-base font-bold text-text-primary">
-              €{itemTotal.toFixed(2).replace('.', ',')}
+              {new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(itemTotal)}
             </span>
           </div>
           {req.notes && (

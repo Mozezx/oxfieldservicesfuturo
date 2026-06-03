@@ -1,10 +1,5 @@
-import { Suspense } from 'react'
-import { RequisitionsPageClient, RequisitionsPageFallback } from './RequisitionsPageClient'
+import { redirect } from '@/i18n/navigation'
 
-export default function RequisitionsPage() {
-  return (
-    <Suspense fallback={<RequisitionsPageFallback />}>
-      <RequisitionsPageClient />
-    </Suspense>
-  )
+export default function LegacyRequisitionsRedirect() {
+  redirect('/store-worker/orders')
 }
